@@ -31,5 +31,6 @@
     "raspberry-pi-pico",
     "raspberry-pi-pico-2-arm",
     "raspberry-pi-pico-2-riscv"
-  ]
+  ],
+  "skipMeson": true
 }
