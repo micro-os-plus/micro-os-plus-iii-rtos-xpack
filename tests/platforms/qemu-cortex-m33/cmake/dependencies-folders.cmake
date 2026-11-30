@@ -1,9 +1,9 @@
 # -----------------------------------------------------------------------------
 # DO NOT EDIT! Automatically generated from template file:
-# {{fromFilePath}}
+# build-helper/templates/common/_micro-os-plus-iii/tests/platforms/qemu-cortex-m33/cmake/dependencies-folders-liquid.cmake
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
-# Copyright (c) 2022-{{currentYear}} Liviu Ionescu. All rights reserved.
+# Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.
 #
 # Permission to use, copy, modify, and/or distribute this software for any
 # purpose is hereby granted, under the terms of the MIT license.
