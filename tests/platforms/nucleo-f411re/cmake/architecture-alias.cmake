@@ -1,4 +1,6 @@
 # -----------------------------------------------------------------------------
+# DO NOT EDIT! Automatically generated from template file:
+# build-helper/templates/common/_micro-os-plus-iii/tests/platforms/nucleo-f411re/cmake/architecture-alias-liquid.cmake
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
 # Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.
@@ -29,10 +31,12 @@ message (
 
 # https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
 add_library (
-  micro-os-plus::architecture ALIAS micro-os-plus-iii-cortexm-interface
+  micro-os-plus::architecture ALIAS
+  micro-os-plus-iii-cortexm-interface
 )
-message (VERBOSE
-         "> micro-os-plus::architecture -> micro-os-plus-iii-cortexm-interface"
+message (
+  VERBOSE
+  "> micro-os-plus::architecture -> micro-os-plus-iii-cortexm-interface"
 )
 
 # -----------------------------------------------------------------------------

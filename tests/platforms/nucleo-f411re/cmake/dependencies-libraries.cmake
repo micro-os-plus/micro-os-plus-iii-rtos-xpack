@@ -1,4 +1,6 @@
 # -----------------------------------------------------------------------------
+# DO NOT EDIT! Automatically generated from template file:
+# build-helper/templates/common/_micro-os-plus-iii/tests/platforms/nucleo-f411re/cmake/dependencies-libraries-liquid.cmake
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
 # Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.
@@ -22,10 +24,11 @@ message (
 
 # -----------------------------------------------------------------------------
 
-# More libraries in addition to common ones (common-options and platform).
-# Included in `cmake/project-functions.cmake`.
+# More libraries in addition to common ones (common-options, diag-trace,
+# platform and semihosting). Included in `cmake/project-functions.cmake`.
 
-# The tested library, linked to all tests.
-set (xpack_dependencies_libraries micro-os-plus::iii)
+# No HAL/CubeMX driver objects any more; the clock and the LED are brought up
+# directly on the CMSIS registers (see device-stm32f411re/CMakeLists.txt).
+set (xpack_dependencies_libraries)
 
 # -----------------------------------------------------------------------------

@@ -1,7 +1,9 @@
 # -----------------------------------------------------------------------------
+# DO NOT EDIT! Automatically generated from template file:
+# build-helper/templates/common/_micro-os-plus-iii/tests/platforms/nucleo-f411re/cmake/dependencies-folders-liquid.cmake
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
-# Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.
+# Copyright (c) 2023-2026 Liviu Ionescu. All rights reserved.
 #
 # Permission to use, copy, modify, and/or distribute this software for any
 # purpose is hereby granted, under the terms of the MIT license.
@@ -22,7 +24,7 @@ message (
 
 # -----------------------------------------------------------------------------
 
-# All the dependencies folders will be included in `tests-main.cmake` with
+# All the dependencies folders will be included in `tests-main.cmake` with
 # `add_subdirectory()`.
 
 # The SOURCE_DIR is the `tests` folder; the BINARY_DIR is the `build/<config>`
@@ -31,7 +33,7 @@ message (
 set (
   xpack_dependencies_folders
   #
-  # Portable dependencies.
+  # Project dependencies.
   "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/arm-cmsis-rtos-validator"
   "${CMAKE_SOURCE_DIR}/xpacks/@xpack-3rd-party/chan-fatfs"
   #

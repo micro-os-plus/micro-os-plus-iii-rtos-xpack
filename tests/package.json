@@ -30,24 +30,25 @@
     "glob": "^14.0.4"
   },
   "scripts": {
-    "generate-tests-commons": "node node_modules/@micro-os-plus/build-helper/maintenance/scripts/generate-tests-commons.mjs --micro-os-plus",
+    "generate-tests-commons": "node node_modules/@micro-os-plus/build-helper/maintenance/scripts/generate-tests-commons.mjs --micro-os-plus-iii",
     "npm-ci": "npm ci",
     "npm-install": "npm install",
-    "npm-link-helpers": "npm link @micro-os-plus/build-helper @xpack/npm-packages-helper",
+    "npm-link-helpers": "npm link @xpack/npm-packages-helper @micro-os-plus/build-helper",
     "npm-outdated": "npm outdated",
-    "deep-clean": "del-cli build node_modules xpacks package-json.json"
+    "deep-clean": "del-cli build node_modules xpacks package-lock.json"
   },
   "xpack": {
     "minimumXpmRequired": "0.23.2",
-    "$devDependenciesUrls": [
-      "https://github.com/micro-os-plus",
-      "https://github.com/xpack-3rd-party",
-      "https://github.com/xpack-dev-tools"
-    ],
+    "$dependenciesUrls": {
+      "micro-os-plus": "https://github.com/micro-os-plus",
+      "xpack-dev-tools": "https://github.com/xpack-dev-tools",
+      "cmake": "https://www.npmjs.com/package/@xpack-dev-tools/cmake",
+      "ninja-build": "https://www.npmjs.com/package/@xpack-dev-tools/ninja-build"
+    },
     "dependencies": {},
     "devDependencies": {
-      "@xpack-dev-tools/cmake": "3.26.5-1.1",
-      "@xpack-dev-tools/ninja-build": "1.11.1-3.1",
+      "@xpack-dev-tools/cmake": "3.31.9-1.1",
+      "@xpack-dev-tools/ninja-build": "1.13.1-1.1",
       "@xpack-3rd-party/arm-cmsis-rtos-validator": "github:xpack-3rd-party/arm-cmsis-rtos-validator-xpack#v1.0.0-5",
       "@xpack-3rd-party/chan-fatfs": "github:xpack-3rd-party/chan-fatfs-xpack#v0.13.1-6"
     },
@@ -236,7 +237,7 @@
         "https://www.npmjs.com/package/@xpack-dev-tools/openocd"
       ],
       "synthetic-posix-dependencies": [
-        "@micro-os-plus/architecture-synthetic-posix"
+        "@micro-os-plus/posix-arch"
       ],
       "qemu-cortex-variants": [
         "m0",

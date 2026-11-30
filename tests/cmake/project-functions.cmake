@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 # DO NOT EDIT! Automatically generated from template file:
-# build-helper/templates/common/_micro-os-plus/tests/cmake/project-functions-liquid.cmake
+# build-helper/templates/common/tests/cmake/project-functions-liquid.cmake
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
 # Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.
@@ -29,9 +29,11 @@ function (target_link_native_test_libraries name)
     ${name}
     PRIVATE # The compile & link options common to all platforms.
             micro-os-plus::common-options
+            #
             # Library with the current test.
             ${ARGN}
             ${xpack_dependencies_libraries}
+            #
             # Platform dependency.
             micro-os-plus::platform # bring device & architecture too
   )
@@ -54,9 +56,11 @@ function (target_link_cross_tests_libraries name)
     ${name}
     PRIVATE # The compile & link options common to all platforms.
             micro-os-plus::common-options
+            #
             # Library with the current test.
             ${ARGN}
             ${xpack_dependencies_libraries}
+            #
             # Platform specific dependencies.
             micro-os-plus::platform # bring device & architecture too
   )
