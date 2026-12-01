@@ -27,7 +27,7 @@
     "json5": "^2.2.3",
     "liquidjs": "^10.28.0",
     "tap-parser": "^18.3.4",
-    "glob": "^14.0.4"
+    "glob": "^15.0.0"
   },
   "scripts": {
     "generate-tests-commons": "node node_modules/@micro-os-plus/build-helper/maintenance/scripts/generate-tests-commons.mjs --micro-os-plus-iii",
@@ -47,24 +47,22 @@
     },
     "dependencies": {},
     "devDependencies": {
+      "@micro-os-plus/micro-os-plus-iii-cortexm": "github:micro-os-plus/micro-os-plus-iii-cortexm#v1.2.0",
+      "@micro-os-plus/posix-arch": "github:micro-os-plus/micro-os-plus-iii-posix-arch#v1.1.0",
+      "@xpack-3rd-party/arm-cmsis-core": "5.4.0-7",
+      "@xpack-3rd-party/arm-cmsis-rtos-validator": "github:xpack-3rd-party/arm-cmsis-rtos-validator-xpack#v1.0.0-5",
+      "@xpack-3rd-party/chan-fatfs": "github:xpack-3rd-party/chan-fatfs-xpack#v0.13.1-6",
+      "@xpack-3rd-party/libucontext": "github:xpack-3rd-party/libucontext-xpack#v1.2.0-7",
+      "@xpack-3rd-party/raspberrypi-pico-sdk": "2.3.0-6",
+      "@xpack-segger/rtt": "github:xpack-3rd-party/segger-rtt-xpack#v8.56.1-2",
+      "@xpack-segger/system-view": "github:xpack-3rd-party/segger-system-view-xpack#v3.60.5-2",
       "@xpack-dev-tools/cmake": "3.31.9-1.1",
       "@xpack-dev-tools/ninja-build": "1.13.1-1.1",
-      "@xpack-3rd-party/arm-cmsis-rtos-validator": "github:xpack-3rd-party/arm-cmsis-rtos-validator-xpack#v1.0.0-5",
-      "@xpack-3rd-party/chan-fatfs": "github:xpack-3rd-party/chan-fatfs-xpack#v0.13.1-6"
+      "@xpack-dev-tools/openocd": "0.12.0-7.1",
+      "@xpack-dev-tools/qemu-arm": "9.2.4-1.1",
+      "@xpack-dev-tools/qemu-riscv": "9.2.4-1.1"
     },
     "properties": {
-      "dependencies-releases": {
-        "@micro-os-plus/posix-arch": "github:micro-os-plus/micro-os-plus-iii-posix-arch#v1.1.0",
-        "@micro-os-plus/micro-os-plus-iii-cortexm": "github:micro-os-plus/micro-os-plus-iii-cortexm#v1.2.0",
-        "@xpack-3rd-party/libucontext": "github:xpack-3rd-party/libucontext-xpack#v1.2.0-7",
-        "@xpack-3rd-party/arm-cmsis-core": "5.4.0-7",
-        "@xpack-3rd-party/raspberrypi-pico-sdk": "2.3.0-6",
-        "@xpack-segger/rtt": "github:xpack-3rd-party/segger-rtt-xpack#v8.56.1-2",
-        "@xpack-segger/system-view": "github:xpack-3rd-party/segger-system-view-xpack#v3.60.5-2",
-        "@xpack-dev-tools/qemu-arm": "9.2.4-1.1",
-        "@xpack-dev-tools/qemu-riscv": "9.2.4-1.1",
-        "@xpack-dev-tools/openocd": "0.12.0-7.1"
-      },
       "buildVerbose": "false",
       "buildFolderRelativePath": "{{ 'build' | path_join: configuration.name | to_filename | downcase }}",
       "buildFolderRelativePathPosix": "{{ 'build' | path_posix_join: configuration.name | downcase }}",
@@ -76,20 +74,6 @@
       "commandCMakeBuild": "cmake --build {{ properties.buildFolderRelativePathPosix }}{% if properties.buildVerbose == 'true' %} --verbose{% endif %}",
       "commandCMakeClean": "cmake --build {{ properties.buildFolderRelativePathPosix }} --target clean",
       "commandCMakePerformTests": "ctest -V --test-dir {{ properties.buildFolderRelativePath }}",
-      "commandMesonSetupNativePosix": "meson setup --backend ninja --buildtype {{ properties.buildType }} -D platform-name={{ properties.platformName }} {{ properties.buildFolderRelativePathPosix }} .",
-      "commandMesonSetupNativePosixWithToolchain": "meson setup --backend ninja --buildtype {{ properties.buildType }} -D platform-name={{ properties.platformName }} --native-file meson/toolchains/{{ properties.toolchainFileName }} --native-file platforms/{{ properties.platformName }}/meson/native.ini {{ properties.buildFolderRelativePathPosix }} .",
-      "commandMesonSetupCross": "meson setup --backend ninja --buildtype {{ properties.buildType }} -D platform-name={{ properties.platformName }} --cross meson/toolchains/{{ properties.toolchainFileName }} --cross platforms/{{ properties.platformName }}/meson/cross.ini {{ properties.buildFolderRelativePathPosix }} .",
-      "commandMesonRefresh": "meson setup --reconfigure {{ properties.buildFolderRelativePathPosix }} .",
-      "commandMesonBuild": "meson compile -C {{ properties.buildFolderRelativePathPosix }}{% if properties.buildVerbose == 'true' %} --verbose{% endif %}",
-      "commandMesonClean": "meson compile -C {{ properties.buildFolderRelativePathPosix }} --clean",
-      "commandMesonPerformTests": "meson test -C {{ properties.buildFolderRelativePathPosix }} --verbose",
-      "commandXcdlSetupNative": "echo xcdl setup --configuration-file xcdl-project.jsonc --build-folder {{ properties.buildFolderRelativePathPosix }} --builder ninja",
-      "commandXcdlSetupNativeWithToolchain": "echo xcdl setup --configuration-file xcdl-project.jsonc --toolchain-file xcdl/toolchains/{{ properties.toolchainFileName }} --build-folder {{ properties.buildFolderRelativePathPosix }} --builder ninja",
-      "commandXcdlSetupCross": "echo xcdl setup --configuration-file xcdl-project.jsonc --property platformName={{ properties.platformName }} --toolchain-file xcdl/toolchains/{{ properties.toolchainFileName }} --build-folder {{ properties.buildFolderRelativePathPosix }} --builder ninja",
-      "commandXcdlRefresh": "echo xcdl setup --refresh --build-folder {{ properties.buildFolderRelativePathPosix }}",
-      "commandXcdlBuild": "echo xcdl build -C {{ properties.buildFolderRelativePathPosix }}{% if properties.buildVerbose == 'true' %} --verbose{% endif %}",
-      "commandXcdlClean": "echo xcdl build -C {{ properties.buildFolderRelativePathPosix }} --target clean",
-      "commandXcdlPerformTests": "echo xcdl test -C {{ properties.buildFolderRelativePathPosix }} --verbose",
       "configs-ci-non-darwin": [
         "synthetic-posix-cmake-gcc"
       ],
@@ -115,6 +99,8 @@
         "nucleo-f411re-cubemx-startup",
         "nucleo-f767zi",
         "nucleo-f767zi-cubemx",
+        "nucleo-h745zi",
+        "nucleo-h745zi-cubemx",
         "nucleo-h533re",
         "nucleo-h533re-cubemx",
         "raspberry-pi-pico",
@@ -133,7 +119,8 @@
         "Template": "define configs-platforms-vectors and select only the boards in use",
         "nucleo-f411re-cubemx": "stm32f411xe",
         "nucleo-f767zi-cubemx": "stm32f767xx",
-        "nucleo-h533re-cubemx": "stm32h533xx"
+        "nucleo-h533re-cubemx": "stm32h533xx",
+        "nucleo-h745zi-cubemx": "stm32h745xx"
       },
       "configs-platforms-vectors": {
         "nucleo-f411re-cubemx": "stm32f411xe",
@@ -144,11 +131,13 @@
         "Template": "define configs-platforms-device-folders for the vectors platforms whose device folder is not named 'device'",
         "nucleo-f411re-cubemx": "device-stm32f411re",
         "nucleo-f767zi-cubemx": "device-stm32f767zi",
+        "nucleo-h745zi-cubemx": "device-stm32h745xx",
         "nucleo-h533re-cubemx": "device-stm32h533re"
       },
       "configs-platforms-device-folders": {
         "nucleo-f411re-cubemx": "device-stm32f411re",
         "nucleo-f767zi-cubemx": "device-stm32f767zi",
+        "nucleo-h745zi-cubemx": "device-stm32h745xx",
         "nucleo-h533re-cubemx": "device-stm32h533re"
       },
       "configs-platforms-vectors-names": [
@@ -236,9 +225,6 @@
         "https://www.npmjs.com/package/@xpack-dev-tools/qemu-riscv",
         "https://www.npmjs.com/package/@xpack-dev-tools/openocd"
       ],
-      "synthetic-posix-dependencies": [
-        "@micro-os-plus/posix-arch"
-      ],
       "qemu-cortex-variants": [
         "m0",
         "m3",
@@ -246,9 +232,6 @@
         "m7f",
         "m33"
       ],
-      "qemu-aarch32-variants": [],
-      "qemu-aarch64-variants": [],
-      "qemu-riscv-variants": [],
       "builders": [
         "cmake"
       ],
@@ -296,7 +279,6 @@
       "compute-all-meson-configs": "{% assign configs = '' | split: '' %}{% assign builder = 'meson' %}{{ properties.add-all-configs-for-builder }}",
       "compute-all-configs": "{% assign configs = '' | split: '' %}{% for builder in properties.builders %}{{ properties.add-all-configs-for-builder }}{% endfor %}",
       "actions-install-for-configs": "{% for config in configs %}{% for build-type in properties.build-types %}xpm install --config {{ config }}-{{ build-type }}{{ os.EOL }}{% endfor %}{% endfor %}",
-      "actions-link-dependencies-for-configs": "{% for config in configs %}{% for build-type in properties.build-types %}xpm run link-dependencies --config {{ config }}-{{ build-type }}{{ os.EOL }}{% endfor %}{% endfor %}",
       "actions-setup-build-test-for-configs": "{% for config in configs %}{{ properties.actions-setup-build-test-for-config }}{% endfor %}",
       "actions-setup-build-test-for-config": "{% for build-type in properties.build-types %}{% for test-action in properties.test-actions %}xpm run {{ test-action }} --config {{ config }}-{{ build-type }}{{ os.EOL }}{% endfor %}{% endfor %}",
       "actions-build-for-configs": "{% for config in configs %}{{ properties.action-build-for-config }}{{ os.EOL }}{% endfor %}",
@@ -305,7 +287,10 @@
       "action-build-for-config": "xpm run build-{{ config }}",
       "actions-clean-for-configs": "{% for config in configs %}{% for build-type in properties.build-types %}xpm run clean --config {{ config }}-{{ build-type }} --ignore-errors{{ os.EOL }}{% endfor %}{% endfor %}",
       "actions-clear-for-configs": "{% for config in configs %}{% for build-type in properties.build-types %}xpm run clear --config {{ config }}-{{ build-type }} --ignore-errors{{ os.EOL }}{% endfor %}{% endfor %}",
-      "actions-convert-startup-to-vectors-for-platforms": "{% assign platform-names = properties.configs-platforms-vectors-names | split_lines %}{% for platform-name in platform-names %}{% assign vector-name = properties.configs-platforms-vectors[platform-name] %}{% assign device-folder = properties.configs-platforms-device-folders[platform-name] | default: 'device' %}node scripts/convert-startup-to-vectors.mjs platforms/{{ platform-name }}/{{ device-folder }}/stm32cubemx/startup_{{ vector-name }}.s platforms/{{ platform-name }}/{{ device-folder }}/src/vectors-{{ vector-name }}.c{{ os.EOL }}{% endfor %}"
+      "actions-convert-startup-to-vectors-for-platforms": "{% assign platform-names = properties.configs-platforms-vectors-names | split_lines %}{% for platform-name in platform-names %}{% assign vector-name = properties.configs-platforms-vectors[platform-name] %}{% assign device-folder = properties.configs-platforms-device-folders[platform-name] | default: 'device' %}node scripts/convert-startup-to-vectors.mjs platforms/{{ platform-name }}/{{ device-folder }}/stm32cubemx/startup_{{ vector-name }}.s platforms/{{ platform-name }}/{{ device-folder }}/src/vectors-{{ vector-name }}.c{{ os.EOL }}{% endfor %}",
+      "qemu-aarch32-variants": [],
+      "qemu-aarch64-variants": [],
+      "qemu-riscv-variants": []
     },
     "actions": {
       "xcdl-export": [
@@ -322,16 +307,23 @@
         "{{ properties.compute-default-configs }}{{ properties.actions-install-for-configs }}"
       ],
       "link-dependencies": [
+        "xpm link @micro-os-plus/micro-os-plus-iii-cortexm",
+        "xpm link @micro-os-plus/posix-arch",
+        "xpm link @xpack-3rd-party/arm-cmsis-core",
         "xpm link @xpack-3rd-party/arm-cmsis-rtos-validator",
         "xpm link @xpack-3rd-party/chan-fatfs",
-        "{{ properties.compute-default-configs }}{{ properties.actions-link-dependencies-for-configs }}"
+        "xpm link @xpack-3rd-party/libucontext",
+        "xpm link @xpack-3rd-party/raspberrypi-pico-sdk",
+        "xpm link @xpack-segger/rtt",
+        "xpm link @xpack-segger/system-view"
       ],
       "test": [
         "{{ properties.compute-default-configs }}{{ properties.actions-test-for-configs }}",
         "{% if os.platform == 'darwin' %}say done{% endif %}"
       ],
-      "link-helper": [
-        "xpm link @micro-os-plus/build-helper"
+      "test-cmake": [
+        "{{ properties.compute-default-cmake-configs }}{{ properties.actions-test-for-configs }}",
+        "{% if os.platform == 'darwin' %}say done{% endif %}"
       ],
       "clean": [
         "{{ properties.compute-default-configs }}{{ properties.actions-clean-for-configs }}"
@@ -342,10 +334,6 @@
       "install-ci": [
         "xpm install",
         "{{ properties.compute-ci-configs }}{{ properties.actions-install-for-configs }}"
-      ],
-      "link-dependencies-ci": [
-        "xpm run link-dependencies",
-        "{{ properties.compute-ci-configs }}{{ properties.actions-link-dependencies-for-configs }}"
       ],
       "test-ci": [
         "{{ properties.compute-ci-configs }}{{ properties.actions-test-for-configs }}"
@@ -359,10 +347,6 @@
       "install-selected": [
         "xpm install",
         "{{ properties.compute-selected-configs }}{{ properties.actions-install-for-configs }}"
-      ],
-      "link-dependencies-selected": [
-        "xpm run link-dependencies",
-        "{{ properties.compute-selected-configs }}{{ properties.actions-link-dependencies-for-configs }}"
       ],
       "test-selected": [
         "{{ properties.compute-selected-configs }}{{ properties.actions-test-for-configs }}",
@@ -378,10 +362,6 @@
         "xpm install",
         "{{ properties.compute-latest-configs }}{{ properties.actions-install-for-configs }}"
       ],
-      "link-dependencies-latest": [
-        "xpm run link-dependencies",
-        "{{ properties.compute-latest-configs }}{{ properties.actions-link-dependencies-for-configs }}"
-      ],
       "test-latest": [
         "{{ properties.compute-latest-configs }}{{ properties.actions-test-for-configs }}",
         "{% if os.platform == 'darwin' %}say done{% endif %}"
@@ -390,12 +370,22 @@
         "{{ properties.compute-latest-cmake-configs }}{{ properties.actions-test-for-configs }}",
         "{% if os.platform == 'darwin' %}say done{% endif %}"
       ],
-      "test-latest-meson": [
-        "{{ properties.compute-latest-meson-configs }}{{ properties.actions-test-for-configs }}",
-        "{% if os.platform == 'darwin' %}say done{% endif %}"
-      ],
       "clean-latest": [
         "{{ properties.compute-latest-configs }}{{ properties.actions-clean-for-configs }}"
+      ],
+      "clear-boards": [
+        "{{ properties.compute-boards-configs }}{{ properties.actions-clear-for-configs }}"
+      ],
+      "install-boards": [
+        "xpm install",
+        "{{ properties.compute-boards-configs }}{{ properties.actions-install-for-configs }}"
+      ],
+      "build-boards": [
+        "{{ properties.compute-boards-configs }}{{ properties.actions-build-for-configs }}",
+        "{% if os.platform == 'darwin' %}say done{% endif %}"
+      ],
+      "clean-boards": [
+        "{{ properties.compute-boards-configs }}{{ properties.actions-clean-for-configs }}"
       ],
       "clear-all": [
         "{{ properties.compute-all-configs }}{{ properties.actions-clear-for-configs }}"
@@ -403,10 +393,6 @@
       "install-all": [
         "xpm install",
         "{{ properties.compute-all-configs }}{{ properties.actions-install-for-configs }}"
-      ],
-      "link-dependencies-all": [
-        "xpm run link-dependencies",
-        "{{ properties.compute-all-configs }}{{ properties.actions-link-dependencies-for-configs }}"
       ],
       "test-all": [
         "{{ properties.compute-all-configs }}{{ properties.actions-test-for-configs }}",
@@ -416,30 +402,8 @@
         "{{ properties.compute-all-cmake-configs }}{{ properties.actions-test-for-configs }}",
         "{% if os.platform == 'darwin' %}say done{% endif %}"
       ],
-      "test-all-meson": [
-        "{{ properties.compute-all-meson-configs }}{{ properties.actions-test-for-configs }}",
-        "{% if os.platform == 'darwin' %}say done{% endif %}"
-      ],
       "clean-all": [
         "{{ properties.compute-all-configs }}{{ properties.actions-clean-for-configs }}"
-      ],
-      "clear-boards": [
-        "{{ properties.compute-boards-configs }}{{ properties.actions-clear-for-configs }}"
-      ],
-      "install-boards": [
-        "xpm install",
-        "{{ properties.compute-boards-configs }}{{ properties.actions-install-for-configs }}"
-      ],
-      "link-dependencies-boards": [
-        "xpm run link-dependencies",
-        "{{ properties.compute-boards-configs }}{{ properties.actions-link-dependencies-for-configs }}"
-      ],
-      "build-boards": [
-        "{{ properties.compute-boards-configs }}{{ properties.actions-build-for-configs }}",
-        "{% if os.platform == 'darwin' %}say done{% endif %}"
-      ],
-      "clean-boards": [
-        "{{ properties.compute-boards-configs }}{{ properties.actions-clean-for-configs }}"
       ],
       "test-synthetic-posix-{{ matrix.builder }}-all": {
         "matrix": {
@@ -449,7 +413,7 @@
         },
         "template": [
           "xpm run test-synthetic-posix-{{ matrix.builder }}-sys{% if os.platform != 'darwin' %} --ignore-errors{% endif %}",
-          "{% assign native-gcc-versions = properties.native-gcc-versions | split_lines %}{% for version in native-gcc-versions %}{% if os.platform == 'darwin' or os.platform == 'win32' %}echo {% endif %}xpm run test-synthetic-posix-{{ matrix.builder }}-gcc{{ version }}{{ os.EOL }}{% endfor %}",
+          "{% assign native-gcc-versions = properties.native-gcc-versions | split_lines %}{% for version in native-gcc-versions %}{% if os.platform == 'darwin' %}echo {% endif %}xpm run test-synthetic-posix-{{ matrix.builder }}-gcc{{ version }}{{ os.EOL }}{% endfor %}",
           "{% assign native-clang-versions = properties.native-clang-versions | split_lines %}{% for version in native-clang-versions %}xpm run test-synthetic-posix-{{ matrix.builder }}-clang{{ version }}{{ os.EOL }}{% endfor %}"
         ]
       },
@@ -540,10 +504,6 @@
         "xpm install --config nucleo-f411re-cmake-gcc-debug",
         "xpm install --config nucleo-f411re-cmake-gcc-release"
       ],
-      "link-dependencies-nucleo-f411re-cmake-gcc": [
-        "xpm run link-dependencies --config nucleo-f411re-cmake-gcc-debug",
-        "xpm run link-dependencies --config nucleo-f411re-cmake-gcc-release"
-      ],
       "build-nucleo-f411re-cmake-gcc": [
         "xpm run setup --config nucleo-f411re-cmake-gcc-debug",
         "xpm run build --config nucleo-f411re-cmake-gcc-debug",
@@ -570,10 +530,6 @@
       "install-nucleo-f767zi-cmake-gcc": [
         "xpm install --config nucleo-f767zi-cmake-gcc-debug",
         "xpm install --config nucleo-f767zi-cmake-gcc-release"
-      ],
-      "link-dependencies-nucleo-f767zi-cmake-gcc": [
-        "xpm run link-dependencies --config nucleo-f767zi-cmake-gcc-debug",
-        "xpm run link-dependencies --config nucleo-f767zi-cmake-gcc-release"
       ],
       "build-nucleo-f767zi-cmake-gcc": [
         "xpm run setup --config nucleo-f767zi-cmake-gcc-debug",
@@ -602,10 +558,6 @@
         "xpm install --config nucleo-h745zi-cmake-gcc-debug",
         "xpm install --config nucleo-h745zi-cmake-gcc-release"
       ],
-      "link-dependencies-nucleo-h745zi-cmake-gcc": [
-        "xpm run link-dependencies --config nucleo-h745zi-cmake-gcc-debug",
-        "xpm run link-dependencies --config nucleo-h745zi-cmake-gcc-release"
-      ],
       "build-nucleo-h745zi-cmake-gcc": [
         "xpm run setup --config nucleo-h745zi-cmake-gcc-debug",
         "xpm run build --config nucleo-h745zi-cmake-gcc-debug",
@@ -624,7 +576,8 @@
       "clean-nucleo-h745zi-cmake-gcc": [
         "xpm run clean --config nucleo-h745zi-cmake-gcc-debug --ignore-errors",
         "xpm run clean --config nucleo-h745zi-cmake-gcc-release --ignore-errors"
-      ]
+      ],
+      "trigger-workflow-test-all": "node scripts/trigger-workflow-test-all.mjs"
     },
     "buildConfigurations": {
       "cmake-synthetic-posix-actions": {
@@ -663,32 +616,6 @@
         "actions": {
           "install": [
             "xpm install --config {{ configuration.name }}"
-          ]
-        }
-      },
-      "synthetic-posix-dependencies": {
-        "hidden": true,
-        "devDependencies": {
-          "@micro-os-plus/posix-arch": "{{ properties.dependencies-releases['@micro-os-plus/posix-arch'] }}",
-          "@xpack-3rd-party/libucontext": "{{ properties.dependencies-releases['@xpack-3rd-party/libucontext'] }}"
-        },
-        "actions": {
-          "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch --config {{ configuration.name }}",
-            "xpm link @xpack-3rd-party/libucontext --config {{ configuration.name }}"
-          ]
-        }
-      },
-      "cortexm-dependencies": {
-        "hidden": true,
-        "devDependencies": {
-          "@micro-os-plus/micro-os-plus-iii-cortexm": "{{ properties.dependencies-releases['@micro-os-plus/micro-os-plus-iii-cortexm'] }}",
-          "@xpack-3rd-party/arm-cmsis-core": "{{ properties.dependencies-releases['@xpack-3rd-party/arm-cmsis-core'] }}"
-        },
-        "actions": {
-          "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
-            "xpm link @xpack-3rd-party/arm-cmsis-core --config {{ configuration.name }}"
           ]
         }
       },
@@ -752,55 +679,36 @@
           }
         }
       },
-      "qemu-arm-dependencies": {
-        "hidden": true,
-        "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/qemu-arm",
-        "devDependencies": {
-          "@xpack-dev-tools/qemu-arm": "{{ properties.dependencies-releases['@xpack-dev-tools/qemu-arm'] }}"
-        }
-      },
-      "openocd-dependencies": {
-        "hidden": true,
-        "$devDependenciesUrl": "https://www.npmjs.com/package/@xpack-dev-tools/openocd",
-        "devDependencies": {
-          "@xpack-dev-tools/openocd": "{{ properties.dependencies-releases['@xpack-dev-tools/openocd'] }}"
-        }
-      },
-      "short-win-paths-properties": {
-        "hidden": true,
-        "properties": {
-          "buildFolderRelativePath": "{% if os.platform != 'win32' %}{{ 'build' | path_join: configuration.name | to_filename | downcase }}{% else %}{{ 'build' | path_join: properties.shortConfigurationName | to_filename | downcase }}{% endif %}",
-          "buildFolderRelativePathPosix": "{% if os.platform != 'win32' %}{{ 'build' | path_posix_join: configuration.name | downcase }}{% else %}{{ 'build' | path_posix_join: properties.shortConfigurationName | downcase }}{% endif %}"
-        }
-      },
       "synthetic-posix-cmake-sys-debug": {
-        "inherit": [
-          "synthetic-posix-actions",
+        "inherits": [
+          "short-win-paths-properties",
           "cmake-synthetic-posix-actions",
-          "synthetic-posix-dependencies"
+          "synthetic-posix-actions"
         ],
         "properties": {
           "buildType": "Debug",
-          "platformName": "synthetic-posix"
+          "platformName": "synthetic-posix",
+          "shortConfigurationName": "spcsd"
         },
         "actions": {
           "setup": "{{ properties.commandCMakeGenerateNativePosix }}"
         }
       },
       "synthetic-posix-cmake-sys-release": {
-        "inherit": [
+        "inherits": [
           "synthetic-posix-cmake-sys-debug"
         ],
         "properties": {
-          "buildType": "Release"
+          "buildType": "Release",
+          "shortConfigurationName": "spcsr"
         }
       },
       "synthetic-posix-cmake-gcc": {
         "hidden": true,
-        "inherit": [
+        "inherits": [
+          "short-win-paths-properties",
           "cmake-synthetic-posix-actions",
-          "synthetic-posix-actions",
-          "synthetic-posix-dependencies"
+          "synthetic-posix-actions"
         ],
         "properties": {
           "buildType": "Debug",
@@ -850,10 +758,10 @@
       },
       "synthetic-posix-cmake-clang": {
         "hidden": true,
-        "inherit": [
+        "inherits": [
+          "short-win-paths-properties",
           "cmake-synthetic-posix-actions",
-          "synthetic-posix-actions",
-          "synthetic-posix-dependencies"
+          "synthetic-posix-actions"
         ],
         "properties": {
           "buildType": "Debug",
@@ -912,9 +820,7 @@
           "inherits": [
             "short-win-paths-properties",
             "cmake-cross-actions",
-            "cortexm-actions",
-            "cortexm-dependencies",
-            "qemu-arm-dependencies"
+            "cortexm-actions"
           ],
           "properties": {
             "buildType": "Debug",
@@ -963,130 +869,85 @@
           }
         }
       },
-      "raspberrypi-pico-cmake-gcc-debug": {
-        "hidden": true,
-        "inherit": [
-          "cmake-cross-actions",
-          "cortexm-actions",
-          "cortexm-dependencies",
-          "cross-arm-none-eabi-gcc-dependencies",
-          "openocd-dependencies",
-          "short-win-paths-properties"
-        ],
-        "properties": {
-          "buildType": "Debug",
-          "platformName": "raspberrypi-pico",
-          "toolchainFileName": "arm-none-eabi-gcc.cmake",
-          "shortConfigurationName": "rpd"
-        },
-        "devDependencies": {
-          "@xpack-3rd-party/raspberrypi-pico-sdk": "{{ properties.dependencies-releases['@xpack-3rd-party/raspberrypi-pico-sdk'] }}"
-        },
-        "actions": {
-          "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
-            "xpm link @xpack-3rd-party/arm-cmsis-core --config {{ configuration.name }}",
-            "xpm link @xpack-3rd-party/raspberrypi-pico-sdk --config {{ configuration.name }}"
-          ]
-        }
-      },
-      "raspberrypi-pico-cmake-gcc-release": {
-        "hidden": true,
-        "inherit": [
-          "raspberrypi-pico-cmake-gcc-debug"
-        ],
-        "properties": {
-          "buildType": "MinSizeRel",
-          "shortConfigurationName": "rpr"
-        }
-      },
       "nucleo-f411re-cmake-gcc-debug": {
-        "inherit": [
+        "inherits": [
+          "short-win-paths-properties",
           "cmake-cross-actions",
           "cortexm-actions",
-          "cortexm-dependencies",
-          "cross-arm-none-eabi-gcc-dependencies",
-          "openocd-dependencies",
-          "short-win-paths-properties"
+          "cross-arm-none-eabi-gcc-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
           "platformName": "nucleo-f411re",
-          "toolchainFileName": "arm-none-eabi-gcc.cmake",
-          "shortConfigurationName": "nf4d"
-        },
-        "actions": {
-          "link-dependencies": [
-            "xpm link @micro-os-plus/micro-os-plus-iii-cortexm --config {{ configuration.name }}",
-            "xpm link @xpack-3rd-party/arm-cmsis-core --config {{ configuration.name }}",
-            "xpm link @xpack-segger/rtt --config {{ configuration.name }}",
-            "xpm link @xpack-segger/system-view --config {{ configuration.name }}"
-          ]
-        },
-        "devDependencies": {
-          "@xpack-segger/rtt": "{{ properties.dependencies-releases['@xpack-segger/rtt'] }}",
-          "@xpack-segger/system-view": "{{ properties.dependencies-releases['@xpack-segger/system-view'] }}"
+          "shortConfigurationName": "n411cgd",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake"
         }
       },
       "nucleo-f411re-cmake-gcc-release": {
-        "inherit": [
+        "inherits": [
           "nucleo-f411re-cmake-gcc-debug"
         ],
         "properties": {
           "buildType": "MinSizeRel",
-          "shortConfigurationName": "nf4r"
+          "shortConfigurationName": "n411cgr"
         }
       },
       "nucleo-f767zi-cmake-gcc-debug": {
-        "inherit": [
+        "inherits": [
+          "short-win-paths-properties",
           "cmake-cross-actions",
           "cortexm-actions",
-          "cortexm-dependencies",
-          "cross-arm-none-eabi-gcc-dependencies",
-          "openocd-dependencies",
-          "short-win-paths-properties"
+          "cross-arm-none-eabi-gcc-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
           "platformName": "nucleo-f767zi",
-          "toolchainFileName": "arm-none-eabi-gcc.cmake",
-          "shortConfigurationName": "nf7d"
+          "shortConfigurationName": "n767cgd",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake"
         }
       },
       "nucleo-f767zi-cmake-gcc-release": {
-        "inherit": [
+        "inherits": [
           "nucleo-f767zi-cmake-gcc-debug"
         ],
         "properties": {
           "buildType": "MinSizeRel",
-          "shortConfigurationName": "nf7r"
+          "shortConfigurationName": "n767cgr"
         }
       },
       "nucleo-h745zi-cmake-gcc-debug": {
-        "inherit": [
+        "inherits": [
+          "short-win-paths-properties",
           "cmake-cross-actions",
           "cortexm-actions",
-          "cortexm-dependencies",
-          "cross-arm-none-eabi-gcc-dependencies",
-          "openocd-dependencies",
-          "short-win-paths-properties"
+          "cross-arm-none-eabi-gcc-dependencies"
         ],
         "properties": {
           "buildType": "Debug",
           "platformName": "nucleo-h745zi",
-          "toolchainFileName": "arm-none-eabi-gcc.cmake",
-          "shortConfigurationName": "nh7d"
+          "shortConfigurationName": "n767cgd",
+          "toolchainFileName": "arm-none-eabi-gcc.cmake"
         }
       },
       "nucleo-h745zi-cmake-gcc-release": {
-        "inherit": [
+        "inherits": [
           "nucleo-h745zi-cmake-gcc-debug"
         ],
         "properties": {
           "buildType": "MinSizeRel",
-          "shortConfigurationName": "nh7r"
+          "shortConfigurationName": "n767cgr"
+        }
+      },
+      "short-win-paths-properties": {
+        "hidden": true,
+        "properties": {
+          "buildFolderRelativePath": "{% if os.platform != 'win32' %}{{ 'build' | path_join: configuration.name | to_filename | downcase }}{% else %}{{ 'build' | path_join: properties.shortConfigurationName | to_filename | downcase }}{% endif %}",
+          "buildFolderRelativePathPosix": "{% if os.platform != 'win32' %}{{ 'build' | path_posix_join: configuration.name | downcase }}{% else %}{{ 'build' | path_posix_join: properties.shortConfigurationName | downcase }}{% endif %}"
         }
       }
     }
+  },
+  "engines": {
+    "node": ">=20.0"
   }
 }
