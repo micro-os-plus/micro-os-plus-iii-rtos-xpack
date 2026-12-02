@@ -30,12 +30,16 @@ set (XPACK_ENABLE_CREATE_LISTING true)
 
 # Platform specific tests.
 set (XPACK_ENABLE_BLINKY_TEST true)
-list (APPEND xpack_dependencies_tests_folders
-      "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/blinky"
+list (
+  APPEND
+  xpack_dependencies_tests_folders
+  "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/blinky"
 )
 set (XPACK_ENABLE_INSTRUMENTATION_TEST true)
-list (APPEND xpack_dependencies_tests_folders
-      "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/instrumentation"
+list (
+  APPEND
+  xpack_dependencies_tests_folders
+  "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/instrumentation"
 )
 
 # -----------------------------------------------------------------------------
