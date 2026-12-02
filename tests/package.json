@@ -78,7 +78,6 @@
         "synthetic-posix-cmake-gcc"
       ],
       "configs-ci": [
-        "synthetic-posix-cmake-clang",
         "qemu-cortex-m0-cmake-gcc",
         "qemu-cortex-m33-cmake-gcc",
         "qemu-cortex-m7f-cmake-gcc"
@@ -254,7 +253,7 @@
       "compute-default-configs": "{% assign configs = '' | split: '' %}{% for builder in properties.builders %}{{ properties.add-synthetic-posix-to-configs-for-builder }}{% endfor %}",
       "add-ci-non-darwin-configs": "{% for config in properties.configs-ci-non-darwin %}{% assign configs = configs | push: config %}{% endfor %}",
       "add-ci-configs": "{% for config in properties.configs-ci %}{% assign configs = configs | push: config %}{% endfor %}",
-      "compute-ci-configs": "{% assign configs = '' | split: '' %}{% if os.platform != 'darwin' %}{{ properties.add-ci-non-darwin-configs }}{% endif %}{{ properties.add-ci-configs }}",
+      "compute-ci-configs": "{% assign configs = '' | split: '' %}{% if os.platform != 'darwin' and os.platform != 'win32' %}{{ properties.add-ci-non-darwin-configs }}{% endif %}{% if os.platform != 'win32' %}{{ properties.add-ci-native-configs }}{% endif %}{{ properties.add-ci-configs }}",
       "add-selected-configs": "{% for config in properties.configs-selected %}{% assign configs = configs | push: config %}{% endfor %}",
       "add-selected-non-darwin-configs": "{% for config in properties.configs-selected-non-darwin %}{% assign configs = configs | push: config %}{% endfor %}",
       "compute-selected-configs": "{% assign configs = '' | split: '' %}{% if os.platform != 'darwin' %}{{ properties.add-selected-non-darwin-configs }}{% endif %}{{ properties.add-selected-configs }}",
@@ -290,7 +289,11 @@
       "actions-convert-startup-to-vectors-for-platforms": "{% assign platform-names = properties.configs-platforms-vectors-names | split_lines %}{% for platform-name in platform-names %}{% assign vector-name = properties.configs-platforms-vectors[platform-name] %}{% assign device-folder = properties.configs-platforms-device-folders[platform-name] | default: 'device' %}node scripts/convert-startup-to-vectors.mjs platforms/{{ platform-name }}/{{ device-folder }}/stm32cubemx/startup_{{ vector-name }}.s platforms/{{ platform-name }}/{{ device-folder }}/src/vectors-{{ vector-name }}.c{{ os.EOL }}{% endfor %}",
       "qemu-aarch32-variants": [],
       "qemu-aarch64-variants": [],
-      "qemu-riscv-variants": []
+      "qemu-riscv-variants": [],
+      "configs-ci-native": [
+        "synthetic-posix-cmake-clang"
+      ],
+      "add-ci-native-configs": "{% for config in properties.configs-ci-native %}{% assign configs = configs | push: config %}{% endfor %}"
     },
     "actions": {
       "xcdl-export": [
