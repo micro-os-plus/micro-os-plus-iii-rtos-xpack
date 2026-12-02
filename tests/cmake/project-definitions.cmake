@@ -27,25 +27,25 @@ set (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST true)
 # Each test has its own library. Add only those enabled.
 if (XPACK_ENABLE_RTOS_APIS_TEST)
   list (APPEND xpack_dependencies_tests_folders
-        "${CMAKE_SOURCE_DIR}/sources/rtos-apis"
+        "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/rtos-apis"
   )
 endif ()
 
 if (XPACK_ENABLE_UNIT_TEST)
   list (APPEND xpack_dependencies_tests_folders
-        "${CMAKE_SOURCE_DIR}/sources/unit"
+        "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/unit"
   )
 endif ()
 
 if (XPACK_ENABLE_MUTEX_STRESS_TEST)
   list (APPEND xpack_dependencies_tests_folders
-        "${CMAKE_SOURCE_DIR}/sources/mutex-stress"
+        "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/mutex-stress"
   )
 endif ()
 
 if (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST)
   list (APPEND xpack_dependencies_tests_folders
-        "${CMAKE_SOURCE_DIR}/sources/cmsis-os-validator"
+        "${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/cmsis-os-validator"
   )
 endif ()
 

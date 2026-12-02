@@ -49,6 +49,7 @@
     "devDependencies": {
       "@micro-os-plus/micro-os-plus-iii-cortexm": "github:micro-os-plus/micro-os-plus-iii-cortexm#v1.2.0",
       "@micro-os-plus/micro-os-plus-iii-posix-arch": "github:micro-os-plus/micro-os-plus-iii-posix-arch#v1.1.0",
+      "@micro-os-plus/micro-os-plus-iii-tests": "github:micro-os-plus/micro-os-plus-iii-tests#v1.0.0",
       "@xpack-3rd-party/arm-cmsis-core": "5.4.0-7",
       "@xpack-3rd-party/arm-cmsis-rtos-validator": "github:xpack-3rd-party/arm-cmsis-rtos-validator-xpack#v1.0.0-5",
       "@xpack-3rd-party/chan-fatfs": "github:xpack-3rd-party/chan-fatfs-xpack#v0.13.1-6",
@@ -296,9 +297,6 @@
       "add-ci-native-configs": "{% for config in properties.configs-ci-native %}{% assign configs = configs | push: config %}{% endfor %}"
     },
     "actions": {
-      "xcdl-export": [
-        "node scripts/xcdl-export.mjs \"sources/**/xcdl-*.jsonc\""
-      ],
       "convert-vectors": [
         "{{ properties.actions-convert-startup-to-vectors-for-platforms }}"
       ],
@@ -312,6 +310,7 @@
       "link-dependencies": [
         "xpm link @micro-os-plus/micro-os-plus-iii-cortexm",
         "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch",
+        "xpm link @micro-os-plus/micro-os-plus-iii-tests",
         "xpm link @xpack-3rd-party/arm-cmsis-core",
         "xpm link @xpack-3rd-party/arm-cmsis-rtos-validator",
         "xpm link @xpack-3rd-party/chan-fatfs",
