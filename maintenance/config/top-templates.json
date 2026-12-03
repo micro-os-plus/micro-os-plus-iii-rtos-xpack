@@ -15,6 +15,5 @@
   "githubActionsXpmVersions": [
     "0.23.2"
   ],
-  "hasTestAll": true,
-  "useSelfHostedRunners": false
+  "hasTestAll": true
 }
