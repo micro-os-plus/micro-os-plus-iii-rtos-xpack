@@ -49,6 +49,7 @@
     "devDependencies": {
       "@micro-os-plus/micro-os-plus-iii-cortexm": "github:micro-os-plus/micro-os-plus-iii-cortexm#v1.2.0",
       "@micro-os-plus/micro-os-plus-iii-posix-arch": "github:micro-os-plus/micro-os-plus-iii-posix-arch#v1.1.0",
+      "@micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm": "github:micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm-xpack#v1.0.0",
       "@micro-os-plus/micro-os-plus-iii-tests": "github:micro-os-plus/micro-os-plus-iii-tests#v1.0.2",
       "@xpack-3rd-party/arm-cmsis-core": "5.4.0-7",
       "@xpack-3rd-party/arm-cmsis-rtos-validator": "github:xpack-3rd-party/arm-cmsis-rtos-validator-xpack#v1.0.0-5",
@@ -215,6 +216,7 @@
       ],
       "$dependencies-urls": [
         "https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch/tags",
+        "https://github.com/micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm-xpack/tags",
         "https://github.com/pack-3rd-party/libucontext-xpack/tags",
         "https://github.com/micro-os-plus/micro-os-plus-iii-cortexm/tags",
         "https://www.npmjs.com/package/@xpack-3rd-party/arm-cmsis-core",
@@ -310,6 +312,7 @@
       "link-dependencies": [
         "xpm link @micro-os-plus/micro-os-plus-iii-cortexm",
         "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch",
+        "xpm link @micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm",
         "xpm link @micro-os-plus/micro-os-plus-iii-tests",
         "xpm link @xpack-3rd-party/arm-cmsis-core",
         "xpm link @xpack-3rd-party/arm-cmsis-rtos-validator",
