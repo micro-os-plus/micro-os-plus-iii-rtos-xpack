@@ -38,7 +38,10 @@ target_compile_definitions (
   device-stm32f411xe-interface INTERFACE "${xpack_device_compile_definition}"
 )
 
-target_compile_options (device-stm32f411xe-interface INTERFACE # None.
+target_compile_options (
+  device-stm32f411xe-interface
+  INTERFACE # Silence the warnings in the SEGGER and instrumentation code.
+            -Wno-padded -Wno-unused-parameter
 )
 
 target_link_options (
@@ -48,7 +51,8 @@ target_link_options (
 )
 
 target_link_libraries (
-  device-stm32f411xe-interface INTERFACE micro-os-plus::stm32cubemx
+  device-stm32f411xe-interface INTERFACE micro-os-plus::stm32cubemx-application
+                                         micro-os-plus::stm32cubemx-drivers
 )
 
 if (COMMAND xpack_display_target_lists)
