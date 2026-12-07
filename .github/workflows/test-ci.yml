@@ -17,7 +17,7 @@
 # https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml
 
 # Workflow for running some tests on each Push.
-name: CI on Push
+name: Test on Push
 
 # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions
 # https://docs.github.com/en/actions/using-workflows/events-that-trigger-workflows
@@ -78,7 +78,7 @@ jobs:
             'ubuntu-26.04-arm',
             'macos-26-intel',
             'macos-26',
-            'windows-2025',
+            'windows-2025'
           ]
         # https://nodejs.org/en - use LTS
         node-version: ['24']

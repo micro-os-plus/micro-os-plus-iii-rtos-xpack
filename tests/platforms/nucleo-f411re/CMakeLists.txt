@@ -22,8 +22,6 @@ message (VERBOSE "Processing 'tests/platforms/${PLATFORM_NAME}/'...")
 
 # -----------------------------------------------------------------------------
 
-# add_subdirectory ("stm32f411cubemx")
-
 # TODO: update to separate device-stm32f4-extras, when ready.
 add_subdirectory ("device")
 
