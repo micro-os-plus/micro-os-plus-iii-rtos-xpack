@@ -67,34 +67,6 @@
       "@xpack-dev-tools/qemu-riscv": "9.2.4-1.1"
     },
     "properties": {
-      "buildVerbose": "false",
-      "buildFolderRelativePath": "{{ 'build' | path_join: configuration.name | to_filename | downcase }}",
-      "buildFolderRelativePathPosix": "{{ 'build' | path_posix_join: configuration.name | downcase }}",
-      "commandClearBuildFolder": "node scripts/clear-build-folder.mjs {{ properties.buildFolderRelativePathPosix }}",
-      "commandCMakeGenerateNativePosix": "{{ properties.commandCMakeRefresh }} --log-level=VERBOSE",
-      "commandCMakeGenerateNativePosixWithToolchain": "{{ properties.commandCMakeGenerateNativePosix }} -D CMAKE_TOOLCHAIN_FILE=cmake/toolchains/{{ properties.toolchainFileName }}",
-      "commandCMakeGenerateCross": "{{ properties.commandCMakeRefresh }} --log-level=VERBOSE -D CMAKE_TOOLCHAIN_FILE={% if os.platform == 'win32' %}%CD%/cmake/toolchains/{{ properties.toolchainFileName }}{% else %}$(pwd)/cmake/toolchains/{{ properties.toolchainFileName }}{% endif %}",
-      "commandCMakeRefresh": "cmake -S . -B {{ properties.buildFolderRelativePathPosix }} -G Ninja{% if os.platform == 'win32' %} -D CMAKE_MAKE_PROGRAM=ninja.cmd{% endif %} -D CMAKE_BUILD_TYPE={{ properties.buildType }} -D PLATFORM_NAME={{ properties.platformName }} -D CMAKE_EXPORT_COMPILE_COMMANDS=ON",
-      "commandCMakeBuild": "cmake --build {{ properties.buildFolderRelativePathPosix }}{% if properties.buildVerbose == 'true' %} --verbose{% endif %}",
-      "commandCMakeClean": "cmake --build {{ properties.buildFolderRelativePathPosix }} --target clean",
-      "commandCMakePerformTests": "ctest -V --test-dir {{ properties.buildFolderRelativePath }}",
-      "configs-ci-non-darwin": [
-        "synthetic-posix-cmake-gcc"
-      ],
-      "configs-ci": [
-        "qemu-cortex-m0-cmake-gcc",
-        "qemu-cortex-m33-cmake-gcc",
-        "qemu-cortex-m7f-cmake-gcc"
-      ],
-      "configs-selected-non-darwin": [
-        "synthetic-posix-cmake-gcc"
-      ],
-      "configs-selected": [
-        "synthetic-posix-cmake-clang",
-        "qemu-cortex-m0-cmake-gcc",
-        "qemu-cortex-m7f-cmake-gcc",
-        "qemu-cortex-m33-cmake-gcc"
-      ],
       "$configs-boards": [
         "Template, define configs-boards and select only the platforms in use",
         "nucleo-f411re",
@@ -103,15 +75,15 @@
         "nucleo-f767zi",
         "nucleo-f767zi-cubemx",
         "nucleo-f767zi-cubemx-startup",
+        "nucleo-h533re",
+        "nucleo-h533re-cubemx",
+        "nucleo-h533re-cubemx-startup",
         "nucleo-h745zi-cm7",
         "nucleo-h745zi-cm7-cubemx",
         "nucleo-h745zi-cm7-cubemx-startup",
         "nucleo-h745zi-cm4",
         "nucleo-h745zi-cm4-cubemx",
         "nucleo-h745zi-cm4-cubemx-startup",
-        "nucleo-h533re",
-        "nucleo-h533re-cubemx",
-        "nucleo-h533re-cubemx-startup",
         "raspberry-pi-pico",
         "raspberry-pi-pico-sdk",
         "raspberry-pi-pico-2-arm",
@@ -129,20 +101,20 @@
         "nucleo-f411re-cubemx": "stm32f411xe",
         "nucleo-f767zi-cubemx": "stm32f767xx",
         "nucleo-h533re-cubemx": "stm32h533xx",
-        "nucleo-h745zi-cubemx": "stm32h745xx",
         "nucleo-h745zi-cm7-cubemx": "stm32h745xx",
         "nucleo-h745zi-cm4-cubemx": "stm32h745xx"
       },
       "configs-platforms-vectors": {
         "nucleo-f411re-cubemx": "stm32f411xe",
+        "nucleo-h533re-cubemx": "stm32h533xx",
         "nucleo-f767zi-cubemx": "stm32f767xx",
-        "nucleo-h533re-cubemx": "stm32h533xx"
+        "nucleo-h745zi-cm7-cubemx": "stm32h745xx",
+        "nucleo-h745zi-cm4-cubemx": "stm32h745xx"
       },
       "$configs-platforms-device-folders": {
         "Template": "define configs-platforms-device-folders for the vectors platforms whose device folder is not named 'device'",
         "nucleo-f411re-cubemx": "device-stm32f411re",
         "nucleo-f767zi-cubemx": "device-stm32f767zi",
-        "nucleo-h745zi-cubemx": "device-stm32h745xx",
         "nucleo-h533re-cubemx": "device-stm32h533re",
         "nucleo-h745zi-cm7-cubemx": "device-stm32h745zi",
         "nucleo-h745zi-cm4-cubemx": "device-stm32h745zi"
@@ -153,6 +125,53 @@
         "nucleo-h745zi-cubemx": "device-stm32h745xx",
         "nucleo-h533re-cubemx": "device-stm32h533re"
       },
+      "$configs-platforms-vectors-sources": {
+        "Template": "define configs-platforms-vectors-sources for the vectors platforms whose startup file is not in the 'stm32cubemx' sub-folder of the device folder; the path is relative to the tests folder",
+        "nucleo-f411re-cubemx": "xpacks/@micro-os-plus/device-stm32f411ret6-cubemx/stm32cubemx/startup_stm32f411xe.s",
+        "nucleo-f767zi-cubemx": "xpacks/@micro-os-plus/device-stm32f767zit6-cubemx/stm32cubemx/startup_stm32f767xx.s",
+        "nucleo-h533re-cubemx": "xpacks/@micro-os-plus/device-stm32h533ret6-cubemx/stm32cubemx/startup_stm32h533xx.s",
+        "nucleo-h745zi-cm7-cubemx": "xpacks/@micro-os-plus/device-stm32h745zit6-cubemx/stm32cubemx/CM7/Core/Startup/startup_stm32h745xx_CM7.s",
+        "nucleo-h745zi-cm4-cubemx": "xpacks/@micro-os-plus/device-stm32h745zit6-cubemx/stm32cubemx/CM4/Core/Startup/startup_stm32h745xx_CM4.s"
+      },
+      "configs-platforms-vectors-sources": {
+        "nucleo-f411re-cubemx": "xpacks/@micro-os-plus/device-stm32f411ret6-cubemx/stm32cubemx/startup_stm32f411xe.s",
+        "nucleo-f767zi-cubemx": "xpacks/@micro-os-plus/device-stm32f767zit6-cubemx/stm32cubemx/startup_stm32f767xx.s",
+        "nucleo-h533re-cubemx": "xpacks/@micro-os-plus/device-stm32h533ret6-cubemx/stm32cubemx/startup_stm32h533xx.s",
+        "nucleo-h745zi-cm7-cubemx": "xpacks/@micro-os-plus/device-stm32h745zit6-cubemx/stm32cubemx/CM7/Core/Startup/startup_stm32h745xx_CM7.s",
+        "nucleo-h745zi-cm4-cubemx": "xpacks/@micro-os-plus/device-stm32h745zit6-cubemx/stm32cubemx/CM4/Core/Startup/startup_stm32h745xx_CM4.s"
+      },
+      "$comment": "vvv generated vvv",
+      "buildVerbose": "false",
+      "buildFolderRelativePath": "{{ 'build' | path_join: configuration.name | to_filename | downcase }}",
+      "buildFolderRelativePathPosix": "{{ 'build' | path_posix_join: configuration.name | downcase }}",
+      "commandClearBuildFolder": "node scripts/clear-build-folder.mjs {{ properties.buildFolderRelativePathPosix }}",
+      "commandCMakeGenerateNativePosix": "{{ properties.commandCMakeRefresh }} --log-level=VERBOSE",
+      "commandCMakeGenerateNativePosixWithToolchain": "{{ properties.commandCMakeGenerateNativePosix }} -D CMAKE_TOOLCHAIN_FILE=cmake/toolchains/{{ properties.toolchainFileName }}",
+      "commandCMakeGenerateCross": "{{ properties.commandCMakeRefresh }} --log-level=VERBOSE -D CMAKE_TOOLCHAIN_FILE={% if os.platform == 'win32' %}%CD%/cmake/toolchains/{{ properties.toolchainFileName }}{% else %}$(pwd)/cmake/toolchains/{{ properties.toolchainFileName }}{% endif %}",
+      "commandCMakeRefresh": "cmake -S . -B {{ properties.buildFolderRelativePathPosix }} -G Ninja{% if os.platform == 'win32' %} -D CMAKE_MAKE_PROGRAM=ninja.cmd{% endif %} -D CMAKE_BUILD_TYPE={{ properties.buildType }} -D PLATFORM_NAME={{ properties.platformName }} -D CMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "commandCMakeBuild": "cmake --build {{ properties.buildFolderRelativePathPosix }}{% if properties.buildVerbose == 'true' %} --verbose{% endif %}",
+      "commandCMakeClean": "cmake --build {{ properties.buildFolderRelativePathPosix }} --target clean",
+      "commandCMakePerformTests": "ctest -V --test-dir {{ properties.buildFolderRelativePath }}",
+      "configs-ci-native": [
+        "synthetic-posix-cmake-clang"
+      ],
+      "configs-ci-non-darwin": [
+        "synthetic-posix-cmake-gcc"
+      ],
+      "configs-ci": [
+        "qemu-cortex-m0-cmake-gcc",
+        "qemu-cortex-m33-cmake-gcc",
+        "qemu-cortex-m7f-cmake-gcc"
+      ],
+      "configs-selected-non-darwin": [
+        "synthetic-posix-cmake-gcc"
+      ],
+      "configs-selected": [
+        "synthetic-posix-cmake-clang",
+        "qemu-cortex-m0-cmake-gcc",
+        "qemu-cortex-m7f-cmake-gcc",
+        "qemu-cortex-m33-cmake-gcc"
+      ],
       "configs-platforms-vectors-names": [
         "{{ properties.configs-platforms-vectors | keys | join_lines }}"
       ],
@@ -246,6 +265,9 @@
         "m7f",
         "m33"
       ],
+      "qemu-aarch32-variants": [],
+      "qemu-aarch64-variants": [],
+      "qemu-riscv-variants": [],
       "builders": [
         "cmake"
       ],
@@ -267,6 +289,7 @@
       "compute-default-xcdl-configs": "{% assign configs = '' | split: '' %}{% assign builder = 'xcdl' %}{{ properties.add-synthetic-posix-to-configs-for-builder }}",
       "compute-default-configs": "{% assign configs = '' | split: '' %}{% for builder in properties.builders %}{{ properties.add-synthetic-posix-to-configs-for-builder }}{% endfor %}",
       "add-ci-non-darwin-configs": "{% for config in properties.configs-ci-non-darwin %}{% assign configs = configs | push: config %}{% endfor %}",
+      "add-ci-native-configs": "{% for config in properties.configs-ci-native %}{% assign configs = configs | push: config %}{% endfor %}",
       "add-ci-configs": "{% for config in properties.configs-ci %}{% assign configs = configs | push: config %}{% endfor %}",
       "compute-ci-configs": "{% assign configs = '' | split: '' %}{% if os.platform != 'darwin' and os.platform != 'win32' %}{{ properties.add-ci-non-darwin-configs }}{% endif %}{% if os.platform != 'win32' %}{{ properties.add-ci-native-configs }}{% endif %}{{ properties.add-ci-configs }}",
       "add-selected-configs": "{% for config in properties.configs-selected %}{% assign configs = configs | push: config %}{% endfor %}",
@@ -302,21 +325,6 @@
       "actions-clean-for-configs": "{% for config in configs %}{% for build-type in properties.build-types %}xpm run clean --config {{ config }}-{{ build-type }} --ignore-errors{{ os.EOL }}{% endfor %}{% endfor %}",
       "actions-clear-for-configs": "{% for config in configs %}{% for build-type in properties.build-types %}xpm run clear --config {{ config }}-{{ build-type }} --ignore-errors{{ os.EOL }}{% endfor %}{% endfor %}",
       "actions-convert-startup-to-vectors-for-platforms": "{% assign platform-names = properties.configs-platforms-vectors-names | split_lines %}{% for platform-name in platform-names %}{{ properties.action-convert-startup-to-vector-for-platform }}{{ os.EOL }}{% endfor %}",
-      "qemu-aarch32-variants": [],
-      "qemu-aarch64-variants": [],
-      "qemu-riscv-variants": [],
-      "configs-ci-native": [
-        "synthetic-posix-cmake-clang"
-      ],
-      "add-ci-native-configs": "{% for config in properties.configs-ci-native %}{% assign configs = configs | push: config %}{% endfor %}",
-      "$configs-platforms-vectors-sources": {
-        "Template": "define configs-platforms-vectors-sources for the vectors platforms whose startup file is not in the 'stm32cubemx' sub-folder of the device folder; the path is relative to the tests folder",
-        "nucleo-f411re-cubemx": "xpacks/@micro-os-plus/device-stm32f411ret6-cubemx/stm32cubemx/startup_stm32f411xe.s",
-        "nucleo-f767zi-cubemx": "xpacks/@micro-os-plus/device-stm32f767zit6-cubemx/stm32cubemx/startup_stm32f767xx.s",
-        "nucleo-h745zi-cm7-cubemx": "xpacks/@micro-os-plus/device-stm32h745zit6-cubemx/stm32cubemx/CM7/Core/Startup/startup_stm32h745xx_CM7.s",
-        "nucleo-h745zi-cm4-cubemx": "xpacks/@micro-os-plus/device-stm32h745zit6-cubemx/stm32cubemx/CM4/Core/Startup/startup_stm32h745xx_CM4.s",
-        "nucleo-h533re-cubemx": "xpacks/@micro-os-plus/device-stm32h533ret6-cubemx/stm32cubemx/startup_stm32h533xx.s"
-      },
       "action-convert-startup-to-vector-for-platform": "{% assign vector-name = properties.configs-platforms-vectors[platform-name] %}{% assign device-folder = properties.configs-platforms-device-folders[platform-name] | default: 'device' %}{% assign vector-source = properties.configs-platforms-vectors-sources[platform-name] %}{% unless vector-source %}{% capture vector-source %}platforms/{{ platform-name }}/{{ device-folder }}/stm32cubemx/startup_{{ vector-name }}.s{% endcapture %}{% endunless %}node scripts/convert-startup-to-vectors.mjs {{ vector-source }} platforms/{{ platform-name }}/{{ device-folder }}/src/vectors-{{ vector-name }}.c"
     },
     "actions": {
@@ -955,7 +963,7 @@
         "properties": {
           "buildType": "Debug",
           "platformName": "nucleo-h745zi",
-          "shortConfigurationName": "n767cgd",
+          "shortConfigurationName": "n745cgd",
           "toolchainFileName": "arm-none-eabi-gcc.cmake"
         }
       },
@@ -965,7 +973,7 @@
         ],
         "properties": {
           "buildType": "MinSizeRel",
-          "shortConfigurationName": "n767cgr"
+          "shortConfigurationName": "n745cgr"
         }
       },
       "short-win-paths-properties": {
