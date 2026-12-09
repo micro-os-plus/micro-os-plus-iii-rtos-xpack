@@ -1,21 +1,39 @@
 # xcdl — µOS++ IIIe Rules
 
-Not applicable: this project has no `xcdl-package.jsonc` and no
-`xcdl-test.jsonc`, and generates no `CMakeLists.txt` or `meson.build`
-(there is no Meson build). The `xcdl-export` action of `package.json`
-and `maintenance/scripts/xcdl-export.mjs` come from the common
-template and have nothing to export.
+The rules of the `xcdl` skill that are specific to this project. They
+extend `SKILL.md`, and take precedence where they differ.
 
-Instead:
+## What is exported
 
-- A new, renamed, or removed source file is changed by hand in
-  `target_sources()` of the top-level `CMakeLists.txt` (the
+- Only `xcdl-package.jsonc` exists (one component, `micro-os-plus.iii`);
+  there is no `xcdl-test.jsonc`, since the test applications are in the
+  tests package, and the tests project skips xCDL (`skipXcdl` in
+  `tests/config/tests-templates.json`).
+- `npm run xcdl-export` generates the top-level `CMakeLists.txt` (the
   `micro-os-plus-iii-interface` INTERFACE library, alias
-  `micro-os-plus::iii`); the public include folders are in its
-  `target_include_directories()`.
-- The test applications have hand-written `CMakeLists.txt` files in
-  `tests/sources/<name>/`.
-- The configuration macros are not listed in any `xcdl` file; the
-  application defines them in its `<cmsis-plus/os-app-config.h>`, and
-  they are documented in `doxygen/pages/os-app-config.h` (see the
-  examples in `tests/sources/*/include/cmsis-plus/os-app-config.h`).
+  `micro-os-plus::iii`) and `meson.build`; after changing
+  `xcdl-package.jsonc`, run it, and commit the generated files with
+  the change.
+- The component has `publicIncludeFolders` (`include` and
+  `include/cmsis-plus/legacy`) and `sourceFiles`; it has no
+  `dependencies`, no defines, and no compiler options, since the
+  application and the platform supply them.
+
+## `sourceFiles` and `sourceFiles2`
+
+- Every file in `src/` that must be built is listed in `sourceFiles`,
+  including the headers that live beside the sources (for example
+  `src/libc/stdlib/atexit.h`); a new, renamed, or removed file is
+  changed there, never in the generated files.
+- `sourceFiles2` is not a property that the exporter reads: it lists the
+  work-in-progress driver files (`src/driver/usart-wrapper.cpp` and
+  similar) that are deliberately not built. Do not move a file from it
+  to `sourceFiles` without the user asking, and do not report the
+  difference as an omission.
+
+## Configuration macros
+
+The configuration macros are not listed in `xcdl-package.jsonc`; the
+application defines them in its `<cmsis-plus/os-app-config.h>`, and
+they are documented in `doxygen/pages/os-app-config.h` (see the
+`os-app-config.h` files of the tests, in the tests package).

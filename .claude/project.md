@@ -36,24 +36,28 @@ is still in the core (see "Cortex-M code in the portable core" in
 `maintenance/docs/TODO.md`; moving it is a deferred breaking change).
 The repository never builds on its own: every application must also link
 exactly one architecture port.
-The ports are separate repositories, checked out as sibling folders of
-this one:
+The ports are separate repositories. In the µOS++ IIIe Suite, which holds
+this project as the `rtos` submodule, they are submodules in
+`../targets/architectures/`, beside the devices in `../targets/devices/`
+and the test applications in `../tests/sources`:
 
 ```text
-micro-os-plus-iii/
-├── micro-os-plus-iii.git               ← this project (portable core)
-├── micro-os-plus-iii-cortexm.git       ← Arm Cortex-M port
-├── micro-os-plus-iii-posix-arch.git    ← synthetic POSIX port (macOS/Linux)
-├── micro-os-plus-iii-aarch32.git       ← other ports (experimental)
-├── micro-os-plus-iii-aarch64.git
-├── micro-os-plus-iii-riscv.git
-├── arm-cmsis.git, arm-cmsis-rtos-validator.git, chan-fatfs.git, ...
+micro-os-plus-iii-suite/
+├── rtos/                                ← this project (portable core)
+├── targets/
+│   ├── architectures/
+│   │   ├── cortexm/                     ← Arm Cortex-M port
+│   │   ├── synthetic-posix/             ← synthetic POSIX port (macOS/Linux)
+│   │   └── aarch32/, aarch64/, riscv/   ← placeholders, not implemented
+│   └── devices/                         ← qemu-cortexm, and the STM32 devices
+├── tests/sources/                       ← the test applications
+└── 3rd-party/                           ← arm-cmsis-core, chan-fatfs, ...
 ```
 
-| Port repository | npm package | CMake target |
+| Port folder in the suite | npm package | CMake target |
 | --- | --- | --- |
-| `micro-os-plus-iii-cortexm.git` | `@micro-os-plus/micro-os-plus-iii-cortexm` | `micro-os-plus::iii-cortexm` |
-| `micro-os-plus-iii-posix-arch.git` | `@micro-os-plus/micro-os-plus-iii-posix-arch` | `micro-os-plus::iii-posix-arch` |
+| `targets/architectures/cortexm` | `@micro-os-plus/micro-os-plus-iii-cortexm` | `micro-os-plus::iii-cortexm` |
+| `targets/architectures/synthetic-posix` | `@micro-os-plus/micro-os-plus-iii-posix-arch` | `micro-os-plus::iii-posix-arch` |
 
 ### The port contract
 
@@ -82,9 +86,10 @@ hardware stack limit.
 
 When changing anything in `namespace port`, in the `port/*.h` includes,
 or in the semantics of scheduler/thread/clock internals, **check and
-update all ports** (at least Cortex-M and POSIX), since they are
-compiled together with the core and are not covered by this repository's
-own sources.
+update all the implemented ports** (Cortex-M and synthetic POSIX), since
+they are compiled together with the core and are not covered by this
+repository's own sources; the changes are separate commits, one in each
+repository (see the rules of the suite).
 
 Some synchronisation objects can be delegated to the port, controlled by
 `OS_USE_RTOS_PORT_SCHEDULER`, `OS_USE_RTOS_PORT_TIMER`,
@@ -100,7 +105,8 @@ application (or the test platform) must provide them on the include path:
 
 - `<cmsis-plus/os-app-config.h>` - application configuration
   (`OS_INTEGER_*`, `OS_INCLUDE_*`, `OS_USE_*`, `OS_BOOL_*` definitions);
-  see `tests/sources/*/include/cmsis-plus/os-app-config.h` for examples
+  see `sources/*/include/cmsis-plus/os-app-config.h` in the tests
+  package (`tests/sources` in the suite) for examples
 - `<cmsis-plus/platform.h>` - platform selection
   (see `tests/platforms/*/include/cmsis-plus/platform.h`)
 - `<cmsis_device.h>` - on Cortex-M, the vendor CMSIS device header
@@ -132,10 +138,16 @@ application (or the test platform) must provide them on the include path:
   - `libc/`, `libcpp/` - newlib reentrancy, `_sbrk`, `malloc`,
     `atexit`/`exit`, `new`/`delete`, C++ runtime support
   - `semihosting/` - semihosting syscalls
-- `CMakeLists.txt` - defines the `micro-os-plus-iii-interface` INTERFACE
-  library (alias `micro-os-plus::iii`); **every new source file must be
-  added to `target_sources()` here**, otherwise it is not built
-- `tests/` - a separate xpm project with the test suite (see below)
+- `CMakeLists.txt` and `meson.build` - define the
+  `micro-os-plus-iii-interface` INTERFACE library (alias
+  `micro-os-plus::iii`); they are **generated** from
+  `xcdl-package.jsonc` with `npm run xcdl-export`, so a new source file
+  is added to `xcdl-package.jsonc` (see the `xcdl` skill), never to the
+  generated files
+- `tests/` - a separate xpm project, generated mostly from the
+  `build-helper` templates, with the test platforms; the test
+  applications are in the `@micro-os-plus/micro-os-plus-iii-tests`
+  package (see below)
 - `doxygen/` - reference documentation (Doxygen) sources
 - `maintenance/` - **maintainer-only material; not part of the library.**
   Applications using this library must not use, include or depend on
@@ -195,20 +207,34 @@ for example `synthetic-posix-cmake-clang17-release` or
 
 ### Test platforms (`tests/platforms/`)
 
-- `native` - runs on the host using the POSIX port and `libucontext`
+- `synthetic-posix` - runs on the host using the POSIX port and
+  `libucontext`
 - `qemu-cortex-m0`, `qemu-cortex-m3`, `qemu-cortex-m4f`,
   `qemu-cortex-m7f`, `qemu-cortex-m33` - Cortex-M port on QEMU (MPS2
-  boards, see `tests/device-qemu-cortexm/`); `qemu-cortex-m33` is the
-  default platform
-- `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h743zi` - physical boards (manual)
+  boards, with the devices of the
+  `@micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm` package);
+  `qemu-cortex-m33` is the default platform
+- `nucleo-f411re`, `nucleo-f767zi`, `nucleo-h745zi` - physical boards
+  (manual), with the STM32 device packages
+  (`@micro-os-plus/device-stm32*-cubemx`)
 
-(the raspberrypi-pico is not yet functional)
+(the `raspberrypi-pico` folder is not yet functional, and is not in the
+test configurations)
 
+Most of the platform files (`CMakeLists.txt`, `cmake/*.cmake`) are
+generated from the `build-helper` templates, with `xpm run
+generate-tests-commons -C tests`, and carry a `DO NOT EDIT!` header.
 Each platform's `cmake/dependencies-folders.cmake` lists the folders
 added to the build, including the port, which is resolved from
 `build/<config>/xpacks/@micro-os-plus/micro-os-plus-iii-<port>`.
 
-### Test applications (`tests/sources/`)
+### Test applications
+
+The test applications are in the `@micro-os-plus/micro-os-plus-iii-tests`
+package, in its `sources/` folder (the `tests/sources` submodule of the
+suite; in the test build,
+`tests/xpacks/@micro-os-plus/micro-os-plus-iii-tests`), not in this
+repository:
 
 - `rtos-apis` - exercises the RTOS C++ API, the C API and the ISO C++ API
   (the presence of the API calls, simple cases)
@@ -221,32 +247,35 @@ added to the build, including the port, which is resolved from
 
 `tests/deprecated/` is old material and is not built.
 
-### Working with local (writable) port repositories
+### Working with local (writable) packages
 
-By default xpm installs the ports as read-only packages from the
-central xPacks store. To develop the core and a port together, link the
-sibling repositories:
+By default xpm installs the ports, the devices, and the tests package as
+read-only packages from the central xPacks store. To develop the core
+together with them, register the folders of the suite as linkable
+packages (once), and link them into the test configurations:
 
 ```sh
-# Register the sibling repos as linkable packages (once)
-xpm link -C ../micro-os-plus-iii-posix-arch.git
-xpm link -C ../micro-os-plus-iii-cortexm.git
+# Register the ports and the tests package as linkable packages (once)
+xpm link -C ../targets/architectures/synthetic-posix
+xpm link -C ../targets/architectures/cortexm
+xpm link -C ../tests/sources
 
-# Link them into the per-configuration xpacks folders
-xpm run link-deps-all -C tests
+# Link them into the xpacks folders of the tests
+xpm run link-dependencies -C tests
 # or, for one configuration
-xpm run link-deps --config synthetic-posix-cmake-sys-debug -C tests
+xpm run link-dependencies --config synthetic-posix-cmake-sys-debug -C tests
 ```
 
-`xpm run git-clone-deps -C tests` does the same, but clones fresh
-copies under `~/Work/...`; prefer the existing siblings when they are
-already present.
+The devices and the third-party packages are linked the same way
+(see the `link-dependencies` action of `tests/package.json`). Do not
+use fresh clones of the packages; the folders of the suite are the
+working copies.
 
 ## Formatting
 
 ```sh
-xpm run clang-format    # src, include, tests/sources|includes|platforms
-xpm run cmake-format    # all CMakeLists.txt and *.cmake files
+npm run clang-format    # src, include, and the other C/C++ files
+npm run cmake-format    # all CMakeLists.txt and *.cmake files
 ```
 
 The clang-format style is in `maintenance/config/.clang-format` (GNU-like style:

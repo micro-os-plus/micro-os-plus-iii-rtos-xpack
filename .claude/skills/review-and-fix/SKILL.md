@@ -58,8 +58,7 @@ Do not just repeat the suggestion of the report; re-derive it.
   report may be wrong, overstated, or understated (for example a window
   narrower than described, or the same bug in other objects). Say so
   explicitly; this is where most of the value is.
-- Check both ports, the `smp` branch when relevant, and what the
-  documentation promises.
+- Check both ports, and what the documentation promises.
 - Give one recommendation (not a survey), with a short code sketch,
   and say what it does not change (ports, C API, data layout) or, if it
   does, why.
@@ -81,7 +80,9 @@ Do not just repeat the suggestion of the report; re-derive it.
    `in_handler_mode()` checks, British English, "folder" not
    "directory", the µOS++ licence header in new files, and the
    portability rule.
-2. Add the tests to the `unit` test (`tests/sources/unit/src/`);
+2. Add the tests to the `unit` test of the tests package
+   (`sources/unit/src/`, in the suite `tests/sources/sources/unit/src/`;
+   a separate repository, so a separate commit);
    `rtos-apis` only checks that the API calls are present.
 3. **Negative check**: show that the new test fails without the fix
    (see `references/details.md`). If the test passes without the fix,
@@ -146,9 +147,9 @@ step instead of starting it.
   portable (see the portability rule in `CLAUDE.md`).
 - Stashing for a baseline build swept in a file the user was editing at
   the same time; always stash with an explicit list of your own files.
-- Linked dependencies (`xpm link`) can point at sibling repositories on
-  the wrong branch (for example `smp`); when tests fail in CMake before
-  compiling, check the links and the branches first.
+- Linked dependencies (`xpm link`) can point at the folders of the suite
+  on the wrong branch; when tests fail in CMake before compiling, check
+  the links and the branches first.
 
 More pitfalls (zsh quoting, compiler warnings, test design) are listed
 in `references/details.md`.

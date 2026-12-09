@@ -26,24 +26,30 @@ differs from the defaults.
 
 This repository holds only the portable core. It never builds alone:
 every application, and every test configuration, also links exactly
-one architecture port, from a separate repository, checked out as a
-sibling folder:
+one architecture port, from a separate repository. In the µOS++ IIIe
+Suite the ports are submodules, siblings of `rtos/`:
 
-- `../micro-os-plus-iii-cortexm.git` (`micro-os-plus::iii-cortexm`),
+- `../targets/architectures/cortexm` (`micro-os-plus::iii-cortexm`),
   used by the QEMU and the board platforms;
-- `../micro-os-plus-iii-posix-arch.git`
-  (`micro-os-plus::iii-posix-arch`), used by the `native` platform.
+- `../targets/architectures/synthetic-posix`
+  (`micro-os-plus::iii-posix-arch`), used by the `synthetic-posix`
+  platform;
+- `aarch32`, `aarch64`, and `riscv` are placeholders (only a README);
+  they are not ports to check.
 
 A change to `namespace port`, to the `rtos/port/*.h` includes, or to
 the semantics of the scheduler, thread, or clock internals must be
-checked against both ports, and the ports changed with it when needed.
-A review that touches these areas reads the port sources (the versions
-that the test build actually uses, under
-`tests/build/<config>/xpacks/@micro-os-plus/`, which may be links to
-the siblings or packages from the xPacks store; say which). The
-`smp` branch of this repository holds the experimental SMP scheduler;
-compare with it when a change concerns the lists, the clocks, or the
-critical sections.
+checked against both ports, and the ports changed with it when needed
+(as separate commits, one in each repository). A review that touches
+these areas reads the port sources: the versions that the test build
+actually uses are under `tests/build/<config>/xpacks/@micro-os-plus/`,
+and may be links to the folders of the suite or packages from the xPacks
+store; say which. Check `git submodule status` and the branches of the
+submodules first.
+
+The tests package (`@micro-os-plus/micro-os-plus-iii-tests`), the
+devices, and the third-party packages are separate submodules too; a
+finding about them goes to their repositories.
 
 ## Tests
 
@@ -78,22 +84,26 @@ default QEMU platform is the Cortex-M33.
   configuration that was never installed needs
   `xpm install --config <name> -C tests` first (or the matching
   `install-*` action).
-- The physical boards (`test-nucleo-f411re-cmake`,
-  `test-nucleo-f767zi-cmake`, `test-nucleo-h743zi-cmake`) 
-  are run only after the user confirms
-  that the board is connected and powered.
-- When the ports are linked to the writable sibling repositories, the
-  action is `link-deps` (not `link-dependencies`):
-  `xpm run link-deps --config <name> -C tests`, or
-  `xpm run link-deps-all -C tests`. When a test fails in CMake before
-  compiling, check the links and the branch of the linked siblings
-  first.
+- The physical boards (`test-nucleo-f411re-cmake-gcc`,
+  `test-nucleo-f767zi-cmake-gcc`, `test-nucleo-h745zi-cmake-gcc`) are
+  run only after the user confirms that the board is connected and
+  powered.
+- When the ports, the devices, and the tests package are linked to the
+  writable folders of the suite, run
+  `xpm run link-dependencies -C tests` (or
+  `xpm run link-dependencies --config <name> -C tests`; see "Working
+  with local (writable) packages" in `CLAUDE.md`). When a test fails in
+  CMake before compiling, check the links and the branches of the
+  linked submodules first.
 - The runs take minutes; run them in the background when they may
   exceed the tool timeout.
 - The functional tests of a fix or a new behaviour go into the `unit`
-  test (`tests/sources/unit/src/test-rtos.cpp`, `test-c-api.c`,
-  `test-memory.cpp`); `rtos-apis` only checks that the API calls are
-  present and compile.
+  test, which is in the tests package, not in this repository
+  (`sources/unit/src/test-rtos.cpp`, `test-c-api.c`, and
+  `test-memory.cpp`; in the suite, `tests/sources/sources/unit/src/`);
+  `rtos-apis` only checks that the API calls are present and compile.
+  A change to the tests package is a commit in its own repository, to
+  be listed with the commit of this one.
 
 ## Probes
 
@@ -124,10 +134,10 @@ node .github/skills/review-and-fix/scripts/build-probe.mjs \
   test build, so a probe cannot change a configuration macro of the
   library (that needs a test configuration, or a temporary change to
   the `unit` `os-app-config.h`, reverted afterwards).
-- On macOS, `synthetic-posix-cmake-gcc` uses `/usr/bin/g++`, which is Apple
-  clang; GCC itself is tested by the `synthetic-posix-cmake-gcc<N>`
+- On macOS, `synthetic-posix-cmake-gcc` uses `/usr/bin/g++`, which is
+  Apple clang; GCC itself is tested by the `synthetic-posix-cmake-gcc<N>`
   configurations (or on the Linux test host).
-- The native port is non-preemptive (cooperative, on `libucontext`);
+- The synthetic POSIX port is non-preemptive (cooperative, on `libucontext`);
   a race that depends on preemption by the tick must be probed on
   QEMU.
 
@@ -137,19 +147,21 @@ This overrides the default:
 
 - The top-level `CMakeLists.txt` (the `micro-os-plus-iii-interface`
   INTERFACE library) and `meson.build` are generated from
-  `xcdl-package.jsonc` with `xpm run xcdl-export`, as in the default;
+  `xcdl-package.jsonc` with `npm run xcdl-export`, as in the default;
   they are never edited by hand, and every new source file is added to
-  `xcdl-package.jsonc` (see the `xcdl` skill). The project has no
-  `xcdl-test.jsonc` and no `meson.build` in the tests: the
-  `CMakeLists.txt` of the test applications in `tests/sources/` are
-  written by hand.
-- In `tests/`, only `tests/cmake/common-options.cmake`,
-  `tests/cmake/tests-main.cmake`, and the
-  `tests/platforms/*/cmake/platform-library.cmake` files carry a
-  `DO NOT EDIT!` header (from the `build-helper` templates). The
-  other platform files, `tests/package.json`, and the device files in
-  `tests/device-qemu-cortexm/` are written by hand. There is no
-  `tests/scripts/` folder, and no `generate-tests-commons` script.
+  `xcdl-package.jsonc` (see the `xcdl` skill).
+- `tests/` is generated in part, by `xpm run generate-tests-commons -C
+  tests`, from the templates of the `build-helper` package, with the
+  properties in `tests/config/tests-templates.json`: the files with a
+  `DO NOT EDIT!` header (`tests/CMakeLists.txt`, `tests/cmake/`, the
+  toolchain files, `tests/scripts/`, and in each platform
+  `CMakeLists.txt`, `cmake/architecture-alias.cmake`,
+  `cmake/dependencies-folders.cmake`, and
+  `cmake/dependencies-libraries.cmake`) are never edited; a change goes
+  into the template, or into `tests-templates.json`. The test
+  applications are not in this repository (they are in the tests
+  package), and have no Meson or xCDL files here
+  (`skipMeson` and `skipXcdl` are set).
 - The top-level common files (the skills, `.gitignore`, `.npmignore`,
   `.github/workflows/`, `.vscode/settings.json`,
   `.settings/settings.json`, `maintenance/config/.prettierignore`, and

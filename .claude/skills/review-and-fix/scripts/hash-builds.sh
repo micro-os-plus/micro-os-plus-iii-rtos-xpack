@@ -32,7 +32,7 @@ for c in synthetic-posix-cmake-clang-release \
     || { echo "$c BUILD-FAIL" >> "$OUT"; continue; }
   for f in "$T"/build/$c/platform-bin/*-test "$T"/build/$c/platform-bin/*-test.elf; do
     [[ -f "$f" ]] || continue
-    if [[ $c == native* ]]; then
+    if [[ $c == synthetic-posix* ]]; then
       h=$(otool -t "$f" | tail -n +2 | shasum -a 256 | cut -c1-16)
       h2=$(otool -s __TEXT __cstring -V "$f" 2> /dev/null | shasum -a 256 | cut -c1-16)
     else

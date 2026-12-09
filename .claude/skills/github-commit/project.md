@@ -20,9 +20,12 @@ skill existed; do not copy their form. New commits use the
   entry in the same commit (under the dated heading of the day, at the
   top; `**Behaviour change:** ...` for the changes of behaviour).
 - A change to the port contract is committed together with the
-  matching changes in the port repositories (each in its own
-  repository, with its own conventions); say which port commits it
-  needs.
+  matching changes in the port repositories (`cortexm` and
+  `synthetic-posix`, each a submodule of the suite, committed in its
+  own repository with its own conventions); say in the commit message
+  which port commits it needs. The pointers of the submodules are
+  updated afterwards, in a separate commit of the suite, to a set of
+  commits that were tested together.
 - When two fixes share a file, and only one of them is committed, stage
   only its part (`git add -p` is interactive and not available; write
   the fix-only version of the file, build and test that exact state,

@@ -8,8 +8,12 @@ project. They extend `SKILL.md`, and take precedence where they differ.
 In addition to the exclusions of `SKILL.md`, do not check
 `maintenance/inspiration/` (third-party reference code),
 `maintenance/templates/` (templates and work-in-progress headers, not
-compiled), `tests/deprecated/` (not built), `doxygen/orig/`, and the
-STM32CubeMX code of the board platforms (`tests/platforms/*/*cubemx/`).
+compiled), `tests/deprecated/` (not built), and `doxygen/orig/`. The
+files generated from the `build-helper` templates (with a `DO NOT EDIT!`
+header, in `tests/`) are checked only against their template and
+`tests/config/tests-templates.json`; the test applications and the
+STM32CubeMX code are in other repositories (the tests package and the
+device packages), and are not checked here.
 
 ## Build and Test Configurations
 
@@ -21,15 +25,22 @@ match `tests/package.json`:
   toolchain has both a debug and a release configuration.
 - Each platform and toolchain has one `test-<platform>-cmake[-<toolchain>]`
   action, which prepares, builds, and tests both configurations; the
-  groups are `test-synthetic-posix-cmake`, `test-cortex-cmake`, and the cleaning
-  actions `clean-synthetic-posix-cmake` and `clean-cortex-cmake`.
-- Installation and linking are composite actions, with one line per
-  configuration: `install`, `install-ci`, `install-all`,
-  `install-synthetic-posix-cmake-sys`, `install-qemu-cortex-latest`,
-  `link-deps-all`, and `link-deps-synthetic-posix-cmake-sys`. Check that each
-  list names every configuration it should, exactly once, and none
-  that does not exist (`install-all`, `link-deps-all`, and `clean-all`
-  cover all the configurations; `install-ci` matches `test-ci`).
+  groups are `test-synthetic-posix-cmake-all` and
+  `test-qemu-cortex-cmake-all`, and the boards have
+  `install-`, `build-`, `test-`, and `clean-nucleo-*-cmake-gcc` actions.
+  The actions and the configurations are generated from
+  `tests/config/tests-templates.json`; check that the list of platforms
+  there matches the folders of `tests/platforms/`.
+- Installation and cleaning are composite actions, with one line per
+  configuration: `install`, `install-ci`, `install-selected`,
+  `install-latest`, `install-all`, `install-boards`, and the matching
+  `clear-*` and `clean-*` actions; `link-dependencies` links the
+  packages. Check that each list names every configuration it should,
+  exactly once, and none that does not exist (`install-all` and
+  `clean-all` cover all the configurations; `install-ci` matches
+  `test-ci`, and `install-selected` matches `test-selected`), and that
+  `link-dependencies` links every dependency that `tests/package.json`
+  declares.
 - `.github/workflows/test-ci.yml`, `test-pr.yml`, and `test-all.yml`
   call `install-ci`/`test-ci` and `install-all`/`test-all`; the
   platforms they run on match the `os.platform` conditions of these
@@ -38,19 +49,25 @@ match `tests/package.json`:
   `CMakeLists.txt`, and `cmake/dependencies-folders.cmake`, which adds
   the right port (`micro-os-plus-iii-cortexm` or
   `micro-os-plus-iii-posix-arch`) from the configuration's `xpacks/`
-  folder; the QEMU platforms use the devices in
-  `tests/device-qemu-cortexm/`.
-- Each test application in `tests/sources/` is built by every platform
-  that the READMEs say it is, and has its own
-  `include/cmsis-plus/os-app-config.h`.
+  folder; the QEMU platforms use the devices of the
+  `micro-os-plus-iii-devices-qemu-cortexm` package, and the boards the
+  STM32 device packages (`raspberrypi-pico` is not yet functional, and
+  is not in the configurations).
+- The test applications are in the tests package, which `tests-templates.json`
+  and the platform files name (`rtos-apis`, `unit`, `mutex-stress`, and
+  `cmsis-os-validator`); each exists in the package
+  (`tests/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/`), and
+  the READMEs name the platforms that build it.
 
 ## Build System Integration
 
-This replaces the `xcdl-package.jsonc` and `meson.build` check of
-`SKILL.md`: the source files in `target_sources()` of the top-level
-`CMakeLists.txt` match the files in `src/` (a file present but not
-listed is not built), and the folders of
-`target_include_directories()` exist.
+This extends the `xcdl-package.jsonc` check of `SKILL.md`: the source
+files in `sourceFiles` of `xcdl-package.jsonc` (and in the generated
+`CMakeLists.txt` and `meson.build`) match the files in `src/` (a file
+present but not listed is not built; the work-in-progress driver files
+in `sourceFiles2` are deliberately not built), the generated files are
+in step with `xcdl-package.jsonc` (run `npm run xcdl-export` and check
+that nothing changes), and the folders in `publicIncludeFolders` exist.
 
 ## Documentation and Versions
 

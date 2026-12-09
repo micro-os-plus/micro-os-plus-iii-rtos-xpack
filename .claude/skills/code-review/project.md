@@ -7,15 +7,22 @@ They extend `SKILL.md`, and take precedence where they differ. Read
 
 ## Scope
 
-- The default scope is `include/`, `src/`, and `tests/sources/`, as in
-  `SKILL.md`, with these exclusions:
+- The default scope is `include/` and `src/`, with these exclusions and
+  additions. The test applications are not in this repository, but in
+  the tests package (the `tests/sources` submodule of the suite): review
+  them only when the user names them, and report the findings against
+  that repository. The `tests/` folder here holds the generated test
+  platforms, which are not reviewed (see "Generated Files" in
+  `.github/skills/project.md`). The exclusions are:
   - `maintenance/` is never reviewed (no findings, no suggestions),
     except that the report itself is written to `maintenance/docs/`;
   - `include/cmsis-plus/driver/`, `include/cmsis-plus/posix-driver/`,
     `src/driver/`, and `src/posix-driver/` are work in progress and
     mostly not built; review them only when the user names them;
-  - `tests/deprecated/` and the STM32CubeMX code of the board
-    platforms (`tests/platforms/*/*cubemx/`) are not reviewed;
+  - `tests/deprecated/` and the files generated from templates
+    (those with a `DO NOT EDIT!` header) are not reviewed;
+  - the STM32CubeMX code of the device packages is not reviewed (it is
+    in other repositories, and is generated);
   - `include/cmsis-plus/legacy/cmsis_os.h` follows the Arm CMSIS RTOS
     v1 API; review its implementation in `src/rtos/os-c-wrapper.cpp`
     and its use, not the names that the Arm API fixes.
@@ -46,12 +53,12 @@ This overrides "Folder structure" in `SKILL.md`:
   `internal/` sub-folders and in `internal` namespaces.
 - The `estd/` headers have no extension and use the names of the ISO
   C++ headers (`chrono`, `mutex`, `thread`); this is deliberate.
-- New source files are added to `target_sources()` in the top-level
-  `CMakeLists.txt` (there is no `xcdl-package.jsonc`; see "Generated
-  Files" in `.github/skills/project.md`); a file left out is silently
-  not built.
-- The C sources (`.c`, in `src/startup/`, `src/libc/`, and
-  `tests/sources/unit/src/test-c-api.c`) are C11; the C++ rules do not
+- New source files are added to `sourceFiles` in `xcdl-package.jsonc`,
+  from which the top-level `CMakeLists.txt` and `meson.build` are
+  generated (see the `xcdl` skill); a file left out is silently not
+  built, and a generated file edited by hand is lost.
+- The C sources (`.c`, in `src/startup/` and `src/libc/`, and
+  `test-c-api.c` of the tests package) are C11; the C++ rules do not
   apply to them.
 
 ## Naming and Style
@@ -119,9 +126,10 @@ Check these in every change (they come from `CLAUDE.md`):
 
 ## Tests
 
-- A behaviour change or a fix needs a test in the `unit` test
-  (`tests/sources/unit/src/`); `rtos-apis` only checks that the API
-  calls exist and compile, so a functional check there is a finding.
+- A behaviour change or a fix needs a test in the `unit` test of the
+  tests package (`sources/unit/src/`); `rtos-apis` only checks that the
+  API calls exist and compile, so a functional check there is a
+  finding.
 - A test that passes also without the fix tests nothing; ask how the
   test was shown to fail without the fix (the negative check of the
   `review-and-fix` skill).
