@@ -165,8 +165,8 @@ namespace os
        * @brief Storage for a memory pool.
        *
        * @details
-       * Each message is stored in an element
-       * extended to a multiple of pointers. The free lists
+       * Each block is stored in an element
+       * extended to a multiple of pointers. The free list
        * is kept inside the blocks and does not require additional
        * storage.
        */
@@ -174,7 +174,7 @@ namespace os
       class arena
       {
       public:
-        T pool[(blocks * block_size_bytes + sizeof (T) - 1) / sizeof (T)];
+        T pool[blocks * ((block_size_bytes + sizeof (T) - 1) / sizeof (T))];
       };
 
       /**

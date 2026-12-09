@@ -236,7 +236,7 @@ namespace os
       class arena
       {
       public:
-        T queue[(msgs * msg_size_bytes + sizeof (T) - 1) / sizeof (T)];
+        T queue[msgs * ((msg_size_bytes + sizeof (T) - 1) / sizeof (T))];
         T links[((2 * msgs) * sizeof (index_t) + sizeof (T) - 1) / sizeof (T)];
         T prios[(msgs * sizeof (priority_t) + sizeof (T) - 1) / sizeof (T)];
       };

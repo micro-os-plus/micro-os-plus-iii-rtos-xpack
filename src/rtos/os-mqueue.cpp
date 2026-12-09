@@ -33,6 +33,36 @@ namespace os
   {
     // ------------------------------------------------------------------------
 
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    namespace
+    {
+      /**
+       * @brief Compute the distance between consecutive messages in the
+       * storage of a queue.
+       *
+       * @param [in] msg_size_bytes The size of a message, in bytes.
+       * @return The size of a message, rounded up to a multiple of the
+       * size of a pointer.
+       *
+       * @details
+       * Each free message holds the link to the next free message, so
+       * all messages must be aligned to a pointer. This is also the
+       * size of each message in `compute_allocated_size_bytes()`, so
+       * the messages and the index arrays that follow them fit in the
+       * computed storage.
+       */
+      constexpr std::size_t
+      message_stride_bytes (std::size_t msg_size_bytes)
+      {
+        return (msg_size_bytes + (sizeof (void*) - 1)) & ~(sizeof (void*) - 1);
+      }
+    } // namespace
+
+#endif // !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    // ------------------------------------------------------------------------
+
     /**
      * @class message_queue::attributes
      *
@@ -61,6 +91,11 @@ namespace os
      * Set this variable to a user defined memory area large enough
      * to store the message queue. Usually this is a statically
      * allocated array of structures.
+     *
+     * The messages hold the links of the list of free messages, so the
+     * storage is used from the first address aligned to a pointer; with
+     * an address not aligned to a pointer, the storage must be larger
+     * than the queue, by up to the size of a pointer minus one.
      *
      * The default value is `nullptr`, which means there is no
      * user defined message queue.
@@ -589,8 +624,15 @@ namespace os
                                >= (std::size_t)(msgs * msg_size_bytes),
                            EINVAL);
 #else
-          // The queue must fit the storage.
-          os_assert_throw (queue_size_bytes_ >= storage_size, EINVAL);
+          // The messages hold the links of the list of free messages, so
+          // they must be aligned to a pointer, as the blocks of the memory
+          // pools; the storage given by the user may not be aligned.
+          void* p = queue_addr_;
+          std::size_t sz = queue_size_bytes_;
+          queue_addr_ = std::align (alignof (void*), storage_size, p, sz);
+          // The queue must fit the aligned storage.
+          os_assert_throw (queue_addr_ != nullptr, EINVAL);
+          queue_size_bytes_ = sz;
 #endif
         }
 
@@ -613,9 +655,7 @@ namespace os
       // The array of prev indexes follows immediately after the content array.
       prev_array_ = reinterpret_cast<index_t*> (
           static_cast<char*> (queue_addr_)
-          + msgs
-                * ((msg_size_bytes + (sizeof (void*) - 1))
-                   & ~(sizeof (void*) - 1)));
+          + msgs * message_stride_bytes (msg_size_bytes));
       // The array of next indexes follows immediately the prev array.
       next_array_ = reinterpret_cast<index_t*> (
           reinterpret_cast<char*> (const_cast<index_t*> (prev_array_))
@@ -664,8 +704,9 @@ namespace os
       char* p = static_cast<char*> (queue_addr_);
       for (std::size_t i = 1; i < msgs_; ++i)
         {
-          // Compute the address of the next block;
-          char* pn = p + msg_size_bytes_;
+          // Compute the address of the next block; all blocks are
+          // aligned to a pointer.
+          char* pn = p + message_stride_bytes (msg_size_bytes_);
 
           // Make this block point to the next one.
           *(static_cast<void**> (static_cast<void*> (p))) = pn;
@@ -752,7 +793,7 @@ namespace os
       // Using the address, compute the index in the array.
       std::size_t msg_ix
           = (static_cast<std::size_t> (dest - static_cast<char*> (queue_addr_))
-             / msg_size_bytes_);
+             / message_stride_bytes (msg_size_bytes_));
       prio_array_[msg_ix] = mprio;
 
       if (head_ == no_index)
@@ -826,7 +867,8 @@ namespace os
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-      char* src = static_cast<char*> (queue_addr_) + head_ * msg_size_bytes_;
+      char* src = static_cast<char*> (queue_addr_)
+                  + head_ * message_stride_bytes (msg_size_bytes_);
       priority_t prio = prio_array_[head_];
 #pragma GCC diagnostic pop
 
