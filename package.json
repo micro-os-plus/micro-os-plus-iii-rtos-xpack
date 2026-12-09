@@ -15,11 +15,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/micro-os-plus/micro-os-plus-iii.git"
+    "url": "git+https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git"
   },
-  "homepage": "https://github.com/micro-os-plus/micro-os-plus-iii#readme",
+  "homepage": "https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack#readme",
   "bugs": {
-    "url": "https://github.com/micro-os-plus/micro-os-plus-iii/issues"
+    "url": "https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/issues"
   },
   "$dependenciesUrls": {
     "glob": "https://www.npmjs.com/package/glob",
