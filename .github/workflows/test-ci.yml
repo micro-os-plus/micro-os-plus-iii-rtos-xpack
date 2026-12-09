@@ -13,8 +13,8 @@
 #
 # -----------------------------------------------------------------------------
 
-# https://github.com/micro-os-plus/micro-os-plus-iii#readme
-# https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml
+# https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack#readme
+# https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions/workflows/test-ci.yml
 
 # Workflow for running some tests on each Push.
 name: CI on Push

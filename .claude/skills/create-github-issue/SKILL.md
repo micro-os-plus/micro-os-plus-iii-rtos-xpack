@@ -1,6 +1,6 @@
 ---
 name: create-github-issue
-description: 'Draft and open GitHub issues for bugs and enhancements in the µOS++ IIIe repository (micro-os-plus/micro-os-plus-iii), following the project''s title, body, and label conventions. Use when the user asks to "add an issue", "open an issue", "file a bug", "create an enhancement", or to turn review findings into issues.'
+description: 'Draft and open GitHub issues for bugs and enhancements in the µOS++ IIIe repository (micro-os-plus/micro-os-plus-iii-rtos-xpack), following the project''s title, body, and label conventions. Use when the user asks to "add an issue", "open an issue", "file a bug", "create an enhancement", or to turn review findings into issues.'
 argument-hint: 'Short description of the problem or improvement, or a list of findings; optionally the kind (bug or enhancement)'
 ---
 
@@ -16,17 +16,20 @@ see .github/skills/README.md.
 
 ## When to Use
 
-- The user asks to add, open, create or file a GitHub issue for a bug or an
+- The user asks to add, open, create, or file a GitHub issue for a bug or an
   enhancement.
 - The user asks to turn the findings of a review into issues, one issue
   per finding.
 
-Issues are opened in `micro-os-plus/micro-os-plus-iii`
+Issues are opened in `micro-os-plus/micro-os-plus-iii-rtos-xpack`
 with the `gh` CLI, run from the repository root.
 
-Read `.github/skills/project-defaults.md`, `.github/skills/project.md` first, and `project.md` in this
-folder, if it exists; their rules extend these, and take precedence
-where they differ.
+Read the project facts first: `.github/skills/project-defaults.md` (the
+defaults), `.github/skills/project.md` (the differences of the project),
+and `project.md` in this folder, if it exists. A heading that is absent
+from `project.md` keeps the default; where the files disagree, the later
+one in this list takes precedence, and all of them take precedence over
+this file.
 
 ## Procedure
 
@@ -51,7 +54,7 @@ where they differ.
 3. **Check for duplicates.** Search the open and closed issues:
 
    ```sh
-   gh issue list --repo micro-os-plus/micro-os-plus-iii \
+   gh issue list --repo micro-os-plus/micro-os-plus-iii-rtos-xpack \
      --state all --limit 30 --search "<keywords>"
    ```
 
@@ -70,7 +73,7 @@ where they differ.
 7. **Create the issue:**
 
    ```sh
-   gh issue create --repo micro-os-plus/micro-os-plus-iii \
+   gh issue create --repo micro-os-plus/micro-os-plus-iii-rtos-xpack \
      --title "<title>" \
      --label <label> [--label <label>] \
      --milestone "<milestone>" \
@@ -91,7 +94,7 @@ where they differ.
 Use only `bug`, `enhancement`, and, when the repository has it,
 `documentation`, unless the user asks otherwise (the other labels of
 the repository, such as `question` or `wontfix`, are applied by the
-maintainer; `gh label list --repo micro-os-plus/micro-os-plus-iii`
+maintainer; `gh label list --repo micro-os-plus/micro-os-plus-iii-rtos-xpack`
 shows them). The usual ones:
 
 - `bug` — the code behaves incorrectly: wrong or invalid output,
@@ -148,8 +151,8 @@ only the parts that the issue needs:
    `` `src/<file>`, `<class>::<member>()`, lines 163 to 166: ``.
    The function or member name is required; the line numbers are not,
    because they change with the first edit of the file. Paths are
-   relative to the repository root, unless "Paths" in
-   `.github/skills/project.md` allows a shorter form.
+   relative to the repository root, unless "Paths" in the project facts
+   allows a shorter form.
 2. **Observation.** What the code does, precisely: the configuration
    and the command, the observed output or fault, and the cause, if
    known. For a bug, include the evidence from the reproduction and
@@ -164,7 +167,7 @@ only the parts that the issue needs:
    solutions are possible, list them and state the trade-offs; do not
    pretend that one is obviously right. Mention any test to add, and
    any generated file whose source must be changed instead (see
-   "Generated Files" in `.github/skills/project.md`).
+   "Generated Files" in the project facts).
 5. **References**, if any, as a final short paragraph, for example
    `Found while fixing #134.` or `Decide together with #118.`
 
@@ -204,7 +207,7 @@ milestones of the repository. List the milestones, closed ones included,
 before drafting:
 
 ```sh
-gh api 'repos/micro-os-plus/micro-os-plus-iii/milestones?state=all' \
+gh api 'repos/micro-os-plus/micro-os-plus-iii-rtos-xpack/milestones?state=all' \
   --jq '.[] | "\(.title)\t\(.state)\t\(.description)"'
 ```
 
@@ -220,7 +223,7 @@ gh api 'repos/micro-os-plus/micro-os-plus-iii/milestones?state=all' \
   milestone because none exists. Creating a milestone is a public
   action: it is created only after the draft is approved, with
   `gh api --method POST
-  repos/micro-os-plus/micro-os-plus-iii/milestones
+  repos/micro-os-plus/micro-os-plus-iii-rtos-xpack/milestones
   -f title="<version>"`.
 - Leave the issue without a milestone only when the user says so for
   that issue.
