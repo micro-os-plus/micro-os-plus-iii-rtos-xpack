@@ -112,6 +112,10 @@ os_startup_initialize_hardware_early (void)
   // Lazy save.
   FPU->FPCCR |= FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk;
 
+  // Make the new access rights apply to the following instructions.
+  __DSB ();
+  __ISB ();
+
 #endif /* defined(OS_INCLUDE_STARTUP_INIT_FP) || defined (__ARM_FP) */
 
 #if defined(OS_DEBUG_SEMIHOSTING_FAULTS)

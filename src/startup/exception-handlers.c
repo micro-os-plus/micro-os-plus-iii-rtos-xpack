@@ -93,6 +93,9 @@ Reset_Handler (void)
   // initialised; `_start()` enables the interrupts after that.
   __disable_irq ();
 
+  // The registers are accessed by their addresses, through volatile
+  // pointers, so that the compiler keeps the accesses, in this order.
+
   // SCB
   // https://developer.arm.com/documentation/dui0552/a/cortex-m3-peripherals/system-control-block
 
@@ -101,18 +104,25 @@ Reset_Handler (void)
   // Mandatory when running from RAM. Not available on Cortex-M0.
 // Mainline: v7-M, v7E-M, v8-M Main, v8.1-M (M3, M4, M7, M33, M55, M85).
 #if (__ARM_ARCH_ISA_THUMB == 2)
-  *((uint32_t*)0xE000ED08)
+  *((volatile uint32_t*)0xE000ED08)
       = ((uint32_t)_interrupt_vectors & (uint32_t)(~0x3F));
 #endif
 
 #if defined(__ARM_FP)
   // Enable CP10 and CP11 coprocessor.
   // SCB->CPACR |= (0xF << 20);
-  *((uint32_t*)0xE000ED88) |= (uint32_t)(0xF << 20);
+  *((volatile uint32_t*)0xE000ED88) |= (uint32_t)(0xF << 20);
 
   // Lazy save.
   // FPU->FPCCR |= FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk;
-  *((uint32_t*)0xE000EF34) |= (uint32_t)(0x3 << 29);
+  *((volatile uint32_t*)0xE000EF34) |= (uint32_t)(0x3 << 29);
+
+  // The new access rights apply to the following instructions only
+  // after the writes complete (DSB) and the pipeline is flushed (ISB);
+  // without them, a floating-point instruction fetched earlier may
+  // still fault (UsageFault, NOCP).
+  __DSB ();
+  __ISB ();
 #endif // defined(__ARM_FP)
 
   // Fill the main stack with a pattern, to detect usage and underflow.
