@@ -34,3 +34,8 @@ set (
 set (xpack_device_linker_script_file_name "mem-mps2-an385.ld")
 
 # -----------------------------------------------------------------------------
+
+# Create the listing files.
+# set (XPACK_ENABLE_CREATE_LISTING true)
+
+# -----------------------------------------------------------------------------

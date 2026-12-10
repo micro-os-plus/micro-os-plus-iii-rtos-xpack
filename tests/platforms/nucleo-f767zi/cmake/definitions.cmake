@@ -1,7 +1,7 @@
 # -----------------------------------------------------------------------------
 #
 # This file is part of the µOS++ project (https://micro-os-plus.github.io/).
-# Copyright (c) 2022-2026 Liviu Ionescu. All rights reserved.
+# Copyright (c) 2026 Liviu Ionescu. All rights reserved.
 #
 # Permission to use, copy, modify, and/or distribute this software for any
 # purpose is hereby granted, under the terms of the MIT license.
@@ -22,7 +22,7 @@ message (
 
 # -----------------------------------------------------------------------------
 
-# Required by the platform `device` folder.
-set (xpack_device_compile_definition "MICRO_OS_PLUS_DEVICE_STM32F767XX")
+# Create the listing files.
+# set (XPACK_ENABLE_CREATE_LISTING true)
 
 # -----------------------------------------------------------------------------

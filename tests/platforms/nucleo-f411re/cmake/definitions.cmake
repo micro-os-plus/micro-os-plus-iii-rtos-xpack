@@ -22,11 +22,8 @@ message (
 
 # -----------------------------------------------------------------------------
 
-# Required by the platform `device` folder.
-set (xpack_device_compile_definition "MICRO_OS_PLUS_DEVICE_STM32F411XE")
-
 # Create the listing files.
-set (XPACK_ENABLE_CREATE_LISTING true)
+# set (XPACK_ENABLE_CREATE_LISTING true)
 
 # Platform specific tests.
 set (XPACK_ENABLE_BLINKY_TEST true)

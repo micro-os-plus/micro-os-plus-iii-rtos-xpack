@@ -51,8 +51,8 @@ match `tests/package.json`:
   `micro-os-plus-iii-posix-arch`) from the configuration's `xpacks/`
   folder; the QEMU platforms use the devices of the
   `micro-os-plus-iii-devices-qemu-cortexm` package, and the boards the
-  STM32 device packages (`raspberrypi-pico` is not yet functional, and
-  is not in the configurations).
+  STM32 device packages, the Raspberry Pi device package, or the Pico
+  SDK.
 - The test applications are in the tests package, which `tests-templates.json`
   and the platform files name (`rtos-apis`, `unit`, `mutex-stress`, and
   `cmsis-os-validator`); each exists in the package

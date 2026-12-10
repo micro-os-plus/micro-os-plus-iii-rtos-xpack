@@ -21,6 +21,17 @@ message (VERBOSE
 
 # -----------------------------------------------------------------------------
 
+# Program the tests via the ST-LINK probe, and run them with semihosting
+# (see `add_openocd_test()` in `cmake/common-functions.cmake`).
+set (XPACK_OPENOCD_ARGS)
+list (APPEND XPACK_OPENOCD_ARGS -c "gdb port disabled")
+list (APPEND XPACK_OPENOCD_ARGS -c "tcl port disabled")
+list (APPEND XPACK_OPENOCD_ARGS -c "telnet port disabled")
+list (APPEND XPACK_OPENOCD_ARGS -f interface/stlink-dap.cfg)
+list (APPEND XPACK_OPENOCD_ARGS -f target/stm32f7x.cfg)
+
+# -----------------------------------------------------------------------------
+
 if (XPACK_ENABLE_RTOS_APIS_TEST)
   add_cross_test_executable (rtos-apis-test)
   target_link_cross_tests_libraries (rtos-apis-test test::rtos-apis)
@@ -35,14 +46,7 @@ if (XPACK_ENABLE_RTOS_APIS_TEST)
   xpack_display_target_lists (rtos-apis-test)
   message (VERBOSE "A> rtos-apis-test")
 
-  add_test (
-    NAME "rtos-apis-test"
-    COMMAND
-      openocd${extension} -c "gdb port disabled" -c "tcl port disabled" -c
-      "telnet port disabled" -f interface/stlink-dap.cfg -f target/stm32f7x.cfg
-      -c "program rtos-apis-test.elf verify" -c "arm semihosting enable" -c
-      "arm semihosting_cmdline rtos-apis-test" -c "reset"
-  )
+  add_openocd_test (NAME "rtos-apis-test" COMMAND rtos-apis-test)
 
   message (VERBOSE "") # Separator for readability
 endif ()
@@ -58,14 +62,7 @@ if (XPACK_ENABLE_UNIT_TEST)
   xpack_display_target_lists (unit-test)
   message (VERBOSE "A> unit-test")
 
-  add_test (
-    NAME "unit-test"
-    COMMAND
-      openocd${extension} -c "gdb port disabled" -c "tcl port disabled" -c
-      "telnet port disabled" -f interface/stlink-dap.cfg -f target/stm32f7x.cfg
-      -c "program unit-test.elf verify" -c "arm semihosting enable" -c
-      "arm semihosting_cmdline unit-test" -c "reset"
-  )
+  add_openocd_test (NAME "unit-test" COMMAND unit-test)
 
   message (VERBOSE "") # Separator for readability
 endif ()
@@ -83,14 +80,7 @@ if (XPACK_ENABLE_MUTEX_STRESS_TEST)
   xpack_display_target_lists (mutex-stress-test)
   message (VERBOSE "A> mutex-stress-test")
 
-  add_test (
-    NAME "mutex-stress-test"
-    COMMAND
-      openocd${extension} -c "gdb port disabled" -c "tcl port disabled" -c
-      "telnet port disabled" -f interface/stlink-dap.cfg -f target/stm32f7x.cfg
-      -c "program mutex-stress-test.elf verify" -c "arm semihosting enable" -c
-      "arm semihosting_cmdline mutex-stress-test" -c "reset"
-  )
+  add_openocd_test (NAME "mutex-stress-test" COMMAND mutex-stress-test)
 
   message (VERBOSE "") # Separator for readability
 endif ()
@@ -115,14 +105,8 @@ if (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST)
   xpack_display_target_lists (cmsis-os-validator-test)
   message (VERBOSE "A> cmsis-os-validator-test")
 
-  add_test (
-    NAME "cmsis-os-validator-test"
-    COMMAND
-      openocd${extension} -c "gdb port disabled" -c "tcl port disabled" -c
-      "telnet port disabled" -f interface/stlink-dap.cfg -f target/stm32f7x.cfg
-      -c "program cmsis-os-validator-test.elf verify" -c
-      "arm semihosting enable" -c
-      "arm semihosting_cmdline cmsis-os-validator-test" -c "reset"
+  add_openocd_test (
+    NAME "cmsis-os-validator-test" COMMAND cmsis-os-validator-test
   )
 
   message (VERBOSE "") # Separator for readability

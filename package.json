@@ -48,10 +48,6 @@
     "npm-pack": "npm pack --dry-run",
     "npm-link": "npm link",
     "git-log": "git log --pretty='%cd * %h %s' --date=short",
-    "clang-format": "node maintenance/scripts/clang-format.mjs",
-    "cmake-format": "node maintenance/scripts/cmake-format.mjs",
-    "jsonc-format": "node maintenance/scripts/jsonc-format.mjs",
-    "xcdl-export": "node maintenance/scripts/xcdl-export.mjs \"xcdl-package.json*\"",
     "update-changelog": "node maintenance/scripts/update-changelog.mjs CHANGELOG.md",
     "deep-clean": "del-cli node_modules package-lock.json *.tgz",
     "postversion": "git push origin --all && git push origin --tags"
@@ -63,7 +59,11 @@
     },
     "actions": {
       "xpm-install": "xpm install",
-      "xpm-link": "xpm link"
+      "xpm-link": "xpm link",
+      "clang-format": "node maintenance/scripts/clang-format.mjs",
+      "cmake-format": "node maintenance/scripts/cmake-format.mjs",
+      "jsonc-format": "node maintenance/scripts/jsonc-format.mjs",
+      "xcdl-export": "node maintenance/scripts/xcdl-export.mjs \"xcdl-package.json*\""
     }
   },
   "engines": {

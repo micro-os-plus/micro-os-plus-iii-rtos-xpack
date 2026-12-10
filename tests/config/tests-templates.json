@@ -7,8 +7,24 @@
     "qemu-cortex-m7f",
     "qemu-cortex-m33",
     "nucleo-f411re",
+    "nucleo-f411re-cubemx",
+    "nucleo-f411re-cubemx-startup",
     "nucleo-f767zi",
-    "nucleo-h745zi"
+    "nucleo-f767zi-cubemx",
+    "nucleo-f767zi-cubemx-startup",
+    "nucleo-h533re",
+    "nucleo-h533re-cubemx",
+    "nucleo-h533re-cubemx-startup",
+    "nucleo-h745zi-cm4",
+    "nucleo-h745zi-cm4-cubemx",
+    "nucleo-h745zi-cm4-cubemx-startup",
+    "nucleo-h745zi-cm7",
+    "nucleo-h745zi-cm7-cubemx",
+    "nucleo-h745zi-cm7-cubemx-startup",
+    "raspberry-pi-pico",
+    "raspberry-pi-pico-sdk",
+    "raspberry-pi-pico-2-arm",
+    "raspberry-pi-pico-2-arm-sdk"
   ],
   "tests": [
     "rtos-apis",
@@ -19,18 +35,32 @@
   "boards": [
     "nucleo-f411re",
     "nucleo-f767zi",
-    "nucleo-h745zi",
+    "nucleo-h533re",
+    "nucleo-h745zi-cm4",
+    "nucleo-h745zi-cm7",
     "raspberry-pi-pico",
-    "raspberry-pi-pico-2-arm",
-    "raspberry-pi-pico-2-riscv"
+    "raspberry-pi-pico-2-arm"
   ],
   "boardConfigurations": [
     "nucleo-f411re",
+    "nucleo-f411re-cubemx",
+    "nucleo-f411re-cubemx-startup",
     "nucleo-f767zi",
-    "nucleo-h745zi",
+    "nucleo-f767zi-cubemx",
+    "nucleo-f767zi-cubemx-startup",
+    "nucleo-h533re",
+    "nucleo-h533re-cubemx",
+    "nucleo-h533re-cubemx-startup",
+    "nucleo-h745zi-cm4",
+    "nucleo-h745zi-cm4-cubemx",
+    "nucleo-h745zi-cm4-cubemx-startup",
+    "nucleo-h745zi-cm7",
+    "nucleo-h745zi-cm7-cubemx",
+    "nucleo-h745zi-cm7-cubemx-startup",
     "raspberry-pi-pico",
+    "raspberry-pi-pico-sdk",
     "raspberry-pi-pico-2-arm",
-    "raspberry-pi-pico-2-riscv"
+    "raspberry-pi-pico-2-arm-sdk"
   ],
   "skipMeson": true,
   "skipXcdl": true

@@ -85,7 +85,23 @@ default QEMU platform is the Cortex-M33.
   `xpm install --config <name> -C tests` first (or the matching
   `install-*` action).
 - The physical boards (`test-nucleo-f411re-cmake-gcc`,
-  `test-nucleo-f767zi-cmake-gcc`, `test-nucleo-h745zi-cmake-gcc`) are
+  `test-nucleo-f767zi-cmake-gcc`, `test-nucleo-h745zi-cm7-cmake-gcc`,
+  `test-nucleo-h745zi-cm4-cmake-gcc`,
+  `test-nucleo-h533re-cmake-gcc`,
+  `test-nucleo-f411re-cubemx-cmake-gcc`,
+  `test-nucleo-f411re-cubemx-startup-cmake-gcc`,
+  `test-nucleo-f767zi-cubemx-cmake-gcc`,
+  `test-nucleo-f767zi-cubemx-startup-cmake-gcc`,
+  `test-nucleo-h533re-cubemx-cmake-gcc`,
+  `test-nucleo-h533re-cubemx-startup-cmake-gcc`,
+  `test-nucleo-h745zi-cm7-cubemx-cmake-gcc`,
+  `test-nucleo-h745zi-cm7-cubemx-startup-cmake-gcc`,
+  `test-nucleo-h745zi-cm4-cubemx-cmake-gcc`,
+  `test-nucleo-h745zi-cm4-cubemx-startup-cmake-gcc`,
+  `test-raspberry-pi-pico-cmake-gcc`,
+  `test-raspberry-pi-pico-sdk-cmake-gcc`,
+  `test-raspberry-pi-pico-2-arm-cmake-gcc`,
+  `test-raspberry-pi-pico-2-arm-sdk-cmake-gcc`) are
   run only after the user confirms that the board is connected and
   powered.
 - When the ports, the devices, and the tests package are linked to the
@@ -150,14 +166,14 @@ This overrides the default:
   `xcdl-package.jsonc` with `npm run xcdl-export`, as in the default;
   they are never edited by hand, and every new source file is added to
   `xcdl-package.jsonc` (see the `xcdl` skill).
-- `tests/` is generated in part, by `xpm run generate-tests-commons -C
-  tests`, from the templates of the `build-helper` package, with the
-  properties in `tests/config/tests-templates.json`: the files with a
+- `tests/` is generated in part, by
+  `xpm run generate-tests-commons -C tests`, from the templates of the
+  `build-helper` package, with the properties in
+  `tests/config/tests-templates.json`: the files with a
   `DO NOT EDIT!` header (`tests/CMakeLists.txt`, `tests/cmake/`, the
-  toolchain files, `tests/scripts/`, and in each platform
-  `CMakeLists.txt`, `cmake/architecture-alias.cmake`,
-  `cmake/dependencies-folders.cmake`, and
-  `cmake/dependencies-libraries.cmake`) are never edited; a change goes
+  toolchain files, `tests/scripts/`, and all the platform files,
+  except `cmake/definitions.cmake`, `cmake/artefacts.cmake`, and the
+  `.jdebug` files of `nucleo-f411re`) are never edited; a change goes
   into the template, or into `tests-templates.json`. The test
   applications are not in this repository (they are in the tests
   package), and have no Meson or xCDL files here
