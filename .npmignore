@@ -53,6 +53,9 @@ tests/
 # VS Code
 .vscode/
 
+# Eclipse
+.settings/
+
 # CI
 .travis.yml
 .appveyor.yml
@@ -106,5 +109,7 @@ eslint.config.js
 **/CODE-REVIEW.md
 **/CLAUDE.md
 .claude/
+
+doxygen/
 
 #end
