@@ -119,9 +119,9 @@ The current µOS++ code tries to be as portable as possible.
 The following related projects complement µOS++ with specific implementations for different platforms:
 
 - the Cortex-M port of the scheduler is in the separate project
-[µOS++ Cortex-M](https://github.com/micro-os-plus/micro-os-plus-iii-cortexm)
+[µOS++ Cortex-M](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-cortexm-xpack)
 - the synthetic POSIX port of the scheduler is in the separate project
-[µOS++ POSIX arch](https://github.com/micro-os-plus/micro-os-plus-iii-posix-arch)
+[µOS++ POSIX arch](https://github.com/micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack)
 
 Third party source code libraries are available from
 
