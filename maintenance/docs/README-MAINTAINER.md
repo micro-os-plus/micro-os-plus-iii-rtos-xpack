@@ -1,5 +1,5 @@
-[![GitHub issues](https://img.shields.io/github/issues/micro-os-plus/micro-os-plus-iii.svg)](https://github.com/micro-os-plus/micro-os-plus-iii/issues/)
-[![GitHub pulls](https://img.shields.io/github/issues-pr/micro-os-plus/micro-os-plus-iii.svg)](https://github.com/micro-os-plus/micro-os-plus-iii/pulls)
+[![GitHub issues](https://img.shields.io/github/issues/micro-os-plus/micro-os-plus-iii-rtos-xpack.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/issues/)
+[![GitHub pulls](https://img.shields.io/github/issues-pr/micro-os-plus/micro-os-plus-iii-rtos-xpack.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/pulls)
 
 # Maintainer info
 
@@ -7,34 +7,34 @@
 
 The project is hosted on GitHub:
 
-- <https://github.com/micro-os-plus/micro-os-plus-iii.git>
+- <https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git>
 
 To clone the stable branch (`xpack`), run the following commands in a
 terminal (on Windows use the _Git Bash_ console):
 
 ```sh
-rm -rf ~/Work/micro-os-plus/micro-os-plus-iii.git && \
+rm -rf ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git && \
 mkdir -p ~/Work/micro-os-plus && \
 git clone \
-  https://github.com/micro-os-plus/micro-os-plus-iii.git \
-  ~/Work/micro-os-plus/micro-os-plus-iii.git
+  https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git \
+  ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git
 ```
 
 For development purposes, clone the `xpack-development` branch:
 
 ```sh
-rm -rf ~/Work/micro-os-plus/micro-os-plus-iii.git && \
+rm -rf ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git && \
 mkdir -p ~/Work/micro-os-plus && \
 git clone \
   --branch xpack-development \
-  https://github.com/micro-os-plus/micro-os-plus-iii.git \
-  ~/Work/micro-os-plus/micro-os-plus-iii.git
+  https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git \
+  ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git
 ```
 
 Or, if the repo was already cloned:
 
 ```sh
-git -C ~/Work/micro-os-plus/micro-os-plus-iii.git pull
+git -C ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git pull
 ```
 
 ## Prerequisites
@@ -42,40 +42,65 @@ git -C ~/Work/micro-os-plus/micro-os-plus-iii.git pull
 A recent [xpm](https://xpack.github.io/xpm/), which is a portable
 [Node.js](https://nodejs.org/) command line application.
 
+## Generated files
+
+Some of the files of this project are generated from the templates of
+`npm-packages-helper`; do not edit them. How to link the helper and
+regenerate them is described in
+[`README-TOP-COMMONS.md`](README-TOP-COMMONS.md).
+
+The files of the `tests` folder that carry a `DO NOT EDIT!` notice are
+generated from the templates of `build-helper`, with
+`npm run generate-tests-commons` in `tests`; change the templates, not
+the generated files.
+
 ## How to make new releases
 
 ### Release schedule
 
-There are no fixed releases, the project aims to follow the upstream releases.
+There are no fixed releases.
 
 ### Check Git
 
-In the `micro-os-plus/micro-os-plus-iii` Git repo:
+In the `micro-os-plus/micro-os-plus-iii-rtos-xpack` Git repo:
 
 - switch to the `xpack-development` branch
 - if needed, merge the `xpack` branch
 
-No need to add a tag here, it'll be added when the release is created.
+There is no need to add a tag here; it will be added when the release is created.
 
 ### Increase the version
 
-Update the`package.json` file; add an extra field in the
-pre-release field, and initially also add `.pre`,
-for example `7.1.0-pre.1`.
+Update the `package.json` file: set the version of the next release,
+with the `-pre` suffix, for example `7.2.0-pre`; the final version is
+set later, by `npm version` (see below).
 
 ### Fix possible open issues
 
 Check GitHub issues and pull requests:
 
-- <https://github.com/micro-os-plus/micro-os-plus-iii/issues/>
+- <https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/issues/>
 
-and fix them; assign them to a milestone (like `7.1.0`).
+and fix them; assign them to a milestone (like `7.2.0`).
 
-### Update os-version.h
+### Update `os-versions.h`
 
-Update the #define to represent the version.
+In `include/cmsis-plus/os-versions.h`, set the
+`OS_INTEGER_RTOS_IMPL_VERSION_MAJOR`, `_MINOR`, and `_PATCH` macros to
+the new version, and `OS_INTEGER_RTOS_IMPL_YEAR` to the current year.
 
-### Update `README-MAINTAINER.md`
+### Test
+
+To run all the available tests:
+
+```sh
+git -C ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git pull
+xpm run deep-clean -C ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git/tests
+xpm run install-all -C ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git/tests
+xpm run test-all -C ~/Work/micro-os-plus/micro-os-plus-iii-rtos-xpack.git/tests
+```
+
+### Update the `README*.md` files
 
 Update the following files to reflect the changes
 related to the new version:
@@ -85,42 +110,34 @@ related to the new version:
 
 ### Update `CHANGELOG.md`
 
-- open the `CHANGELOG.md` file
-- check if all previous fixed issues are in
-- add a new entry like _* v7.1.0 prepared_
-- commit with a message like _prepare v7.1.0_
+- run `npm run update-changelog`, which adds to `CHANGELOG.md` the
+  commits more recent than the latest one already listed, as
+  `- <hash> <subject>` items, under a `## <date>` heading
+- open the `CHANGELOG.md` file, and check if all previous fixed
+  issues are in; edit the items if needed
+- commit with a message like _prepare v7.2.0_
 
 ### Push changes
 
 - commit and push
 
-### Testing
-
-To run al available tests:
-
-```sh
-git -C ~/Work/micro-os-plus/micro-os-plus-iii.git pull
-xpm run deep-clean -C ~/Work/micro-os-plus/micro-os-plus-iii.git/tests
-xpm run install-all -C ~/Work/micro-os-plus/micro-os-plus-iii.git/tests
-xpm run test-all -C ~/Work/micro-os-plus/micro-os-plus-iii.git/tests
-```
-
 ### Commit the new version
 
 - select the `xpack-development` branch
 - commit all changes
-- `npm pack` and check the content of the archive, which should list
-  only `package.json`, `README.md`, `LICENSE`, `CHANGELOG.md`,
-  the `doxygen-awesome-*.js` and `doxygen-custom/*` files;
-  possibly adjust `.npmignore`
-- `npm version 7.1.0`
-- push the `xpack-development` branch to GitHub
-- the `postversion` npm script should also update tags via `git push origin --tags`
+- `npm pack --dry-run` and check the content of the package, which
+  should list only `package.json`, `README.md`, `LICENSE`,
+  `CHANGELOG.md`, `CMakeLists.txt`, `meson.build`, `xcdl-package.jsonc`,
+  and the `include/` and `src/` folders; if other files are
+  listed, fix the `.npmignore` template of `npm-packages-helper`, since
+  the file is generated (see _Generated files_ above)
+- `npm version 7.2.0`
+- the `postversion` npm script should push to origin and update tags
 
 The workflow result and logs are available from the
-[Actions](https://github.com/micro-os-plus/micro-os-plus-iii/actions) page.
+[Actions](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions) page.
 
-### Update the repo
+### Update the stable branch
 
 When the package is considered stable:
 
@@ -129,11 +146,12 @@ When the package is considered stable:
 - push to GitHub
 - select `xpack-development`
 
-## Share on Twitter
+## Share on X/Twitter
 
-- in a separate browser windows, open [TweetDeck](https://tweetdeck.twitter.com/)
-- using the `@xpack_project` account
-- paste the release name like **µOS++ IIIe v7.1.0 released**
-- paste the link to the Web page
+- in a separate browser window, open [X/Twitter](https://x.com/)
+- using the `@micro_os_plus` account
+- post the release name, like **µOS++ IIIe v7.2.0 released**
+- include the link to the
   [release](https://micro-os-plus.github.io/micro-os-plus/iii/releases/)
-- click the **Tweet** button
+  web page
+- click the **Post** button
