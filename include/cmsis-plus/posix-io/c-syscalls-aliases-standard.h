@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_
-#define CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_
+#ifndef CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_
+#define CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_
 
 // ----------------------------------------------------------------------------
 
@@ -274,6 +274,6 @@ extern "C"
 }
 #endif
 
-#endif /* CMSIS_PLUS_POSIX_IO_C_POSIX_SYSCALLS_ALIASES_STANDARD_H_ */
+#endif /* CMSIS_PLUS_POSIX_IO_C_SYSCALLS_ALIASES_STANDARD_H_ */
 
 // ----------------------------------------------------------------------------

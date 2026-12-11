@@ -9,6 +9,9 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
+#ifndef LIBC_STDLIB_ATEXIT_H_
+#define LIBC_STDLIB_ATEXIT_H_
+
 #include <cmsis-plus/os-versions.h>
 
 #if defined(OS_IS_CROSS_BUILD)
@@ -53,3 +56,7 @@ extern "C"
 // ----------------------------------------------------------------------------
 
 #endif /* defined(OS_IS_CROSS_BUILD) */
+
+// ----------------------------------------------------------------------------
+
+#endif /* LIBC_STDLIB_ATEXIT_H_ */

@@ -33,8 +33,8 @@
  * $FreeBSD$
  */
 
-#ifndef POSIX_TERMIOS_H_
-#define POSIX_TERMIOS_H_
+#ifndef CMSIS_PLUS_POSIX_TERMIOS_H_
+#define CMSIS_PLUS_POSIX_TERMIOS_H_
 
 // ----------------------------------------------------------------------------
 
@@ -323,4 +323,4 @@ extern "C"
 
 #endif /* defined(_POSIX_VERSION) */
 
-#endif /* POSIX_TERMIOS_H_ */
+#endif /* CMSIS_PLUS_POSIX_TERMIOS_H_ */

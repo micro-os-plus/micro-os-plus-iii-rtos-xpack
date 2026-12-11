@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef POSIX_DIRENT_H_
-#define POSIX_DIRENT_H_
+#ifndef CMSIS_PLUS_POSIX_DIRENT_H_
+#define CMSIS_PLUS_POSIX_DIRENT_H_
 
 // ----------------------------------------------------------------------------
 
@@ -85,4 +85,4 @@ extern "C"
 
 #endif /* defined(_POSIX_VERSION) */
 
-#endif /* POSIX_DIRENT_H_ */
+#endif /* CMSIS_PLUS_POSIX_DIRENT_H_ */

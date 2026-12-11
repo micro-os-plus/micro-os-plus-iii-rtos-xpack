@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef POSIX_IO_SYS_STATVFS_H_
-#define POSIX_IO_SYS_STATVFS_H_
+#ifndef CMSIS_PLUS_POSIX_SYS_STATVFS_H_
+#define CMSIS_PLUS_POSIX_SYS_STATVFS_H_
 
 // ----------------------------------------------------------------------------
 
@@ -82,4 +82,4 @@ extern "C"
 
 #endif /* defined(_POSIX_VERSION) */
 
-#endif /* POSIX_IO_SYS_STATVFS_H_ */
+#endif /* CMSIS_PLUS_POSIX_SYS_STATVFS_H_ */

@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef POSIX_SYS_IOCTL_H_
-#define POSIX_SYS_IOCTL_H_
+#ifndef CMSIS_PLUS_POSIX_SYS_IOCTL_H_
+#define CMSIS_PLUS_POSIX_SYS_IOCTL_H_
 
 // ----------------------------------------------------------------------------
 
@@ -108,4 +108,4 @@
 
 // ----------------------------------------------------------------------------
 
-#endif /* POSIX_SYS_IOCTL_H_ */
+#endif /* CMSIS_PLUS_POSIX_SYS_IOCTL_H_ */

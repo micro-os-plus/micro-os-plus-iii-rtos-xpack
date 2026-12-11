@@ -9,8 +9,8 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef CMSIS_PLUS_POSIX_IO_BLOCK_H_
-#define CMSIS_PLUS_POSIX_IO_BLOCK_H_
+#ifndef CMSIS_PLUS_POSIX_IO_DEVICE_H_
+#define CMSIS_PLUS_POSIX_IO_DEVICE_H_
 
 // ----------------------------------------------------------------------------
 
@@ -338,4 +338,4 @@ namespace os
 
 // ----------------------------------------------------------------------------
 
-#endif /* CMSIS_PLUS_POSIX_IO_BLOCK_H_ */
+#endif /* CMSIS_PLUS_POSIX_IO_DEVICE_H_ */
