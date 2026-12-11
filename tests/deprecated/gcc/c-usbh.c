@@ -23,36 +23,33 @@
 ARM_DRIVER_VERSION
 Usbh_GetVersion (void)
 {
-  static ARM_DRIVER_VERSION version =
-    { .api = 0x1234, .drv = 0x5678 };
+  static ARM_DRIVER_VERSION version = { .api = 0x1234, .drv = 0x5678 };
   return version;
 }
 
 ARM_USBH_CAPABILITIES
 Usbh_GetCapabilities (void)
 {
-  static ARM_USBH_CAPABILITIES capa =
-    {
+  static ARM_USBH_CAPABILITIES capa = {
     //
-        .port_mask = 77, ///< Root HUB available Ports Mask
-        .auto_split = 1, ///< Automatic SPLIT packet handling
-        .event_connect = 1, ///< Signal Connect event
-        .event_disconnect = 0, ///< Signal Disconnect event
-        .event_overcurrent = 0, ///< Signal Overcurrent event
-      };
+    .port_mask = 77, ///< Root HUB available Ports Mask
+    .auto_split = 1, ///< Automatic SPLIT packet handling
+    .event_connect = 1, ///< Signal Connect event
+    .event_disconnect = 0, ///< Signal Disconnect event
+    .event_overcurrent = 0, ///< Signal Overcurrent event
+  };
   return capa;
 }
 
 ARM_USBH_PORT_STATE
 Usbh_PortGetState (uint8_t port)
 {
-  ARM_USBH_PORT_STATE status =
-    {
+  ARM_USBH_PORT_STATE status = {
     //
-        .connected = 0, //
-        .overcurrent = 1, //
-        .speed = 2 //
-      };
+    .connected = 0, //
+    .overcurrent = 1, //
+    .speed = 2 //
+  };
   return status;
 }
 
@@ -138,7 +135,7 @@ Usbh_PipeReset (ARM_USBH_PIPE_HANDLE pipe_hndl)
 
 int32_t
 Usbh_PipeTransfer (ARM_USBH_PIPE_HANDLE pipe_hndl, uint32_t packet,
-                   uint8_t *data, uint32_t num)
+                   uint8_t* data, uint32_t num)
 {
   return pipe_hndl + 9;
 }
@@ -163,9 +160,13 @@ Usbh_GetFrameNumber (void)
 
 #pragma GCC diagnostic pop
 
-ARM_DRIVER_USBH test_usbh_driver =
-  { Usbh_GetVersion, Usbh_GetCapabilities, Usbh_Initialize, Usbh_Uninitialize,
-      Usbh_PowerControl, Usbh_PortVbusOnOff, Usbh_PortReset, Usbh_PortSuspend,
-      Usbh_PortResume, Usbh_PortGetState, Usbh_PipeCreate, Usbh_PipeModify,
-      Usbh_PipeDelete, Usbh_PipeReset, Usbh_PipeTransfer,
-      Usbh_PipeTransferGetResult, Usbh_PipeTransferAbort, Usbh_GetFrameNumber };
+ARM_DRIVER_USBH test_usbh_driver
+    = { Usbh_GetVersion,        Usbh_GetCapabilities,
+        Usbh_Initialize,        Usbh_Uninitialize,
+        Usbh_PowerControl,      Usbh_PortVbusOnOff,
+        Usbh_PortReset,         Usbh_PortSuspend,
+        Usbh_PortResume,        Usbh_PortGetState,
+        Usbh_PipeCreate,        Usbh_PipeModify,
+        Usbh_PipeDelete,        Usbh_PipeReset,
+        Usbh_PipeTransfer,      Usbh_PipeTransferGetResult,
+        Usbh_PipeTransferAbort, Usbh_GetFrameNumber };

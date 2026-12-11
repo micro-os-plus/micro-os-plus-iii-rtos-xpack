@@ -26,10 +26,8 @@
 class TestIO : public os::posix::io
 {
 public:
-
   virtual int
-  do_vopen (const char *path, int oflag, va_list args);
-
+  do_vopen (const char* path, int oflag, va_list args);
 };
 
 #pragma GCC diagnostic push
@@ -39,7 +37,7 @@ public:
 #endif
 
 int
-TestIO::do_vopen (const char *path, int oflag, va_list args)
+TestIO::do_vopen (const char* path, int oflag, va_list args)
 {
   errno = ENOSYS;
   return -1;
@@ -52,8 +50,9 @@ TestIO::do_vopen (const char *path, int oflag, va_list args)
 // Size must be 5 for this test.
 constexpr std::size_t FD_MANAGER_ARRAY_SIZE = 5;
 
-os::posix::file_descriptors_manager descriptorsManager
-  { FD_MANAGER_ARRAY_SIZE };
+os::posix::file_descriptors_manager descriptorsManager{
+  FD_MANAGER_ARRAY_SIZE
+};
 
 TestIO test1;
 TestIO test2;
@@ -62,7 +61,7 @@ TestIO test3;
 // ----------------------------------------------------------------------------
 
 int
-main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+main (int argc __attribute__ ((unused)), char* argv[] __attribute__ ((unused)))
 {
   size_t sz = os::posix::file_descriptors_manager::size ();
   // Size must be 5 for this test
@@ -108,17 +107,17 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
   assert ((fd3 == -1) && (errno == ENFILE));
 
   // Free outside range.
-  assert (
-      (os::posix::file_descriptors_manager::free (-1) == -1) && (errno == EBADF));
-  assert (
-      (os::posix::file_descriptors_manager::free (sz) == -1) && (errno == EBADF));
+  assert ((os::posix::file_descriptors_manager::free (-1) == -1)
+          && (errno == EBADF));
+  assert ((os::posix::file_descriptors_manager::free (sz) == -1)
+          && (errno == EBADF));
 
   // Free last.
   assert (os::posix::file_descriptors_manager::free (sz - 1) == 0);
 
   // Reallocate last.
   fd3 = os::posix::file_descriptors_manager::alloc (&test3);
-  assert (fd3 == ((os::posix::file_descriptor_t) (sz - 1)));
+  assert (fd3 == ((os::posix::file_descriptor_t)(sz - 1)));
 
   trace_puts ("'test-descriptors-manager-debug' done.");
 
@@ -127,4 +126,3 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
 }
 
 // ----------------------------------------------------------------------------
-

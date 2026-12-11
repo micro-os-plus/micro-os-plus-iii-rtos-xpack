@@ -22,34 +22,31 @@
 ARM_DRIVER_VERSION
 Usbd_GetVersion (void)
 {
-  static ARM_DRIVER_VERSION version =
-    { .api = 0x1234, .drv = 0x5678 };
+  static ARM_DRIVER_VERSION version = { .api = 0x1234, .drv = 0x5678 };
   return version;
 }
 
 ARM_USBD_CAPABILITIES
 Usbd_GetCapabilities (void)
 {
-  static ARM_USBD_CAPABILITIES capa =
-    {
+  static ARM_USBD_CAPABILITIES capa = {
     //
-        .vbus_detection = 1, ///< VBUS detection
-        .event_vbus_on = 1, ///< Signal VBUS On event
-        .event_vbus_off = 0, ///< Signal VBUS Off event
-      };
+    .vbus_detection = 1, ///< VBUS detection
+    .event_vbus_on = 1, ///< Signal VBUS On event
+    .event_vbus_off = 0, ///< Signal VBUS Off event
+  };
   return capa;
 }
 
 ARM_USBD_STATE
 Usbd_DeviceGetState (void)
 {
-  ARM_USBD_STATE status =
-    {
+  ARM_USBD_STATE status = {
     //
-        .vbus = 0, //
-        .speed = 2, //
-        .active = 1 //
-      };
+    .vbus = 0, //
+    .speed = 2, //
+    .active = 1 //
+  };
   return status;
 }
 
@@ -101,7 +98,6 @@ Usbd_DeviceDisconnect (void)
 {
   return 5;
 }
-
 
 int32_t
 Usbd_DeviceRemoteWakeup (void)
@@ -166,10 +162,21 @@ Usbd_GetFrameNumber (void)
 
 #pragma GCC diagnostic pop
 
-ARM_DRIVER_USBD test_usbd_driver =
-  { Usbd_GetVersion, Usbd_GetCapabilities, Usbd_Initialize, Usbd_Uninitialize,
-      Usbd_PowerControl, Usbd_DeviceConnect, Usbd_DeviceDisconnect,
-      Usbd_DeviceGetState, Usbd_DeviceRemoteWakeup, Usbd_DeviceSetAddress,
-      Usbd_ReadSetupPacket, Usbd_EndpointConfigure, Usbd_EndpointUnconfigure,
-      Usbd_EndpointStall, Usbd_EndpointTransfer, Usbd_EndpointTransferGetResult,
-      Usbd_EndpointTransferAbort, Usbd_GetFrameNumber };
+ARM_DRIVER_USBD test_usbd_driver = { Usbd_GetVersion,
+                                     Usbd_GetCapabilities,
+                                     Usbd_Initialize,
+                                     Usbd_Uninitialize,
+                                     Usbd_PowerControl,
+                                     Usbd_DeviceConnect,
+                                     Usbd_DeviceDisconnect,
+                                     Usbd_DeviceGetState,
+                                     Usbd_DeviceRemoteWakeup,
+                                     Usbd_DeviceSetAddress,
+                                     Usbd_ReadSetupPacket,
+                                     Usbd_EndpointConfigure,
+                                     Usbd_EndpointUnconfigure,
+                                     Usbd_EndpointStall,
+                                     Usbd_EndpointTransfer,
+                                     Usbd_EndpointTransferGetResult,
+                                     Usbd_EndpointTransferAbort,
+                                     Usbd_GetFrameNumber };

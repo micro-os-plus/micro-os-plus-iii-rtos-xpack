@@ -15,10 +15,10 @@
 
 extern "C"
 {
-  void __attribute__((weak))
+  void __attribute__ ((weak))
   _start (void);
 
-  void *
+  void*
   _sbrk (int incr);
 
   void
@@ -31,13 +31,13 @@ extern "C"
   _getpid (void);
 
   ssize_t
-  _write (int fildes, const void *buf, size_t nbyte);
+  _write (int fildes, const void* buf, size_t nbyte);
 
   int
   _close (int fildes);
 
   int
-  _fstat (int fildes, struct stat *buf);
+  _fstat (int fildes, struct stat* buf);
 
   int
   _isatty (int fildes);
@@ -46,10 +46,10 @@ extern "C"
   _lseek (int fildes, off_t offset, int whence);
 
   ssize_t
-  _read (int fildes, void *buf, size_t nbyte);
+  _read (int fildes, void* buf, size_t nbyte);
 
-  extern int main (int, const char **);
-
+  extern int
+  main (int, const char**);
 }
 
 #pragma GCC diagnostic push
@@ -65,7 +65,7 @@ _exit (int code)
     ;
 }
 
-void *
+void*
 _sbrk (int incr)
 {
   return nullptr;
@@ -84,7 +84,7 @@ _getpid (void)
 }
 
 ssize_t
-_write (int fildes, const void *buf, size_t nbyte)
+_write (int fildes, const void* buf, size_t nbyte)
 {
   return 0;
 }
@@ -96,7 +96,7 @@ _close (int fildes)
 }
 
 int
-_fstat (int fildes, struct stat *buf)
+_fstat (int fildes, struct stat* buf)
 {
   return 0;
 }
@@ -114,7 +114,7 @@ _lseek (int fildes, off_t offset, int whence)
 }
 
 ssize_t
-_read (int fildes, void *buf, size_t nbyte)
+_read (int fildes, void* buf, size_t nbyte)
 {
   return 0;
 }

@@ -15,8 +15,6 @@
 class Hw_timer
 {
 public:
-
-
   void
   start (uint32_t period);
 
@@ -24,10 +22,9 @@ public:
   stop (void);
 
   uint32_t
-  in_clk_hz(void);
+  in_clk_hz (void);
 
 public:
-
   TIM_HandleTypeDef th;
 };
 
@@ -36,7 +33,6 @@ extern Hw_timer tmr;
 int
 run_tests ();
 
-extern void
-(*tim_callback) (void);
+extern void (*tim_callback) (void);
 
 #endif /* TEST_H_ */

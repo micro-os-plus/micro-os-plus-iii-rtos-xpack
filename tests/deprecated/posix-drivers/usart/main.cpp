@@ -16,24 +16,20 @@
 #include "Driver_USART.h"
 
 // Static manager
-os::posix::file_descriptors_manager descriptorsManager
-  { 5 };
+os::posix::file_descriptors_manager descriptorsManager{ 5 };
 
 // Static manager
-os::posix::device_char_registry devicesRegistry
-  { 2 };
+os::posix::device_char_registry devicesRegistry{ 2 };
 
 // ----------------------------------------------------------------------------
 
-ARM_DRIVER_USART driver1
-  { };
+ARM_DRIVER_USART driver1{};
 
 extern "C" void
 eventCallBack1 (uint32_t event);
 
 // This device will be mapped as "/dev/usart"
-os::posix::CmsisUsartdevice_char usart1
-  { "usart1", &driver1, eventCallBack1 };
+os::posix::CmsisUsartdevice_char usart1{ "usart1", &driver1, eventCallBack1 };
 
 void
 eventCallBack1 (uint32_t event)
@@ -47,15 +43,13 @@ eventCallBack1 (uint32_t event)
 class TestCriticalSection
 {
 public:
-  inline
-  TestCriticalSection ()
+  inline TestCriticalSection ()
   {
     // Code to enter critical section
     // fStatus=ceva();
   }
 
-  inline
-  ~TestCriticalSection ()
+  inline ~TestCriticalSection ()
   {
     // Code to exit critical section
     // altceva(fStatus);
@@ -65,27 +59,28 @@ private:
   // uint32_t fStatus;
 };
 
-using BufferedCmsisUsartdevice_char =
-os::posix::TBufferedCmsisUsartdevice_char<TestCriticalSection>;
+using BufferedCmsisUsartdevice_char
+    = os::posix::TBufferedCmsisUsartdevice_char<TestCriticalSection>;
 
-ARM_DRIVER_USART driver2
-  { };
+ARM_DRIVER_USART driver2{};
 
 uint8_t usart2_rx_buffer[200];
-os::posix::ByteCircularBuffer usart2_rx_circular_buffer
-  { usart2_rx_buffer, sizeof(usart2_rx_buffer) };
+os::posix::ByteCircularBuffer usart2_rx_circular_buffer{
+  usart2_rx_buffer, sizeof (usart2_rx_buffer)
+};
 
 uint8_t usart2_tx_buffer[200];
-os::posix::ByteCircularBuffer usart2_tx_circular_buffer
-  { usart2_tx_buffer, sizeof(usart2_tx_buffer) };
+os::posix::ByteCircularBuffer usart2_tx_circular_buffer{
+  usart2_tx_buffer, sizeof (usart2_tx_buffer)
+};
 
 extern "C" void
 eventCallBack2 (uint32_t event);
 
 // This device will be mapped as "/dev/usart2"
-BufferedCmsisUsartdevice_char usart2
-  { "usart2", &driver2, eventCallBack2, &usart2_rx_circular_buffer,
-      &usart2_tx_circular_buffer };
+BufferedCmsisUsartdevice_char usart2{ "usart2", &driver2, eventCallBack2,
+                                      &usart2_rx_circular_buffer,
+                                      &usart2_tx_circular_buffer };
 
 void
 eventCallBack2 (uint32_t event)
@@ -97,7 +92,7 @@ eventCallBack2 (uint32_t event)
 // ----------------------------------------------------------------------------
 
 int
-main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+main (int argc __attribute__ ((unused)), char* argv[] __attribute__ ((unused)))
 {
   os::posix::device_charsRegistry::add (&usart1);
   os::posix::device_charsRegistry::add (&usart2);
@@ -107,6 +102,4 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
 
   int fd2 = __posix_open ("/dev/usart2", 0);
   __posix_close (fd2);
-
 }
-

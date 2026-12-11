@@ -21,7 +21,7 @@
 #endif
 
 osSemaphoreId
-osSemaphoreCreate (const osSemaphoreDef_t *semaphore_def, int32_t count)
+osSemaphoreCreate (const osSemaphoreDef_t* semaphore_def, int32_t count)
 {
   return 0;
 }
@@ -45,4 +45,3 @@ osSemaphoreDelete (osSemaphoreId semaphore_id)
 }
 
 #pragma GCC diagnostic pop
-

@@ -21,7 +21,8 @@ using namespace os;
 extern RNG_HandleTypeDef hrng;
 
 int
-os_main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+os_main (int argc __attribute__ ((unused)),
+         char* argv[] __attribute__ ((unused)))
 {
   printf ("\nSemaphore stress test\n");
 #if defined(__clang__)
@@ -89,31 +90,32 @@ Hw_timer::in_clk_hz (void)
   return SystemCoreClock / 4;
 }
 
-void
-(*tim_callback) (void);
+void (*tim_callback) (void);
 
 extern "C"
 {
   void
-  HAL_TIMEx_BreakCallback (TIM_HandleTypeDef *htim);
+  HAL_TIMEx_BreakCallback (TIM_HandleTypeDef* htim);
   void
-  HAL_TIMEx_CommutationCallback (TIM_HandleTypeDef *htim);
+  HAL_TIMEx_CommutationCallback (TIM_HandleTypeDef* htim);
   void
-  HAL_TIM_PeriodElapsedCallback (TIM_HandleTypeDef *htim);
+  HAL_TIM_PeriodElapsedCallback (TIM_HandleTypeDef* htim);
 }
 
 void
-HAL_TIMEx_BreakCallback (TIM_HandleTypeDef *htim __attribute__((unused)))
+HAL_TIMEx_BreakCallback (TIM_HandleTypeDef* htim __attribute__ ((unused)))
 {
 }
 
 void
-HAL_TIMEx_CommutationCallback (TIM_HandleTypeDef *htim __attribute__((unused)))
+HAL_TIMEx_CommutationCallback (TIM_HandleTypeDef* htim
+                               __attribute__ ((unused)))
 {
 }
 
 void
-HAL_TIM_PeriodElapsedCallback (TIM_HandleTypeDef *htim __attribute__((unused)))
+HAL_TIM_PeriodElapsedCallback (TIM_HandleTypeDef* htim
+                               __attribute__ ((unused)))
 {
   if (tim_callback != nullptr)
     {

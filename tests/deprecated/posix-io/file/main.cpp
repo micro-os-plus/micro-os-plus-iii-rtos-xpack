@@ -50,9 +50,9 @@ extern "C"
 
 // ----------------------------------------------------------------------------
 
-enum class Cmds
-  : unsigned int
-    { UNKNOWN,
+enum class Cmds : unsigned int
+{
+  UNKNOWN,
   NOTSET,
   SYNC,
   CHMOD,
@@ -83,7 +83,6 @@ enum class Cmds
 class TestFile : public os::posix::file
 {
 public:
-
   TestFile ();
 
   // Methods used for test purposes only.
@@ -107,7 +106,6 @@ public:
   getPtr (void);
 
 protected:
-
   // Implementations.
 
   virtual int
@@ -144,14 +142,12 @@ protected:
   do_fsync (void) override;
 
 private:
-
   uint32_t fSomething;
   const char* fPath;
   int fMode;
   unsigned int fNumber;
   void* fPtr;
   Cmds fCmd;
-
 };
 
 TestFile::TestFile ()
@@ -207,7 +203,7 @@ TestFile::do_vopen (const char* path, int oflag, std::va_list args)
 
   fNumber = oflag;
 
-  fMode = va_arg(args, int);
+  fMode = va_arg (args, int);
   return 0;
 }
 
@@ -219,7 +215,7 @@ TestFile::do_close (void)
 }
 
 ssize_t
-TestFile::do_read (void *buf, std::size_t nbyte)
+TestFile::do_read (void* buf, std::size_t nbyte)
 {
   fCmd = Cmds::READ;
   fPtr = buf;
@@ -231,7 +227,7 @@ ssize_t
 TestFile::do_write (const void* buf, std::size_t nbyte)
 {
   fCmd = Cmds::WRITE;
-  fPtr = (void*) buf;
+  fPtr = (void*)buf;
   fNumber = nbyte;
   return nbyte / 2;
 }
@@ -240,7 +236,7 @@ ssize_t
 TestFile::do_writev (const struct iovec* iov, int iovcnt)
 {
   fCmd = Cmds::WRITEV;
-  fPtr = (void*) iov;
+  fPtr = (void*)iov;
   fNumber = iovcnt;
   return 0;
 }
@@ -266,7 +262,7 @@ TestFile::do_vfcntl (int cmd, std::va_list args)
 {
   fCmd = Cmds::FCNTL;
   fNumber = cmd;
-  fMode = va_arg(args, int);
+  fMode = va_arg (args, int);
   return 0;
 }
 
@@ -298,7 +294,6 @@ TestFile::do_fsync (void)
 class TestFileSystem : public os::posix::file_system
 {
 public:
-
   TestFileSystem (os::posix::pool* filesPool, os::posix::pool* dirsPool);
 
   // Methods used for test purposes only.
@@ -321,7 +316,6 @@ public:
   getPtr (void);
 
 protected:
-
   // Implementations.
 
   virtual int
@@ -358,19 +352,17 @@ protected:
   do_rmdir (const char* path) override;
 
 private:
-
   unsigned int fMountFlags;
   Cmds fCmd;
   unsigned int fSyncCount;
   const char* fPath;
   unsigned int fNumber;
   void* fPtr;
-
 };
 
 TestFileSystem::TestFileSystem (os::posix::pool* filesPool,
-                                os::posix::pool* dirsPool) :
-    os::posix::file_system (filesPool, dirsPool)
+                                os::posix::pool* dirsPool)
+    : os::posix::file_system (filesPool, dirsPool)
 {
   fMountFlags = 1;
   fCmd = Cmds::NOTSET;
@@ -472,7 +464,7 @@ TestFileSystem::do_rename (const char* existing, const char* _new)
 {
   fCmd = Cmds::RENAME;
   fPath = existing;
-  fPtr = (void*) _new;
+  fPtr = (void*)_new;
   return 0;
 }
 
@@ -489,7 +481,7 @@ TestFileSystem::do_utime (const char* path, const struct utimbuf* times)
 {
   fCmd = Cmds::UTIME;
   fPath = path;
-  fPtr = (void*) times;
+  fPtr = (void*)times;
   return 0;
 }
 
@@ -526,24 +518,18 @@ using TestFilePool = os::posix::pool_typed<TestFile>;
 constexpr std::size_t FILES_POOL_ARRAY_SIZE = 2;
 
 // pool of file objects, used in common by all filesystems.
-TestFilePool filesPool
-  { FILES_POOL_ARRAY_SIZE };
+TestFilePool filesPool{ FILES_POOL_ARRAY_SIZE };
 
 // file systems, all using the same pool.
-TestFileSystem root_fs
-  { &filesPool, nullptr };
-TestFileSystem fs1
-  { &filesPool, nullptr };
-TestFileSystem fs2
-  { &filesPool, nullptr };
+TestFileSystem root_fs{ &filesPool, nullptr };
+TestFileSystem fs1{ &filesPool, nullptr };
+TestFileSystem fs2{ &filesPool, nullptr };
 
 // Static manager
-os::posix::file_descriptors_manager dm
-  { 5 };
+os::posix::file_descriptors_manager dm{ 5 };
 
 // Static manager
-os::posix::mount_manager mm
-  { 2 };
+os::posix::mount_manager mm{ 2 };
 
 // Block devices, just referenced, no calls forwarded to them.
 TestBlockDevice root_dev;
@@ -553,499 +539,499 @@ TestBlockDevice dev2;
 // ----------------------------------------------------------------------------
 
 int
-main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+main (int argc __attribute__ ((unused)), char* argv[] __attribute__ ((unused)))
 {
-    {
-      // ----- mount_manager -----
-
-      // Check initial size.
-      assert(mm.size () == 2);
-
-      // Check if FileSystemsManger is empty.
-      for (std::size_t i = 0; i < mm.size (); ++i)
-        {
-          assert(mm.get_file_system (i) == nullptr);
-          assert(mm.path (i) == nullptr);
-        }
-      assert(mm.root () == nullptr);
-
-      const char* path1 = "/babu/riba";
-      const char* path2 = path1;
-
-      // No file system, identify nothing
-      assert(
-          os::posix::mount_manager::identify_file_system (&path2, nullptr)
-              == nullptr);
-
-      // Check if root_fs file system flags are those set by constructor.
-      assert(root_fs.getFlags () == 1);
-
-      // Check root(), and mount().
-      assert(os::posix::mount_manager::root (&root_fs, &root_dev, 123) == 0);
-      assert(os::posix::mount_manager::root () == &root_fs);
-      assert(root_fs.block_device () == &root_dev);
-
-      // Check mount flags.
-      assert(root_fs.getFlags () == 123);
-
-      // No file systems mounted, identify root.
-      assert(
-          os::posix::mount_manager::identify_file_system (&path2, nullptr)
-              == &root_fs);
-      assert(path2 == path1);
-    }
-
-    {
-      // ----- mount_manager mounts & umounts -----
-
-      errno = -2;
-      assert(
-          (os::posix::mount_manager::mount (&fs1, "/fs1/", &dev1, 124) == 0) && (errno == 0));
-      assert(os::posix::mount_manager::get_file_system (0) == &fs1);
-      assert(fs1.block_device () == &dev1);
-
-      assert(fs1.getFlags () == 124);
-
-      // Check not mounted file, should return root
-      const char* path1 = "/baburiba";
-      const char* path2 = path1;
-
-      assert(
-          os::posix::mount_manager::identify_file_system (&path2, nullptr)
-              == &root_fs);
-      assert(path2 == path1);
-
-      // Check busy error
-      errno = -2;
-      assert(os::posix::mount_manager::mount (&fs1, "/fs1/", &dev1, 124) == -1);
-      assert(errno == EBUSY);
-
-      path1 = "/fs1/babu";
-      path2 = path1;
-
-      const char* path3 = "/fs1/riba";
-      const char* path4 = path3;
-
-      // Check if identified properly
-      assert(
-          os::posix::mount_manager::identify_file_system (&path2, &path4) == &fs1);
-
-      // Check if path adjusted properly
-      assert(path2 == (path1 + std::strlen ("/fs1")));
-      assert(path4 == (path3 + std::strlen ("/fs1")));
-
-      // Check size exceeded
-      errno = -2;
-      assert(
-          (os::posix::mount_manager::mount (&fs2, "/fs2/", &dev2, 124) == 0) && (errno == 0));
-      errno = -2;
-      assert(os::posix::mount_manager::mount (&fs2, "/fs3/", &dev2, 124) == -1);
-      assert(errno == ENOENT);
-
-      // Check umounts
-      unsigned int cnt = fs1.getSyncCount ();
-      errno = -2;
-      assert(
-          (os::posix::mount_manager::umount ("/fs1/", 134) == 0) && (errno == 0));
-      assert(fs1.getFlags () == 134);
-      assert(fs1.getSyncCount () == cnt + 1);
-      assert(fs1.block_device () == nullptr);
-
-      // Check umounts
-      cnt = fs2.getSyncCount ();
-      errno = -2;
-      assert(
-          (os::posix::mount_manager::umount ("/fs2/", 144) == 0) && (errno == 0));
-      assert(fs2.getFlags () == 144);
-      assert(fs2.getSyncCount () == cnt + 1);
-      assert(fs2.block_device () == nullptr);
-    }
-
-    {
-      // Mount again
-      errno = -2;
-      assert(
-          (os::posix::mount_manager::mount (&fs1, "/fs1/", &dev1, 124) == 0) && (errno == 0));
-    }
-
-    {
-      // C API
-
-      // CHMOD
-      errno = -2;
-      assert((__posix_chmod ("/fs1/p1", 321) == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::CHMOD);
-      assert(fs1.getNumber () == 321);
-      assert(std::strcmp ("/p1", fs1.path ()) == 0);
-
-      // STAT
-      errno = -2;
-      struct stat stat_buf;
-      assert((__posix_stat ("/fs1/p2", &stat_buf) == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::STAT);
-      assert(fs1.getPtr () == &stat_buf);
-      assert(std::strcmp ("/p2", fs1.path ()) == 0);
-
-      // TRUNCATE
-      errno = -2;
-      assert((__posix_truncate ("/fs1/p3", 876) == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::TRUNCATE);
-      assert(fs1.getNumber () == 876);
-      assert(std::strcmp ("/p3", fs1.path ()) == 0);
-
-      // RENAME
-      errno = -2;
-      assert((__posix_rename ("/fs1/p4", "/fs1/p4-new") == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::RENAME);
-      assert(std::strcmp ("/p4", fs1.path ()) == 0);
-      assert(std::strcmp ("/p4-new", (const char* )fs1.getPtr ()) == 0);
-
-      // UNLINK
-      errno = -2;
-      assert((__posix_unlink ("/fs1/p5") ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::UNLINK);
-      assert(std::strcmp ("/p5", fs1.path ()) == 0);
-
-      // UTIME
-      errno = -2;
-      struct utimbuf times;
-      assert((__posix_utime ("/fs1/p6", &times) ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::UTIME);
-      assert(fs1.getPtr () == &times);
-      assert(std::strcmp ("/p6", fs1.path ()) == 0);
-
-      // MKDIR
-      errno = -2;
-      assert((__posix_mkdir ("/fs1/p7", 654) ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::MKDIR);
-      assert(fs1.getNumber () == 654);
-      assert(std::strcmp ("/p7", fs1.path ()) == 0);
-
-      // RMDIR
-      errno = -2;
-      assert((__posix_rmdir ("/fs1/p8") ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::RMDIR);
-      assert(std::strcmp ("/p8", fs1.path ()) == 0);
-
-      // SYNC
-      unsigned int cnt = fs1.getSyncCount ();
-      errno = -2;
-      __posix_sync ();
-      assert(errno == 0);
-      assert(fs1.getCmd () == Cmds::RMDIR);
-      assert(fs1.getSyncCount () == cnt + 1);
-    }
-
-    {
-      // C++ API
-
-      // CHMOD
-      errno = -2;
-      assert((os::posix::chmod ("/fs1/p1", 321) == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::CHMOD);
-      assert(fs1.getNumber () == 321);
-      assert(std::strcmp ("/p1", fs1.path ()) == 0);
-
-      // STAT
-      errno = -2;
-      struct stat stat_buf;
-      assert((os::posix::stat ("/fs1/p2", &stat_buf) == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::STAT);
-      assert(fs1.getPtr () == &stat_buf);
-      assert(std::strcmp ("/p2", fs1.path ()) == 0);
-
-      // TRUNCATE
-      errno = -2;
-      assert((os::posix::truncate ("/fs1/p3", 876) == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::TRUNCATE);
-      assert(fs1.getNumber () == 876);
-      assert(std::strcmp ("/p3", fs1.path ()) == 0);
-
-      // RENAME
-      errno = -2;
-      assert(
-          (os::posix::rename ("/fs1/p4", "/fs1/p4-new") == 0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::RENAME);
-      assert(std::strcmp ("/p4", fs1.path ()) == 0);
-      assert(std::strcmp ("/p4-new", (const char* )fs1.getPtr ()) == 0);
-
-      // UNLINK
-      errno = -2;
-      assert((os::posix::unlink ("/fs1/p5") ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::UNLINK);
-      assert(std::strcmp ("/p5", fs1.path ()) == 0);
-
-      // UTIME
-      errno = -2;
-      struct utimbuf times;
-      assert((os::posix::utime ("/fs1/p6", &times) ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::UTIME);
-      assert(fs1.getPtr () == &times);
-      assert(std::strcmp ("/p6", fs1.path ()) == 0);
-
-      // MKDIR
-      errno = -2;
-      assert((os::posix::mkdir ("/fs1/p7", 654) ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::MKDIR);
-      assert(fs1.getNumber () == 654);
-      assert(std::strcmp ("/p7", fs1.path ()) == 0);
-
-      // RMDIR
-      errno = -2;
-      assert((os::posix::rmdir ("/fs1/p8") ==0) && (errno == 0));
-      assert(fs1.getCmd () == Cmds::RMDIR);
-      assert(std::strcmp ("/p8", fs1.path ()) == 0);
-
-      // SYNC
-      unsigned int cnt = fs1.getSyncCount ();
-      errno = -2;
-      os::posix::sync ();
-      assert(errno == 0);
-      assert(fs1.getCmd () == Cmds::RMDIR);
-      assert(fs1.getSyncCount () == cnt + 1);
-    }
-
-    {
-      // C API
-
-      // Test OPEN
-      errno = -2;
-      int fd = __posix_open ("/fs1/f1", 123, 234);
-      assert((fd >= 0) && (errno == 0));
-
-      os::posix::io* io = os::posix::file_descriptors_manager::io (fd);
-      assert(io != nullptr);
-
-      assert(io->get_type () == static_cast<posix::io::type_t>(os::posix::io::type::file));
-
-      TestFile* file = static_cast<TestFile*> (io);
-      // Must be the first used slot in the pool.
-      assert(filesPool.object (0) == file);
-      assert(filesPool.in_use (0) == true);
-
-      // Check params passing.
-      assert(std::strcmp ("/f1", file->path ()) == 0);
-      assert(file->getNumber () == 123);
-      assert(file->getMode () == 234);
-
-      int ret;
-
-      // Test READ
-      errno = -2;
-      file->clear ();
-      char buf[3];
-      ret = __posix_read (fd, (void*) buf, 320);
-      assert((ret == (320/2)) && (errno == 0));
-      assert(file->getCmd () == Cmds::READ);
-      assert(file->getPtr () == buf);
-      assert(file->getNumber () == 320);
-
-      // Test WRITE
-      errno = -2;
-      file->clear ();
-      ret = __posix_write (fd, (const void*) buf, 432);
-      assert((ret == (432/2)) && (errno == 0));
-      assert(file->getCmd () == Cmds::WRITE);
-      assert(file->getPtr () == buf);
-      assert(file->getNumber () == 432);
-
-      // Test WRITEV
-      errno = -2;
-      file->clear ();
-      ret = __posix_writev (fd, (const struct iovec*) buf, 234);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::WRITEV);
-      assert(file->getPtr () == buf);
-      assert(file->getNumber () == 234);
-
-      // Test LSEEK
-      errno = -2;
-      file->clear ();
-      ret = __posix_lseek (fd, 333, 555);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::LSEEK);
-      assert(file->getNumber () == 333);
-      assert(file->getMode () == 555);
-
-      // Test ISATTY
-      errno = -2;
-      file->clear ();
-      ret = __posix_isatty (fd);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::ISATTY);
-
-      // Test FCNTL
-      errno = -2;
-      file->clear ();
-      ret = __posix_fcntl (fd, 444, 987);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::FCNTL);
-      assert(file->getNumber () == 444);
-      assert(file->getMode () == 987);
-
-      // Test FSTAT
-      errno = -2;
-      file->clear ();
-      struct stat stat_buf;
-      ret = __posix_fstat (fd, &stat_buf);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::FSTAT);
-      assert(file->getPtr () == &stat_buf);
-
-      // Test FTRUNCATE
-      errno = -2;
-      file->clear ();
-      ret = __posix_ftruncate (fd, 999);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::FTRUNCATE);
-      assert(file->getNumber () == 999);
-
-      // Test FSYNC
-      errno = -2;
-      file->clear ();
-      ret = __posix_fsync (fd);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::FSYNC);
-
-      // Test CLOSE
-      errno = -2;
-      file->clear ();
-      ret = __posix_close (fd);
-      assert((ret == 0) && (errno == 0));
-      assert(file->getCmd () == Cmds::CLOSE);
-
-      // Must no longer be in the pool
-      assert(filesPool.in_use (0) == false);
-    }
-
-    {
-      // C++ API
-
-      // Test OPEN via namespace generic call.
-      errno = -2;
-      os::posix::io* io = os::posix::open ("/fs1/f0", 124, 235);
-      assert((io != nullptr) && (errno == 0));
-
-      assert(io->get_type () == static_cast<posix::io::type_t>(os::posix::io::type::file));
-
-      TestFile* tfile = static_cast<TestFile*> (io);
-
-      // Must be the first used slot in the pool.
-      assert(filesPool.object (0) == tfile);
-      assert(filesPool.in_use (0) == true);
-
-      // Check params passing.
-      assert(std::strcmp ("/f0", tfile->path ()) == 0);
-      assert(tfile->getNumber () == 124);
-      assert(tfile->getMode () == 235);
-
-      // Test CLOSE
-      errno = -2;
-      int ret = io->close ();
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::CLOSE);
-
-      // Must no longer be in the pool
-      assert(filesPool.in_use (0) == false);
-    }
-
-    {
-      // Test OPEN via class call.
-      errno = -2;
-      os::posix::file* file = os::posix::file::open ("/fs1/f1", 123, 234);
-      assert((file != nullptr) && (errno == 0));
-
-      assert(file->get_type () == static_cast<posix::io::type_t>(os::posix::io::type::file));
-
-      TestFile* tfile = static_cast<TestFile*> (file);
-      // Must be the first used slot in the pool.
-      assert(filesPool.object (0) == tfile);
-      assert(filesPool.in_use (0) == true);
-
-      // Check params passing.
-      assert(std::strcmp ("/f1", tfile->path ()) == 0);
-      assert(tfile->getNumber () == 123);
-      assert(tfile->getMode () == 234);
-
-      int ret;
-
-      // Test READ
-      errno = -2;
-      char buf[3];
-      ret = file->read ((void*) buf, 320);
-      assert((ret == (320/2)) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::READ);
-      assert(tfile->getPtr () == buf);
-      assert(tfile->getNumber () == 320);
-
-      // Test WRITE
-      errno = -2;
-      ret = file->write ((const void*) buf, 432);
-      assert((ret == (432/2)) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::WRITE);
-      assert(tfile->getPtr () == buf);
-      assert(tfile->getNumber () == 432);
-
-      // Test WRITEV
-      errno = -2;
-      ret = file->writev ((const struct iovec*) buf, 234);
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::WRITEV);
-      assert(tfile->getPtr () == buf);
-      assert(tfile->getNumber () == 234);
-
-      // Test LSEEK
-      errno = -2;
-      ret = file->lseek (333, 555);
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::LSEEK);
-      assert(tfile->getNumber () == 333);
-      assert(tfile->getMode () == 555);
-
-      // Test ISATTY
-      errno = -2;
-      ret = file->isatty ();
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::ISATTY);
-
-      // Test FCNTL
-      errno = -2;
-      ret = file->fcntl (444, 987);
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::FCNTL);
-      assert(tfile->getNumber () == 444);
-      assert(tfile->getMode () == 987);
-
-      // Test FSTAT
-      errno = -2;
-      struct stat stat_buf;
-      ret = file->fstat (&stat_buf);
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::FSTAT);
-      assert(tfile->getPtr () == &stat_buf);
-
-      // Test FTRUNCATE
-      errno = -2;
-      ret = file->ftruncate (999);
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::FTRUNCATE);
-      assert(tfile->getNumber () == 999);
-
-      // Test FSYNC
-      errno = -2;
-      ret = file->fsync ();
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::FSYNC);
-
-      // Test CLOSE
-      errno = -2;
-      ret = file->close ();
-      assert((ret == 0) && (errno == 0));
-      assert(tfile->getCmd () == Cmds::CLOSE);
-
-      // Must no longer be in the pool
-      assert(filesPool.in_use (0) == false);
-    }
+  {
+    // ----- mount_manager -----
+
+    // Check initial size.
+    assert (mm.size () == 2);
+
+    // Check if FileSystemsManger is empty.
+    for (std::size_t i = 0; i < mm.size (); ++i)
+      {
+        assert (mm.get_file_system (i) == nullptr);
+        assert (mm.path (i) == nullptr);
+      }
+    assert (mm.root () == nullptr);
+
+    const char* path1 = "/babu/riba";
+    const char* path2 = path1;
+
+    // No file system, identify nothing
+    assert (os::posix::mount_manager::identify_file_system (&path2, nullptr)
+            == nullptr);
+
+    // Check if root_fs file system flags are those set by constructor.
+    assert (root_fs.getFlags () == 1);
+
+    // Check root(), and mount().
+    assert (os::posix::mount_manager::root (&root_fs, &root_dev, 123) == 0);
+    assert (os::posix::mount_manager::root () == &root_fs);
+    assert (root_fs.block_device () == &root_dev);
+
+    // Check mount flags.
+    assert (root_fs.getFlags () == 123);
+
+    // No file systems mounted, identify root.
+    assert (os::posix::mount_manager::identify_file_system (&path2, nullptr)
+            == &root_fs);
+    assert (path2 == path1);
+  }
+
+  {
+    // ----- mount_manager mounts & umounts -----
+
+    errno = -2;
+    assert ((os::posix::mount_manager::mount (&fs1, "/fs1/", &dev1, 124) == 0)
+            && (errno == 0));
+    assert (os::posix::mount_manager::get_file_system (0) == &fs1);
+    assert (fs1.block_device () == &dev1);
+
+    assert (fs1.getFlags () == 124);
+
+    // Check not mounted file, should return root
+    const char* path1 = "/baburiba";
+    const char* path2 = path1;
+
+    assert (os::posix::mount_manager::identify_file_system (&path2, nullptr)
+            == &root_fs);
+    assert (path2 == path1);
+
+    // Check busy error
+    errno = -2;
+    assert (os::posix::mount_manager::mount (&fs1, "/fs1/", &dev1, 124) == -1);
+    assert (errno == EBUSY);
+
+    path1 = "/fs1/babu";
+    path2 = path1;
+
+    const char* path3 = "/fs1/riba";
+    const char* path4 = path3;
+
+    // Check if identified properly
+    assert (os::posix::mount_manager::identify_file_system (&path2, &path4)
+            == &fs1);
+
+    // Check if path adjusted properly
+    assert (path2 == (path1 + std::strlen ("/fs1")));
+    assert (path4 == (path3 + std::strlen ("/fs1")));
+
+    // Check size exceeded
+    errno = -2;
+    assert ((os::posix::mount_manager::mount (&fs2, "/fs2/", &dev2, 124) == 0)
+            && (errno == 0));
+    errno = -2;
+    assert (os::posix::mount_manager::mount (&fs2, "/fs3/", &dev2, 124) == -1);
+    assert (errno == ENOENT);
+
+    // Check umounts
+    unsigned int cnt = fs1.getSyncCount ();
+    errno = -2;
+    assert ((os::posix::mount_manager::umount ("/fs1/", 134) == 0)
+            && (errno == 0));
+    assert (fs1.getFlags () == 134);
+    assert (fs1.getSyncCount () == cnt + 1);
+    assert (fs1.block_device () == nullptr);
+
+    // Check umounts
+    cnt = fs2.getSyncCount ();
+    errno = -2;
+    assert ((os::posix::mount_manager::umount ("/fs2/", 144) == 0)
+            && (errno == 0));
+    assert (fs2.getFlags () == 144);
+    assert (fs2.getSyncCount () == cnt + 1);
+    assert (fs2.block_device () == nullptr);
+  }
+
+  {
+    // Mount again
+    errno = -2;
+    assert ((os::posix::mount_manager::mount (&fs1, "/fs1/", &dev1, 124) == 0)
+            && (errno == 0));
+  }
+
+  {
+    // C API
+
+    // CHMOD
+    errno = -2;
+    assert ((__posix_chmod ("/fs1/p1", 321) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::CHMOD);
+    assert (fs1.getNumber () == 321);
+    assert (std::strcmp ("/p1", fs1.path ()) == 0);
+
+    // STAT
+    errno = -2;
+    struct stat stat_buf;
+    assert ((__posix_stat ("/fs1/p2", &stat_buf) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::STAT);
+    assert (fs1.getPtr () == &stat_buf);
+    assert (std::strcmp ("/p2", fs1.path ()) == 0);
+
+    // TRUNCATE
+    errno = -2;
+    assert ((__posix_truncate ("/fs1/p3", 876) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::TRUNCATE);
+    assert (fs1.getNumber () == 876);
+    assert (std::strcmp ("/p3", fs1.path ()) == 0);
+
+    // RENAME
+    errno = -2;
+    assert ((__posix_rename ("/fs1/p4", "/fs1/p4-new") == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::RENAME);
+    assert (std::strcmp ("/p4", fs1.path ()) == 0);
+    assert (std::strcmp ("/p4-new", (const char*)fs1.getPtr ()) == 0);
+
+    // UNLINK
+    errno = -2;
+    assert ((__posix_unlink ("/fs1/p5") == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::UNLINK);
+    assert (std::strcmp ("/p5", fs1.path ()) == 0);
+
+    // UTIME
+    errno = -2;
+    struct utimbuf times;
+    assert ((__posix_utime ("/fs1/p6", &times) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::UTIME);
+    assert (fs1.getPtr () == &times);
+    assert (std::strcmp ("/p6", fs1.path ()) == 0);
+
+    // MKDIR
+    errno = -2;
+    assert ((__posix_mkdir ("/fs1/p7", 654) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::MKDIR);
+    assert (fs1.getNumber () == 654);
+    assert (std::strcmp ("/p7", fs1.path ()) == 0);
+
+    // RMDIR
+    errno = -2;
+    assert ((__posix_rmdir ("/fs1/p8") == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::RMDIR);
+    assert (std::strcmp ("/p8", fs1.path ()) == 0);
+
+    // SYNC
+    unsigned int cnt = fs1.getSyncCount ();
+    errno = -2;
+    __posix_sync ();
+    assert (errno == 0);
+    assert (fs1.getCmd () == Cmds::RMDIR);
+    assert (fs1.getSyncCount () == cnt + 1);
+  }
+
+  {
+    // C++ API
+
+    // CHMOD
+    errno = -2;
+    assert ((os::posix::chmod ("/fs1/p1", 321) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::CHMOD);
+    assert (fs1.getNumber () == 321);
+    assert (std::strcmp ("/p1", fs1.path ()) == 0);
+
+    // STAT
+    errno = -2;
+    struct stat stat_buf;
+    assert ((os::posix::stat ("/fs1/p2", &stat_buf) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::STAT);
+    assert (fs1.getPtr () == &stat_buf);
+    assert (std::strcmp ("/p2", fs1.path ()) == 0);
+
+    // TRUNCATE
+    errno = -2;
+    assert ((os::posix::truncate ("/fs1/p3", 876) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::TRUNCATE);
+    assert (fs1.getNumber () == 876);
+    assert (std::strcmp ("/p3", fs1.path ()) == 0);
+
+    // RENAME
+    errno = -2;
+    assert ((os::posix::rename ("/fs1/p4", "/fs1/p4-new") == 0)
+            && (errno == 0));
+    assert (fs1.getCmd () == Cmds::RENAME);
+    assert (std::strcmp ("/p4", fs1.path ()) == 0);
+    assert (std::strcmp ("/p4-new", (const char*)fs1.getPtr ()) == 0);
+
+    // UNLINK
+    errno = -2;
+    assert ((os::posix::unlink ("/fs1/p5") == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::UNLINK);
+    assert (std::strcmp ("/p5", fs1.path ()) == 0);
+
+    // UTIME
+    errno = -2;
+    struct utimbuf times;
+    assert ((os::posix::utime ("/fs1/p6", &times) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::UTIME);
+    assert (fs1.getPtr () == &times);
+    assert (std::strcmp ("/p6", fs1.path ()) == 0);
+
+    // MKDIR
+    errno = -2;
+    assert ((os::posix::mkdir ("/fs1/p7", 654) == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::MKDIR);
+    assert (fs1.getNumber () == 654);
+    assert (std::strcmp ("/p7", fs1.path ()) == 0);
+
+    // RMDIR
+    errno = -2;
+    assert ((os::posix::rmdir ("/fs1/p8") == 0) && (errno == 0));
+    assert (fs1.getCmd () == Cmds::RMDIR);
+    assert (std::strcmp ("/p8", fs1.path ()) == 0);
+
+    // SYNC
+    unsigned int cnt = fs1.getSyncCount ();
+    errno = -2;
+    os::posix::sync ();
+    assert (errno == 0);
+    assert (fs1.getCmd () == Cmds::RMDIR);
+    assert (fs1.getSyncCount () == cnt + 1);
+  }
+
+  {
+    // C API
+
+    // Test OPEN
+    errno = -2;
+    int fd = __posix_open ("/fs1/f1", 123, 234);
+    assert ((fd >= 0) && (errno == 0));
+
+    os::posix::io* io = os::posix::file_descriptors_manager::io (fd);
+    assert (io != nullptr);
+
+    assert (io->get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::file));
+
+    TestFile* file = static_cast<TestFile*> (io);
+    // Must be the first used slot in the pool.
+    assert (filesPool.object (0) == file);
+    assert (filesPool.in_use (0) == true);
+
+    // Check params passing.
+    assert (std::strcmp ("/f1", file->path ()) == 0);
+    assert (file->getNumber () == 123);
+    assert (file->getMode () == 234);
+
+    int ret;
+
+    // Test READ
+    errno = -2;
+    file->clear ();
+    char buf[3];
+    ret = __posix_read (fd, (void*)buf, 320);
+    assert ((ret == (320 / 2)) && (errno == 0));
+    assert (file->getCmd () == Cmds::READ);
+    assert (file->getPtr () == buf);
+    assert (file->getNumber () == 320);
+
+    // Test WRITE
+    errno = -2;
+    file->clear ();
+    ret = __posix_write (fd, (const void*)buf, 432);
+    assert ((ret == (432 / 2)) && (errno == 0));
+    assert (file->getCmd () == Cmds::WRITE);
+    assert (file->getPtr () == buf);
+    assert (file->getNumber () == 432);
+
+    // Test WRITEV
+    errno = -2;
+    file->clear ();
+    ret = __posix_writev (fd, (const struct iovec*)buf, 234);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::WRITEV);
+    assert (file->getPtr () == buf);
+    assert (file->getNumber () == 234);
+
+    // Test LSEEK
+    errno = -2;
+    file->clear ();
+    ret = __posix_lseek (fd, 333, 555);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::LSEEK);
+    assert (file->getNumber () == 333);
+    assert (file->getMode () == 555);
+
+    // Test ISATTY
+    errno = -2;
+    file->clear ();
+    ret = __posix_isatty (fd);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::ISATTY);
+
+    // Test FCNTL
+    errno = -2;
+    file->clear ();
+    ret = __posix_fcntl (fd, 444, 987);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::FCNTL);
+    assert (file->getNumber () == 444);
+    assert (file->getMode () == 987);
+
+    // Test FSTAT
+    errno = -2;
+    file->clear ();
+    struct stat stat_buf;
+    ret = __posix_fstat (fd, &stat_buf);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::FSTAT);
+    assert (file->getPtr () == &stat_buf);
+
+    // Test FTRUNCATE
+    errno = -2;
+    file->clear ();
+    ret = __posix_ftruncate (fd, 999);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::FTRUNCATE);
+    assert (file->getNumber () == 999);
+
+    // Test FSYNC
+    errno = -2;
+    file->clear ();
+    ret = __posix_fsync (fd);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::FSYNC);
+
+    // Test CLOSE
+    errno = -2;
+    file->clear ();
+    ret = __posix_close (fd);
+    assert ((ret == 0) && (errno == 0));
+    assert (file->getCmd () == Cmds::CLOSE);
+
+    // Must no longer be in the pool
+    assert (filesPool.in_use (0) == false);
+  }
+
+  {
+    // C++ API
+
+    // Test OPEN via namespace generic call.
+    errno = -2;
+    os::posix::io* io = os::posix::open ("/fs1/f0", 124, 235);
+    assert ((io != nullptr) && (errno == 0));
+
+    assert (io->get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::file));
+
+    TestFile* tfile = static_cast<TestFile*> (io);
+
+    // Must be the first used slot in the pool.
+    assert (filesPool.object (0) == tfile);
+    assert (filesPool.in_use (0) == true);
+
+    // Check params passing.
+    assert (std::strcmp ("/f0", tfile->path ()) == 0);
+    assert (tfile->getNumber () == 124);
+    assert (tfile->getMode () == 235);
+
+    // Test CLOSE
+    errno = -2;
+    int ret = io->close ();
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::CLOSE);
+
+    // Must no longer be in the pool
+    assert (filesPool.in_use (0) == false);
+  }
+
+  {
+    // Test OPEN via class call.
+    errno = -2;
+    os::posix::file* file = os::posix::file::open ("/fs1/f1", 123, 234);
+    assert ((file != nullptr) && (errno == 0));
+
+    assert (file->get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::file));
+
+    TestFile* tfile = static_cast<TestFile*> (file);
+    // Must be the first used slot in the pool.
+    assert (filesPool.object (0) == tfile);
+    assert (filesPool.in_use (0) == true);
+
+    // Check params passing.
+    assert (std::strcmp ("/f1", tfile->path ()) == 0);
+    assert (tfile->getNumber () == 123);
+    assert (tfile->getMode () == 234);
+
+    int ret;
+
+    // Test READ
+    errno = -2;
+    char buf[3];
+    ret = file->read ((void*)buf, 320);
+    assert ((ret == (320 / 2)) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::READ);
+    assert (tfile->getPtr () == buf);
+    assert (tfile->getNumber () == 320);
+
+    // Test WRITE
+    errno = -2;
+    ret = file->write ((const void*)buf, 432);
+    assert ((ret == (432 / 2)) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::WRITE);
+    assert (tfile->getPtr () == buf);
+    assert (tfile->getNumber () == 432);
+
+    // Test WRITEV
+    errno = -2;
+    ret = file->writev ((const struct iovec*)buf, 234);
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::WRITEV);
+    assert (tfile->getPtr () == buf);
+    assert (tfile->getNumber () == 234);
+
+    // Test LSEEK
+    errno = -2;
+    ret = file->lseek (333, 555);
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::LSEEK);
+    assert (tfile->getNumber () == 333);
+    assert (tfile->getMode () == 555);
+
+    // Test ISATTY
+    errno = -2;
+    ret = file->isatty ();
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::ISATTY);
+
+    // Test FCNTL
+    errno = -2;
+    ret = file->fcntl (444, 987);
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::FCNTL);
+    assert (tfile->getNumber () == 444);
+    assert (tfile->getMode () == 987);
+
+    // Test FSTAT
+    errno = -2;
+    struct stat stat_buf;
+    ret = file->fstat (&stat_buf);
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::FSTAT);
+    assert (tfile->getPtr () == &stat_buf);
+
+    // Test FTRUNCATE
+    errno = -2;
+    ret = file->ftruncate (999);
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::FTRUNCATE);
+    assert (tfile->getNumber () == 999);
+
+    // Test FSYNC
+    errno = -2;
+    ret = file->fsync ();
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::FSYNC);
+
+    // Test CLOSE
+    errno = -2;
+    ret = file->close ();
+    assert ((ret == 0) && (errno == 0));
+    assert (tfile->getCmd () == Cmds::CLOSE);
+
+    // Must no longer be in the pool
+    assert (filesPool.in_use (0) == false);
+  }
 
   trace_puts ("'test-file-debug' succeeded.");
 
@@ -1054,4 +1040,3 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
 }
 
 // ----------------------------------------------------------------------------
-

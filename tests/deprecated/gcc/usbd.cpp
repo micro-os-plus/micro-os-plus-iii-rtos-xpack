@@ -19,14 +19,11 @@ using namespace os::driver;
 class Test_usb_device : public usb::Device
 {
 public:
-
   Test_usb_device () = default;
 
-  virtual
-  ~Test_usb_device () = default;
+  virtual ~Test_usb_device () = default;
 
 protected:
-
   virtual const Version&
   do_get_version (void) noexcept override;
 
@@ -58,9 +55,9 @@ protected:
   do_get_frame_number (void) noexcept override;
 
   virtual return_t
-  do_configure_endpoint (usb::endpoint_t ep_addr, usb::Endpoint_type ep_type,
-                         usb::packet_size_t ep_max_packet_size)
-                             noexcept override;
+  do_configure_endpoint (
+      usb::endpoint_t ep_addr, usb::Endpoint_type ep_type,
+      usb::packet_size_t ep_max_packet_size) noexcept override;
 
   virtual return_t
   do_unconfigure_endpoint (usb::endpoint_t ep_addr) noexcept override;
@@ -69,8 +66,8 @@ protected:
   do_stall_endpoint (usb::endpoint_t ep_addr, bool stall) noexcept override;
 
   virtual return_t
-  do_transfer (usb::endpoint_t ep_addr, uint8_t* data, std::size_t num)
-      noexcept override;
+  do_transfer (usb::endpoint_t ep_addr, uint8_t* data,
+               std::size_t num) noexcept override;
 
   virtual std::size_t
   do_get_transfer_count (usb::endpoint_t ep_addr) noexcept override;
@@ -79,12 +76,9 @@ protected:
   do_abort_transfer (usb::endpoint_t ep_addr) noexcept override;
 
 private:
+  Version version_{ 0x0123, 0x0124 };
 
-  Version version_
-    { 0x0123, 0x0124 };
-
-  usb::device::Capabilities capabilities_
-    { true, false, true };
+  usb::device::Capabilities capabilities_{ true, false, true };
 };
 
 #pragma GCC diagnostic push
@@ -154,9 +148,9 @@ Test_usb_device::do_get_frame_number (void) noexcept
 }
 
 return_t
-Test_usb_device::do_configure_endpoint (usb::endpoint_t ep_addr,
-                                        usb::Endpoint_type ep_type,
-                                        usb::packet_size_t ep_max_packet_size) noexcept
+Test_usb_device::do_configure_endpoint (
+    usb::endpoint_t ep_addr, usb::Endpoint_type ep_type,
+    usb::packet_size_t ep_max_packet_size) noexcept
 {
   return RETURN_OK;
 }
@@ -168,7 +162,8 @@ Test_usb_device::do_unconfigure_endpoint (usb::endpoint_t ep_addr) noexcept
 }
 
 return_t
-Test_usb_device::do_stall_endpoint (usb::endpoint_t ep_addr, bool stall) noexcept
+Test_usb_device::do_stall_endpoint (usb::endpoint_t ep_addr,
+                                    bool stall) noexcept
 {
   return RETURN_OK;
 }
@@ -201,61 +196,59 @@ test_usbd (void);
 
 extern ARM_DRIVER_USBD test_usbd_driver;
 
-static Usbd_wrapper wrap
-  { &test_usbd_driver, nullptr, nullptr };
+static Usbd_wrapper wrap{ &test_usbd_driver, nullptr, nullptr };
 
 void
 test_usbd (void)
 {
   Version version;
   version = device.get_version ();
-  assert(version.get_api () == 0x0123);
-  assert(version.get_drv () == 0x0124);
+  assert (version.get_api () == 0x0123);
+  assert (version.get_drv () == 0x0124);
 
   usb::device::Capabilities capa;
   capa = device.get_capabilities ();
-  assert(capa.vbus_detection);
-  assert(!capa.event_vbus_on);
-  assert(capa.event_vbus_off);
+  assert (capa.vbus_detection);
+  assert (!capa.event_vbus_on);
+  assert (capa.event_vbus_off);
 
   version = wrap.get_version ();
-  assert(version.get_api () == 0x1234);
-  assert(version.get_drv () == 0x5678);
+  assert (version.get_api () == 0x1234);
+  assert (version.get_drv () == 0x5678);
 
   capa = wrap.get_capabilities ();
-  assert(capa.vbus_detection);
-  assert(capa.event_vbus_on);
-  assert(!capa.event_vbus_off);
+  assert (capa.vbus_detection);
+  assert (capa.event_vbus_on);
+  assert (!capa.event_vbus_off);
 
   usb::device::Status status = wrap.get_status ();
 
-  assert(!status.is_vbus_on ());
-  assert(status.get_speed () == 2);
-  assert(status.is_active ());
+  assert (!status.is_vbus_on ());
+  assert (status.get_speed () == 2);
+  assert (status.is_active ());
 
-  assert(wrap.power (Power::full) == 11);
-  assert(wrap.power (Power::off) == 22);
-  assert(wrap.power (Power::low) == 33);
+  assert (wrap.power (Power::full) == 11);
+  assert (wrap.power (Power::off) == 22);
+  assert (wrap.power (Power::low) == 33);
 
-  assert(wrap.connect () == 4);
-  assert(wrap.disconnect () == 5);
-  assert(wrap.wakeup_remote () == 6);
-  assert(wrap.configure_address (31) == 31);
+  assert (wrap.connect () == 4);
+  assert (wrap.disconnect () == 5);
+  assert (wrap.wakeup_remote () == 6);
+  assert (wrap.configure_address (31) == 31);
 
   uint8_t buf[10];
-  assert(wrap.read_setup_packet (buf) == 7);
+  assert (wrap.read_setup_packet (buf) == 7);
 
-  assert(wrap.configure_endpoint (2, usb::Endpoint_type::control, 1) == 2);
-  assert(wrap.unconfigure_endpoint (3) == 3);
-  assert(wrap.stall_endpoint (4, true) == 4);
+  assert (wrap.configure_endpoint (2, usb::Endpoint_type::control, 1) == 2);
+  assert (wrap.unconfigure_endpoint (3) == 3);
+  assert (wrap.stall_endpoint (4, true) == 4);
 
-  assert(wrap.transfer (5, buf, sizeof(buf)) == 5);
-  assert(wrap.transfer (5, buf, 0) == RETURN_OK);
+  assert (wrap.transfer (5, buf, sizeof (buf)) == 5);
+  assert (wrap.transfer (5, buf, 0) == RETURN_OK);
 
-  assert(wrap.get_transfer_count (6) == 6);
+  assert (wrap.get_transfer_count (6) == 6);
 
-  assert(wrap.abort_transfer (7) == 7);
+  assert (wrap.abort_transfer (7) == 7);
 
-  assert(wrap.get_frame_number () == 8);
-
+  assert (wrap.get_frame_number () == 8);
 }

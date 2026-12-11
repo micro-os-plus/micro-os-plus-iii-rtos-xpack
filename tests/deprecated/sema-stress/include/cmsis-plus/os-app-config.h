@@ -14,7 +14,7 @@
 
 // ----------------------------------------------------------------------------
 
-#define OS_INTEGER_SYSTICK_FREQUENCY_HZ                     (1000)
+#define OS_INTEGER_SYSTICK_FREQUENCY_HZ (1000)
 
 // With 4 bits NVIC, there are 16 levels, 0 = highest, 15 = lowest
 
@@ -26,15 +26,15 @@
 #if defined(USE_FREERTOS)
 
 // Request the inclusion of a custom implementations.
-#define OS_USE_RTOS_PORT_SCHEDULER                      (1)
+#define OS_USE_RTOS_PORT_SCHEDULER (1)
 
 #if 1
-#define OS_USE_RTOS_PORT_TIMER                          (1)
-#define OS_USE_RTOS_PORT_CLOCK_SYSTICK_WAIT_FOR         (1)
-#define OS_USE_RTOS_PORT_MUTEX                          (1)
-#define OS_USE_RTOS_PORT_SEMAPHORE                      (1)
-#define OS_USE_RTOS_PORT_MESSAGE_QUEUE                  (1)
-#define OS_USE_RTOS_PORT_EVENT_FLAGS                    (1)
+#define OS_USE_RTOS_PORT_TIMER (1)
+#define OS_USE_RTOS_PORT_CLOCK_SYSTICK_WAIT_FOR (1)
+#define OS_USE_RTOS_PORT_MUTEX (1)
+#define OS_USE_RTOS_PORT_SEMAPHORE (1)
+#define OS_USE_RTOS_PORT_MESSAGE_QUEUE (1)
+#define OS_USE_RTOS_PORT_EVENT_FLAGS (1)
 #endif
 
 #endif /* defined(USE_FREERTOS) */
@@ -85,7 +85,6 @@
 #define OS_INTEGER_RTOS_DEFAULT_STACK_SIZE_BYTES (3000)
 
 #endif
-
 
 // ----------------------------------------------------------------------------
 

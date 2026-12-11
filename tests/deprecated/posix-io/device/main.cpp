@@ -29,9 +29,16 @@
 
 // ----------------------------------------------------------------------------
 
-enum class Cmds
-  : unsigned int
-    { UNKNOWN, NOTSET, OPEN, CLOSE, READ, WRITE, WRITEV, IOCTL
+enum class Cmds : unsigned int
+{
+  UNKNOWN,
+  NOTSET,
+  OPEN,
+  CLOSE,
+  READ,
+  WRITE,
+  WRITEV,
+  IOCTL
 };
 
 // Test class, all methods return ENOSYS, as not implemented, except open().
@@ -39,7 +46,6 @@ enum class Cmds
 class TestDevice : public os::posix::device_char
 {
 public:
-
   TestDevice (const char* deviceName, uint32_t deviceNumber);
 
   void
@@ -55,7 +61,6 @@ public:
   getNumber (void);
 
 protected:
-
   virtual int
   do_vopen (const char* path, int oflag, va_list args) override;
 
@@ -63,16 +68,14 @@ protected:
   do_vioctl (int request, std::va_list args) override;
 
 private:
-
   uint32_t fDeviceNumber;
   uint32_t fMode;
   unsigned int fNumber;
   Cmds fCmd;
-
 };
 
-TestDevice::TestDevice (const char* deviceName, uint32_t deviceNumber) :
-    device_char (deviceName)
+TestDevice::TestDevice (const char* deviceName, uint32_t deviceNumber)
+    : device_char (deviceName)
 {
   fDeviceNumber = deviceNumber;
 
@@ -116,14 +119,14 @@ TestDevice::do_vioctl (int request, std::va_list args)
 {
   fCmd = Cmds::IOCTL;
   fNumber = request;
-  fMode = va_arg(args, int);
+  fMode = va_arg (args, int);
   return 0;
 }
 
 int
 TestDevice::do_vopen (const char* path, int oflag, va_list args)
 {
-  fMode = va_arg(args, int);
+  fMode = va_arg (args, int);
 
   return 0;
 }
@@ -133,21 +136,20 @@ TestDevice::do_vopen (const char* path, int oflag, va_list args)
 // ----------------------------------------------------------------------------
 
 #define DESCRIPTORS_ARRAY_SIZE (5)
-os::posix::file_descriptors_manager descriptorsManager
-  { DESCRIPTORS_ARRAY_SIZE };
+os::posix::file_descriptors_manager descriptorsManager{
+  DESCRIPTORS_ARRAY_SIZE
+};
 
 #define DEVICES_ARRAY_SIZE (3)
-os::posix::device_charsRegistry devicesRegistry
-  { DEVICES_ARRAY_SIZE };
+os::posix::device_charsRegistry devicesRegistry{ DEVICES_ARRAY_SIZE };
 
 // This device will be mapped as "/dev/test"
-TestDevice test
-  { "test", 1 };
+TestDevice test{ "test", 1 };
 
 // ----------------------------------------------------------------------------
 
 int
-main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+main (int argc __attribute__ ((unused)), char* argv[] __attribute__ ((unused)))
 {
   std::size_t sz = os::posix::device_charsRegistry::size ();
   assert (sz == DEVICES_ARRAY_SIZE);
@@ -164,70 +166,71 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
   // Check if first device is registered.
   assert (os::posix::device_charsRegistry::device (0) == &test);
 
-    {
-      // Test C++ API
+  {
+    // Test C++ API
 
-      os::posix::io* io;
-      io = os::posix::open ("/dev/test", 0, 123);
-      assert ((io != nullptr) && (errno == 0));
+    os::posix::io* io;
+    io = os::posix::open ("/dev/test", 0, 123);
+    assert ((io != nullptr) && (errno == 0));
 
-      int fd;
-      fd = io->file_descriptor ();
+    int fd;
+    fd = io->file_descriptor ();
 
-      // Get it back; is it the same?
-      assert (os::posix::file_descriptors_manager::io (fd) == &test);
+    // Get it back; is it the same?
+    assert (os::posix::file_descriptors_manager::io (fd) == &test);
 
-      // Check passing variadic mode.
-      assert (test.getMode () == 123);
+    // Check passing variadic mode.
+    assert (test.getMode () == 123);
 
-      // Test IOCTL
-      errno = -2;
-      int ret = test.ioctl (222, 876);
-      assert ((ret == 0) && (errno == 0));
-      assert (test.getCmd () == Cmds::IOCTL);
-      assert (test.getNumber () == 222);
-      assert (test.getMode () == 876);
+    // Test IOCTL
+    errno = -2;
+    int ret = test.ioctl (222, 876);
+    assert ((ret == 0) && (errno == 0));
+    assert (test.getCmd () == Cmds::IOCTL);
+    assert (test.getNumber () == 222);
+    assert (test.getMode () == 876);
 
-      // Close and free descriptor.
-      ret = io->close ();
-      assert ((ret == 0) && (errno == 0));
+    // Close and free descriptor.
+    ret = io->close ();
+    assert ((ret == 0) && (errno == 0));
 
-      // Check if descriptor freed.
-      assert (os::posix::file_descriptors_manager::io (fd) == nullptr);
-      assert (test.file_descriptor () == os::posix::no_file_descriptor);
-    }
+    // Check if descriptor freed.
+    assert (os::posix::file_descriptors_manager::io (fd) == nullptr);
+    assert (test.file_descriptor () == os::posix::no_file_descriptor);
+  }
 
-    {
-      // Test C API
+  {
+    // Test C API
 
-      int fd = __posix_open ("/dev/test", 0, 234);
-      assert ((fd >= 3) && (errno == 0));
+    int fd = __posix_open ("/dev/test", 0, 234);
+    assert ((fd >= 3) && (errno == 0));
 
-      // Get it back; is it the same?
-      assert (os::posix::file_descriptors_manager::io (fd) == &test);
-      assert (test.file_descriptor () == fd);
+    // Get it back; is it the same?
+    assert (os::posix::file_descriptors_manager::io (fd) == &test);
+    assert (test.file_descriptor () == fd);
 
-      assert (test.get_type () == static_cast<posix::io::type_t>(os::posix::io::type::device));
+    assert (test.get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::device));
 
-      // Check passing variadic mode.
-      assert (test.getMode () == 234);
+    // Check passing variadic mode.
+    assert (test.getMode () == 234);
 
-      // Test IOCTL
-      errno = -2;
-      int ret = __posix_ioctl (fd, 222, 876);
-      assert ((ret == 0) && (errno == 0));
-      assert (test.getCmd () == Cmds::IOCTL);
-      assert (test.getNumber () == 222);
-      assert (test.getMode () == 876);
+    // Test IOCTL
+    errno = -2;
+    int ret = __posix_ioctl (fd, 222, 876);
+    assert ((ret == 0) && (errno == 0));
+    assert (test.getCmd () == Cmds::IOCTL);
+    assert (test.getNumber () == 222);
+    assert (test.getMode () == 876);
 
-      // Close and free descriptor
-      ret = __posix_close (fd);
-      assert ((ret == 0) && (errno == 0));
+    // Close and free descriptor
+    ret = __posix_close (fd);
+    assert ((ret == 0) && (errno == 0));
 
-      // Check if descriptor freed.
-      assert (os::posix::file_descriptors_manager::io (fd) == nullptr);
-      assert (test.file_descriptor () == os::posix::no_file_descriptor);
-    }
+    // Check if descriptor freed.
+    assert (os::posix::file_descriptors_manager::io (fd) == nullptr);
+    assert (test.file_descriptor () == os::posix::no_file_descriptor);
+  }
 
   trace_puts ("'test-device-debug' succeeded.");
 
@@ -236,4 +239,3 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
 }
 
 // ----------------------------------------------------------------------------
-

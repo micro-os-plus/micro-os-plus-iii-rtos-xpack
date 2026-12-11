@@ -19,14 +19,11 @@ using namespace os::driver;
 class Test_usb_host : public usb::Host
 {
 public:
-
   Test_usb_host () = default;
 
-  virtual
-  ~Test_usb_host () = default;
+  virtual ~Test_usb_host () = default;
 
 protected:
-
   virtual const Version&
   do_get_version (void) noexcept override;
 
@@ -84,12 +81,9 @@ protected:
   do_get_frame_number (void) noexcept override;
 
 private:
+  Version version_{ 0x0123, 0x0124 };
 
-  Version version_
-    { 0x0123, 0x0124 };
-
-  usb::host::Capabilities capabilities_
-    { 7, true, false, false, true };
+  usb::host::Capabilities capabilities_{ 7, true, false, false, true };
 };
 
 #pragma GCC diagnostic push
@@ -148,7 +142,8 @@ Test_usb_host::do_get_port_status (usb::port_t port) noexcept
 
 usb::pipe_t
 Test_usb_host::do_create_pipe (usb::device_address_t dev_addr,
-                               usb::speed_t dev_speed, usb::hub_addr_t hub_addr,
+                               usb::speed_t dev_speed,
+                               usb::hub_addr_t hub_addr,
                                usb::hub_port_t hub_port,
                                usb::endpoint_t ep_addr,
                                usb::endpoint_type_t ep_type,
@@ -159,8 +154,10 @@ Test_usb_host::do_create_pipe (usb::device_address_t dev_addr,
 }
 
 return_t
-Test_usb_host::do_modify_pipe (usb::pipe_t pipe, usb::device_address_t dev_addr,
-                               usb::speed_t dev_speed, usb::hub_addr_t hub_addr,
+Test_usb_host::do_modify_pipe (usb::pipe_t pipe,
+                               usb::device_address_t dev_addr,
+                               usb::speed_t dev_speed,
+                               usb::hub_addr_t hub_addr,
                                usb::hub_port_t hub_port,
                                usb::packet_size_t ep_max_packet_size) noexcept
 {
@@ -213,60 +210,58 @@ test_usbh (void);
 
 extern ARM_DRIVER_USBH test_usbh_driver;
 
-static Usbh_wrapper wrap
-  { &test_usbh_driver, nullptr, nullptr };
+static Usbh_wrapper wrap{ &test_usbh_driver, nullptr, nullptr };
 
 void
 test_usbh (void)
 {
   Version version;
   version = device.get_version ();
-  assert(version.get_api () == 0x0123);
-  assert(version.get_drv () == 0x0124);
+  assert (version.get_api () == 0x0123);
+  assert (version.get_drv () == 0x0124);
 
   usb::host::Capabilities capa;
   capa = device.get_capabilities ();
-  assert(capa.port_mask == 7);
-  assert(capa.auto_split);
-  assert(!capa.event_connect);
-  assert(!capa.event_disconnect);
-  assert(capa.event_overcurrent);
+  assert (capa.port_mask == 7);
+  assert (capa.auto_split);
+  assert (!capa.event_connect);
+  assert (!capa.event_disconnect);
+  assert (capa.event_overcurrent);
 
   version = wrap.get_version ();
-  assert(version.get_api () == 0x1234);
-  assert(version.get_drv () == 0x5678);
+  assert (version.get_api () == 0x1234);
+  assert (version.get_drv () == 0x5678);
 
   capa = wrap.get_capabilities ();
-  assert(capa.port_mask == 77);
-  assert(capa.auto_split);
-  assert(capa.event_connect);
-  assert(!capa.event_disconnect);
-  assert(!capa.event_overcurrent);
+  assert (capa.port_mask == 77);
+  assert (capa.auto_split);
+  assert (capa.event_connect);
+  assert (!capa.event_disconnect);
+  assert (!capa.event_overcurrent);
 
   usb::host::Status status = wrap.get_port_status (1);
 
-  assert(!status.is_connected ());
-  assert(status.is_overcurrent ());
-  assert(status.get_speed () == 2);
+  assert (!status.is_connected ());
+  assert (status.is_overcurrent ());
+  assert (status.get_speed () == 2);
 
-  assert(wrap.power (Power::full) == 11);
-  assert(wrap.power (Power::off) == 22);
-  assert(wrap.power (Power::low) == 33);
+  assert (wrap.power (Power::full) == 11);
+  assert (wrap.power (Power::off) == 22);
+  assert (wrap.power (Power::low) == 33);
 
-  assert(wrap.power_port_vbus (6, true) == 6 + 1);
-  assert(wrap.reset_port (7) == 7 + 2);
-  assert(wrap.suspend_port (7) == 7 + 3);
-  assert(wrap.resume_port (7) == 7 + 4);
-  assert(wrap.create_pipe (7, 1, 2, 3, 4, 5, 6, 7) == 7 + 5);
-  assert(wrap.modify_pipe (7, 1, 2, 3, 4, 5) == 7 + 6);
-  assert(wrap.delete_pipe (7) == 7 + 7);
-  assert(wrap.reset_pipe (7) == 7 + 8);
+  assert (wrap.power_port_vbus (6, true) == 6 + 1);
+  assert (wrap.reset_port (7) == 7 + 2);
+  assert (wrap.suspend_port (7) == 7 + 3);
+  assert (wrap.resume_port (7) == 7 + 4);
+  assert (wrap.create_pipe (7, 1, 2, 3, 4, 5, 6, 7) == 7 + 5);
+  assert (wrap.modify_pipe (7, 1, 2, 3, 4, 5) == 7 + 6);
+  assert (wrap.delete_pipe (7) == 7 + 7);
+  assert (wrap.reset_pipe (7) == 7 + 8);
 
   uint8_t buf[10];
-  assert(wrap.transfer (7, 1, buf, 10) == 7 + 9);
+  assert (wrap.transfer (7, 1, buf, 10) == 7 + 9);
 
-  assert(wrap.get_transfer_count (7) == 7 + 10);
-  assert(wrap.abort_transfer (7) == 7 + 11);
-  assert(wrap.get_frame_number () == 9);
-
+  assert (wrap.get_transfer_count (7) == 7 + 10);
+  assert (wrap.abort_transfer (7) == 7 + 11);
+  assert (wrap.get_frame_number () == 9);
 }

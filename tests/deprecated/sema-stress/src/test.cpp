@@ -33,7 +33,7 @@ void*
 sleep_stress (void* args);
 
 void*
-sleep_stress (void* args __attribute__((unused)))
+sleep_stress (void* args __attribute__ ((unused)))
 {
   this_thread::thread ().priority (thread::priority::below_normal);
 
@@ -51,14 +51,13 @@ run_tests ()
   sema (tmr.in_clk_hz ()/20);
 #else
 
-  thread low
-    { "low", sleep_stress, nullptr };
+  thread low{ "low", sleep_stress, nullptr };
 
   int i = 1;
   for (;; i *= 2)
     {
-      uint32_t period = tmr.in_clk_hz () / rtos::clock_systick::frequency_hz
-          / i;
+      uint32_t period
+          = tmr.in_clk_hz () / rtos::clock_systick::frequency_hz / i;
       if (period < 10)
         {
           break;
@@ -74,10 +73,10 @@ run_tests ()
 
   for (i = 0; i < 100; ++i)
     {
-      uint64_t r = (uint64_t) rand ();
+      uint64_t r = (uint64_t)rand ();
       uint64_t period = r * (to - from) / RAND_MAX + from;
 
-      sema ((uint32_t) period);
+      sema ((uint32_t)period);
     }
 #endif
 
@@ -92,7 +91,7 @@ uint32_t volatile cnt;
 uint32_t volatile delayed;
 uint32_t volatile max_delayed;
 
-semaphore_counting sem { max_count, 0 };
+semaphore_counting sem{ max_count, 0 };
 
 static void
 sema_cb (void)
@@ -117,7 +116,7 @@ void
 sema (uint32_t cycles)
 {
   // Clear buffer
-  memset ((void*) buf, 0, sizeof(buf));
+  memset ((void*)buf, 0, sizeof (buf));
 
   cnt = 0;
   delayed = 0;
@@ -135,10 +134,10 @@ sema (uint32_t cycles)
   for (i = 0; i < max_count; ++i)
     {
       result_t res = sem.timed_wait (rtos::clock_systick::frequency_hz);
-      assert(res == result::ok);
+      assert (res == result::ok);
 
       trace_putchar ('-');
-      assert(buf[i] == i);
+      assert (buf[i] == i);
       delayed++;
       if (delayed > max_delayed)
         {
@@ -148,7 +147,7 @@ sema (uint32_t cycles)
 
 #else
   while (cnt < max_count)
-  ;
+    ;
 #endif
 
   // systick_clock.sleep_for (10);

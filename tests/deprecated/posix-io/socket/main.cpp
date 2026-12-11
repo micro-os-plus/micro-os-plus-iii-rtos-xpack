@@ -32,9 +32,9 @@
 
 // ----------------------------------------------------------------------------
 
-enum class Cmds
-  : unsigned int
-    { UNKNOWN,
+enum class Cmds : unsigned int
+{
+  UNKNOWN,
   NOTSET,
   CLOSE,
   READ,
@@ -67,7 +67,6 @@ enum class Cmds
 class TestSocket : public os::posix::socket
 {
 public:
-
   TestSocket ();
 
   // Methods used for test purposes only.
@@ -103,7 +102,6 @@ public:
   getPtr3 (void);
 
 protected:
-
   // Implementations.
 
   virtual int
@@ -125,8 +123,8 @@ protected:
   do_vfcntl (int cmd, va_list args) override;
 
   int
-  do_accept (socket* sock, struct sockaddr* address, socklen_t* address_len)
-      override;
+  do_accept (socket* sock, struct sockaddr* address,
+             socklen_t* address_len) override;
 
   int
   do_bind (const struct sockaddr* address, socklen_t address_len) override;
@@ -151,8 +149,8 @@ protected:
   do_recv (void* buffer, size_t length, int flags) override;
 
   ssize_t
-  do_recvfrom (void* buffer, size_t length, int flags, struct sockaddr* address,
-               socklen_t* address_len) override;
+  do_recvfrom (void* buffer, size_t length, int flags,
+               struct sockaddr* address, socklen_t* address_len) override;
 
   ssize_t
   do_recvmsg (struct msghdr* message, int flags) override;
@@ -178,7 +176,6 @@ protected:
   do_sockatmark (void) override;
 
 private:
-
   uint32_t fSomething;
   const char* fPath;
   int fMode;
@@ -189,7 +186,6 @@ private:
   void* fPtr2;
   void* fPtr3;
   Cmds fCmd;
-
 };
 
 TestSocket::TestSocket ()
@@ -274,7 +270,7 @@ TestSocket::do_close (void)
 }
 
 ssize_t
-TestSocket::do_read (void *buf, std::size_t nbyte)
+TestSocket::do_read (void* buf, std::size_t nbyte)
 {
   fCmd = Cmds::READ;
   fPtr1 = buf;
@@ -286,7 +282,7 @@ ssize_t
 TestSocket::do_write (const void* buf, std::size_t nbyte)
 {
   fCmd = Cmds::WRITE;
-  fPtr1 = (void*) buf;
+  fPtr1 = (void*)buf;
   fNumber1 = nbyte;
   return 0;
 }
@@ -295,7 +291,7 @@ ssize_t
 TestSocket::do_writev (const struct iovec* iov, int iovcnt)
 {
   fCmd = Cmds::WRITEV;
-  fPtr1 = (void*) iov;
+  fPtr1 = (void*)iov;
   fNumber1 = iovcnt;
   return 0;
 }
@@ -305,7 +301,7 @@ TestSocket::do_vfcntl (int cmd, std::va_list args)
 {
   fCmd = Cmds::FCNTL;
   fNumber1 = cmd;
-  fMode = va_arg(args, int);
+  fMode = va_arg (args, int);
   return 0;
 }
 
@@ -341,7 +337,7 @@ int
 TestSocket::do_bind (const struct sockaddr* address, socklen_t address_len)
 {
   fCmd = Cmds::BIND;
-  fPtr1 = (void*) address;
+  fPtr1 = (void*)address;
   fNumber1 = address_len;
 
   return 0;
@@ -351,7 +347,7 @@ int
 TestSocket::do_connect (const struct sockaddr* address, socklen_t address_len)
 {
   fCmd = Cmds::CONNECT;
-  fPtr1 = (void*) address;
+  fPtr1 = (void*)address;
   fNumber1 = address_len;
 
   return 0;
@@ -361,7 +357,7 @@ int
 TestSocket::do_getpeername (struct sockaddr* address, socklen_t* address_len)
 {
   fCmd = Cmds::GETPEERNAME;
-  fPtr1 = (void*) address;
+  fPtr1 = (void*)address;
   fPtr2 = address_len;
 
   return 0;
@@ -371,7 +367,7 @@ int
 TestSocket::do_getsockname (struct sockaddr* address, socklen_t* address_len)
 {
   fCmd = Cmds::GETSOCKNAME;
-  fPtr1 = (void*) address;
+  fPtr1 = (void*)address;
   fPtr2 = address_len;
 
   return 0;
@@ -438,7 +434,7 @@ ssize_t
 TestSocket::do_send (const void* buffer, size_t length, int flags)
 {
   fCmd = Cmds::SEND;
-  fPtr1 = (void*) buffer;
+  fPtr1 = (void*)buffer;
   fNumber1 = length;
   fNumber2 = flags;
 
@@ -449,7 +445,7 @@ ssize_t
 TestSocket::do_sendmsg (const struct msghdr* message, int flags)
 {
   fCmd = Cmds::SENDMSG;
-  fPtr1 = (void*) message;
+  fPtr1 = (void*)message;
   fNumber1 = flags;
 
   return flags / 2;
@@ -460,23 +456,23 @@ TestSocket::do_sendto (const void* message, size_t length, int flags,
                        const struct sockaddr* dest_addr, socklen_t dest_len)
 {
   fCmd = Cmds::SENDTO;
-  fPtr1 = (void*) message;
+  fPtr1 = (void*)message;
   fNumber1 = length;
   fNumber2 = flags;
-  fPtr2 = (void*) dest_addr;
+  fPtr2 = (void*)dest_addr;
   fNumber3 = dest_len;
 
   return length / 2;
 }
 
 int
-TestSocket::do_setsockopt (int level, int option_name, const void* option_value,
-                           socklen_t option_len)
+TestSocket::do_setsockopt (int level, int option_name,
+                           const void* option_value, socklen_t option_len)
 {
   fCmd = Cmds::SETSOCKOPT;
   fNumber1 = level;
   fNumber2 = option_name;
-  fPtr1 = (void*) option_value;
+  fPtr1 = (void*)option_value;
   fNumber3 = option_len;
 
   return 0;
@@ -516,289 +512,295 @@ using TestSocketPool = os::posix::pool_typed<TestSocket>;
 constexpr std::size_t SOCKETS_POOL_ARRAY_SIZE = 2;
 
 // Pool of file objects, used in common by all filesystems.
-TestSocketPool socketsPool
-  { SOCKETS_POOL_ARRAY_SIZE };
+TestSocketPool socketsPool{ SOCKETS_POOL_ARRAY_SIZE };
 
 TestNetInterface if0;
 
-os::posix::net_stack net
-  { &socketsPool };
+os::posix::net_stack net{ &socketsPool };
 
 // Static manager
-os::posix::file_descriptors_manager dm
-  { 5 };
+os::posix::file_descriptors_manager dm{ 5 };
 
 // ----------------------------------------------------------------------------
 
 int
-main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+main (int argc __attribute__ ((unused)), char* argv[] __attribute__ ((unused)))
 {
-    {
-      // C API
+  {
+    // C API
 
-      // Test SOCKET.
-      errno = -2;
-      int fd;
-      assert(((fd = __posix_socket (123, 234, 345)) == 3) && (errno == 0));
+    // Test SOCKET.
+    errno = -2;
+    int fd;
+    assert (((fd = __posix_socket (123, 234, 345)) == 3) && (errno == 0));
 
-      os::posix::io* io = os::posix::file_descriptors_manager::io (fd);
-      assert(io != nullptr);
+    os::posix::io* io = os::posix::file_descriptors_manager::io (fd);
+    assert (io != nullptr);
 
-      assert(io->get_type () == static_cast<posix::io::type_t>(os::posix::io::type::socket));
+    assert (io->get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::socket));
 
-      TestSocket* tsock = static_cast<TestSocket*> (io);
-      assert(socketsPool.object (0) == tsock);
-      assert(socketsPool.in_use (0) == true);
+    TestSocket* tsock = static_cast<TestSocket*> (io);
+    assert (socketsPool.object (0) == tsock);
+    assert (socketsPool.in_use (0) == true);
 
-      // Check SOCKET params.
-      assert(tsock->getCmd () == Cmds::SOCKET);
-      assert(tsock->getNumber1 () == 123);
-      assert(tsock->getNumber2 () == 234);
-      assert(tsock->getNumber3 () == 345);
+    // Check SOCKET params.
+    assert (tsock->getCmd () == Cmds::SOCKET);
+    assert (tsock->getNumber1 () == 123);
+    assert (tsock->getNumber2 () == 234);
+    assert (tsock->getNumber3 () == 345);
 
-      int fd2;
-      struct sockaddr addr1;
-      socklen_t len1;
-      assert(((fd2 = __posix_accept(fd, &addr1, &len1)) == 4) && (errno == 0));
+    int fd2;
+    struct sockaddr addr1;
+    socklen_t len1;
+    assert (((fd2 = __posix_accept (fd, &addr1, &len1)) == 4) && (errno == 0));
 
-      os::posix::io* io2 = os::posix::file_descriptors_manager::io (fd2);
-      assert(io2 != nullptr);
+    os::posix::io* io2 = os::posix::file_descriptors_manager::io (fd2);
+    assert (io2 != nullptr);
 
-      assert(io2->get_type () == static_cast<posix::io::type_t>(os::posix::io::type::socket));
+    assert (io2->get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::socket));
 
-      TestSocket* tsock2 = static_cast<TestSocket*> (io2);
-      assert(socketsPool.object (1) == tsock2);
-      assert(socketsPool.in_use (1) == true);
+    TestSocket* tsock2 = static_cast<TestSocket*> (io2);
+    assert (socketsPool.object (1) == tsock2);
+    assert (socketsPool.in_use (1) == true);
 
-      assert(tsock->getPtr1 () == &addr1);
-      assert(tsock->getPtr2 () == &len1);
+    assert (tsock->getPtr1 () == &addr1);
+    assert (tsock->getPtr2 () == &len1);
 
-      // Test second socket CLOSE.
-      errno = -2;
-      tsock->clear ();
-      int ret = __posix_close (fd2);
-      assert((ret == 0) && (errno == 0));
-      assert(tsock2->getCmd () == Cmds::CLOSE);
+    // Test second socket CLOSE.
+    errno = -2;
+    tsock->clear ();
+    int ret = __posix_close (fd2);
+    assert ((ret == 0) && (errno == 0));
+    assert (tsock2->getCmd () == Cmds::CLOSE);
 
-      // Must no longer be in the pool
-      assert(socketsPool.in_use (1) == false);
+    // Must no longer be in the pool
+    assert (socketsPool.in_use (1) == false);
 
-      // Test BIND
-      errno = -2;
-      tsock->clear ();
-      assert(((ret = __posix_bind(fd, &addr1, 123)) == 0) && (errno == 0));
+    // Test BIND
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_bind (fd, &addr1, 123)) == 0) && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::BIND);
-      assert(tsock->getPtr1 () == &addr1);
-      assert(tsock->getNumber1 () == 123);
+    assert (tsock->getCmd () == Cmds::BIND);
+    assert (tsock->getPtr1 () == &addr1);
+    assert (tsock->getNumber1 () == 123);
 
-      // Test CONNECT
-      errno = -2;
-      tsock->clear ();
-      assert(((ret = __posix_connect(fd, &addr1, 234)) == 0) && (errno == 0));
+    // Test CONNECT
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_connect (fd, &addr1, 234)) == 0) && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::CONNECT);
-      assert(tsock->getPtr1 () == &addr1);
-      assert(tsock->getNumber1 () == 234);
+    assert (tsock->getCmd () == Cmds::CONNECT);
+    assert (tsock->getPtr1 () == &addr1);
+    assert (tsock->getNumber1 () == 234);
 
-      // Test GETPEERNAME
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_getpeername(fd, &addr1, &len1)) == 0) && (errno == 0));
+    // Test GETPEERNAME
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_getpeername (fd, &addr1, &len1)) == 0)
+            && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::GETPEERNAME);
-      assert(tsock->getPtr1 () == &addr1);
-      assert(tsock->getPtr2 () == &len1);
+    assert (tsock->getCmd () == Cmds::GETPEERNAME);
+    assert (tsock->getPtr1 () == &addr1);
+    assert (tsock->getPtr2 () == &len1);
 
-      // Test GETSOCKNAME
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_getsockname(fd, &addr1, &len1)) == 0) && (errno == 0));
+    // Test GETSOCKNAME
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_getsockname (fd, &addr1, &len1)) == 0)
+            && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::GETSOCKNAME);
-      assert(tsock->getPtr1 () == &addr1);
-      assert(tsock->getPtr2 () == &len1);
+    assert (tsock->getCmd () == Cmds::GETSOCKNAME);
+    assert (tsock->getPtr1 () == &addr1);
+    assert (tsock->getPtr2 () == &len1);
 
-      // Test GETSOCKOPT
-      errno = -2;
-      tsock->clear ();
-      char opt[2];
-      assert(
-          ((ret = __posix_getsockopt(fd, 123, 234, (void*)&opt, &len1)) == 0) && (errno == 0));
+    // Test GETSOCKOPT
+    errno = -2;
+    tsock->clear ();
+    char opt[2];
+    assert (
+        ((ret = __posix_getsockopt (fd, 123, 234, (void*)&opt, &len1)) == 0)
+        && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::GETSOCKOPT);
-      assert(tsock->getNumber1 () == 123);
-      assert(tsock->getNumber2 () == 234);
-      assert(tsock->getPtr1 () == &opt);
-      assert(tsock->getPtr2 () == &len1);
+    assert (tsock->getCmd () == Cmds::GETSOCKOPT);
+    assert (tsock->getNumber1 () == 123);
+    assert (tsock->getNumber2 () == 234);
+    assert (tsock->getPtr1 () == &opt);
+    assert (tsock->getPtr2 () == &len1);
 
-      // Test RECV
-      errno = -2;
-      tsock->clear ();
-      char buf[2];
-      assert(
-          ((ret = __posix_recv(fd, &buf, 234, 345)) == (234/2)) && (errno == 0));
+    // Test RECV
+    errno = -2;
+    tsock->clear ();
+    char buf[2];
+    assert (((ret = __posix_recv (fd, &buf, 234, 345)) == (234 / 2))
+            && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::RECV);
-      assert(tsock->getPtr1 () == &buf);
-      assert(tsock->getNumber1 () == 234);
-      assert(tsock->getNumber2 () == 345);
+    assert (tsock->getCmd () == Cmds::RECV);
+    assert (tsock->getPtr1 () == &buf);
+    assert (tsock->getNumber1 () == 234);
+    assert (tsock->getNumber2 () == 345);
 
-      // Test RECVFROM
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_recvfrom(fd, &buf, 234, 345, &addr1, &len1)) == (234/2)) && (errno == 0));
+    // Test RECVFROM
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_recvfrom (fd, &buf, 234, 345, &addr1, &len1))
+             == (234 / 2))
+            && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::RECVFROM);
-      assert(tsock->getPtr1 () == &buf);
-      assert(tsock->getNumber1 () == 234);
-      assert(tsock->getNumber2 () == 345);
-      assert(tsock->getPtr2 () == &addr1);
-      assert(tsock->getPtr3 () == &len1);
+    assert (tsock->getCmd () == Cmds::RECVFROM);
+    assert (tsock->getPtr1 () == &buf);
+    assert (tsock->getNumber1 () == 234);
+    assert (tsock->getNumber2 () == 345);
+    assert (tsock->getPtr2 () == &addr1);
+    assert (tsock->getPtr3 () == &len1);
 
-      // Test RECVMSG
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_recvmsg(fd, (struct msghdr*)&buf, 234)) == (234/2)) && (errno == 0));
+    // Test RECVMSG
+    errno = -2;
+    tsock->clear ();
+    assert (
+        ((ret = __posix_recvmsg (fd, (struct msghdr*)&buf, 234)) == (234 / 2))
+        && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::RECVMSG);
-      assert(tsock->getPtr1 () == &buf);
-      assert(tsock->getNumber1 () == 234);
+    assert (tsock->getCmd () == Cmds::RECVMSG);
+    assert (tsock->getPtr1 () == &buf);
+    assert (tsock->getNumber1 () == 234);
 
-      // Test SEND
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_send(fd, &buf, 234, 345)) == (234/2)) && (errno == 0));
+    // Test SEND
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_send (fd, &buf, 234, 345)) == (234 / 2))
+            && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::SEND);
-      assert(tsock->getPtr1 () == &buf);
-      assert(tsock->getNumber1 () == 234);
-      assert(tsock->getNumber2 () == 345);
+    assert (tsock->getCmd () == Cmds::SEND);
+    assert (tsock->getPtr1 () == &buf);
+    assert (tsock->getNumber1 () == 234);
+    assert (tsock->getNumber2 () == 345);
 
-      // Test SENDMSG
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_sendmsg(fd, (struct msghdr*)&buf, 234)) == (234/2)) && (errno == 0));
+    // Test SENDMSG
+    errno = -2;
+    tsock->clear ();
+    assert (
+        ((ret = __posix_sendmsg (fd, (struct msghdr*)&buf, 234)) == (234 / 2))
+        && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::SENDMSG);
-      assert(tsock->getPtr1 () == &buf);
-      assert(tsock->getNumber1 () == 234);
+    assert (tsock->getCmd () == Cmds::SENDMSG);
+    assert (tsock->getPtr1 () == &buf);
+    assert (tsock->getNumber1 () == 234);
 
-      // Test SENDTO
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_sendto(fd, &buf, 234, 345, &addr1, 456)) == (234/2)) && (errno == 0));
+    // Test SENDTO
+    errno = -2;
+    tsock->clear ();
+    assert (
+        ((ret = __posix_sendto (fd, &buf, 234, 345, &addr1, 456)) == (234 / 2))
+        && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::SENDTO);
-      assert(tsock->getPtr1 () == &buf);
-      assert(tsock->getNumber1 () == 234);
-      assert(tsock->getNumber2 () == 345);
-      assert(tsock->getPtr2 () == &addr1);
-      assert(tsock->getNumber3 () == 456);
+    assert (tsock->getCmd () == Cmds::SENDTO);
+    assert (tsock->getPtr1 () == &buf);
+    assert (tsock->getNumber1 () == 234);
+    assert (tsock->getNumber2 () == 345);
+    assert (tsock->getPtr2 () == &addr1);
+    assert (tsock->getNumber3 () == 456);
 
-      // Test SETSOCKOPT
-      errno = -2;
-      tsock->clear ();
-      assert(
-          ((ret = __posix_setsockopt(fd, 123, 234, (void*)&opt, 345)) == 0) && (errno == 0));
+    // Test SETSOCKOPT
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_setsockopt (fd, 123, 234, (void*)&opt, 345)) == 0)
+            && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::SETSOCKOPT);
-      assert(tsock->getNumber1 () == 123);
-      assert(tsock->getNumber2 () == 234);
-      assert(tsock->getPtr1 () == &opt);
-      assert(tsock->getNumber3 () == 345);
+    assert (tsock->getCmd () == Cmds::SETSOCKOPT);
+    assert (tsock->getNumber1 () == 123);
+    assert (tsock->getNumber2 () == 234);
+    assert (tsock->getPtr1 () == &opt);
+    assert (tsock->getNumber3 () == 345);
 
-      // Test SHUTDOWN
-      errno = -2;
-      tsock->clear ();
-      assert(((ret = __posix_shutdown(fd, 123)) == 0) && (errno == 0));
+    // Test SHUTDOWN
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_shutdown (fd, 123)) == 0) && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::SHUTDOWN);
-      assert(tsock->getNumber1 () == 123);
+    assert (tsock->getCmd () == Cmds::SHUTDOWN);
+    assert (tsock->getNumber1 () == 123);
 
-      // Test SOCKATMARK
-      errno = -2;
-      tsock->clear ();
-      assert(((ret = __posix_sockatmark(fd)) == 0) && (errno == 0));
+    // Test SOCKATMARK
+    errno = -2;
+    tsock->clear ();
+    assert (((ret = __posix_sockatmark (fd)) == 0) && (errno == 0));
 
-      assert(tsock->getCmd () == Cmds::SOCKATMARK);
+    assert (tsock->getCmd () == Cmds::SOCKATMARK);
 
-      // Test CLOSE.
-      errno = -2;
-      tsock->clear ();
-      ret = __posix_close (fd);
-      assert((ret == 0) && (errno == 0));
-      assert(tsock->getCmd () == Cmds::CLOSE);
+    // Test CLOSE.
+    errno = -2;
+    tsock->clear ();
+    ret = __posix_close (fd);
+    assert ((ret == 0) && (errno == 0));
+    assert (tsock->getCmd () == Cmds::CLOSE);
 
-      // Must no longer be in the pool
-      assert(socketsPool.in_use (0) == false);
-    }
+    // Must no longer be in the pool
+    assert (socketsPool.in_use (0) == false);
+  }
 
-    {
-      // C++ API
+  {
+    // C++ API
 
-      // Test SOCKET.
-      errno = -2;
-      os::posix::socket* sock;
-      assert(
-          ((sock = os::posix::socket(123, 234, 345)) != nullptr) && errno == 0);
-      assert(sock->get_type () == static_cast<posix::io::type_t>(os::posix::io::type::socket));
+    // Test SOCKET.
+    errno = -2;
+    os::posix::socket* sock;
+    assert (((sock = os::posix::socket (123, 234, 345)) != nullptr)
+            && errno == 0);
+    assert (sock->get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::socket));
 
-      assert(sock->file_descriptor () > 0);
+    assert (sock->file_descriptor () > 0);
 
-      TestSocket* tsock = static_cast<TestSocket*> (sock);
-      assert(socketsPool.object (0) == tsock);
-      assert(socketsPool.in_use (0) == true);
+    TestSocket* tsock = static_cast<TestSocket*> (sock);
+    assert (socketsPool.object (0) == tsock);
+    assert (socketsPool.in_use (0) == true);
 
-      // Check SOCKET params.
-      assert(tsock->getCmd () == Cmds::SOCKET);
-      assert(tsock->getNumber1 () == 123);
-      assert(tsock->getNumber2 () == 234);
-      assert(tsock->getNumber3 () == 345);
+    // Check SOCKET params.
+    assert (tsock->getCmd () == Cmds::SOCKET);
+    assert (tsock->getNumber1 () == 123);
+    assert (tsock->getNumber2 () == 234);
+    assert (tsock->getNumber3 () == 345);
 
-      struct sockaddr addr1;
-      socklen_t len1;
-      os::posix::socket* sock2;
-      assert(
-          ((sock2 = sock->accept(&addr1, &len1)) != nullptr) && (errno == 0));
+    struct sockaddr addr1;
+    socklen_t len1;
+    os::posix::socket* sock2;
+    assert (((sock2 = sock->accept (&addr1, &len1)) != nullptr)
+            && (errno == 0));
 
-      assert(sock2->get_type () == static_cast<posix::io::type_t>(os::posix::io::type::socket));
+    assert (sock2->get_type ()
+            == static_cast<posix::io::type_t> (os::posix::io::type::socket));
 
-      assert(sock2->file_descriptor () > 0);
+    assert (sock2->file_descriptor () > 0);
 
-      TestSocket* tsock2 = static_cast<TestSocket*> (sock2);
-      assert(socketsPool.object (1) == tsock2);
-      assert(socketsPool.in_use (1) == true);
+    TestSocket* tsock2 = static_cast<TestSocket*> (sock2);
+    assert (socketsPool.object (1) == tsock2);
+    assert (socketsPool.in_use (1) == true);
 
-      assert(tsock->getPtr1 () == &addr1);
-      assert(tsock->getPtr2 () == &len1);
+    assert (tsock->getPtr1 () == &addr1);
+    assert (tsock->getPtr2 () == &len1);
 
-      // Test second socket CLOSE.
-      errno = -2;
-      tsock->clear ();
-      int ret = sock2->close ();
-      assert((ret == 0) && (errno == 0));
-      assert(tsock2->getCmd () == Cmds::CLOSE);
+    // Test second socket CLOSE.
+    errno = -2;
+    tsock->clear ();
+    int ret = sock2->close ();
+    assert ((ret == 0) && (errno == 0));
+    assert (tsock2->getCmd () == Cmds::CLOSE);
 
-      // Must no longer be in the pool
-      assert(socketsPool.in_use (1) == false);
+    // Must no longer be in the pool
+    assert (socketsPool.in_use (1) == false);
 
-      // Test CLOSE.
-      errno = -2;
-      ret = sock->close ();
-      assert((ret == 0) && (errno == 0));
-      assert(tsock->getCmd () == Cmds::CLOSE);
+    // Test CLOSE.
+    errno = -2;
+    ret = sock->close ();
+    assert ((ret == 0) && (errno == 0));
+    assert (tsock->getCmd () == Cmds::CLOSE);
 
-      // Must no longer be in the pool
-      assert(socketsPool.in_use (0) == false);
-    }
+    // Must no longer be in the pool
+    assert (socketsPool.in_use (0) == false);
+  }
 
   trace_puts ("'test-socket-debug' succeeded.");
 
@@ -807,4 +809,3 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
 }
 
 // ----------------------------------------------------------------------------
-

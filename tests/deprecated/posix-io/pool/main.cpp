@@ -27,16 +27,13 @@
 class TestFile : public os::posix::file
 {
 public:
-
   TestFile ();
 
   int
   do_vopen (const char* path, int oflag, std::va_list args);
 
 private:
-
   uint32_t fSomething;
-
 };
 
 TestFile::TestFile ()
@@ -53,7 +50,7 @@ TestFile::TestFile ()
 int
 TestFile::do_vopen (const char* path, int oflag, std::va_list args)
 {
-  va_arg(args, int);
+  va_arg (args, int);
 
   return 0;
 }
@@ -66,42 +63,41 @@ using TestFilePool = os::posix::pool_typed<TestFile>;
 
 constexpr std::size_t POOL_ARRAY_SIZE = 2;
 
-TestFilePool pool
-  { POOL_ARRAY_SIZE };
+TestFilePool pool{ POOL_ARRAY_SIZE };
 
 // ----------------------------------------------------------------------------
 
 int
-main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+main (int argc __attribute__ ((unused)), char* argv[] __attribute__ ((unused)))
 {
-  assert(pool.size () == POOL_ARRAY_SIZE);
+  assert (pool.size () == POOL_ARRAY_SIZE);
   for (std::size_t i = 0; i < pool.size (); ++i)
     {
-      assert(pool.object (i) != nullptr);
-      assert(pool.in_use (i) == false);
+      assert (pool.object (i) != nullptr);
+      assert (pool.in_use (i) == false);
     }
 
   TestFile* fil = pool.acquire ();
-  assert(pool.in_use (0) == true);
-  assert(fil == pool.object (0));
+  assert (pool.in_use (0) == true);
+  assert (fil == pool.object (0));
 
   // Release something not in array
-  assert(pool.release (nullptr) == false);
-  assert(pool.release (fil) == true);
+  assert (pool.release (nullptr) == false);
+  assert (pool.release (fil) == true);
 
   // Check if released
-  assert(pool.in_use (0) == false);
+  assert (pool.in_use (0) == false);
 
   // Check full pool.
   for (std::size_t i = 0; i < pool.size (); ++i)
     {
       fil = pool.acquire ();
-      assert(fil == pool.object (i));
+      assert (fil == pool.object (i));
     }
 
   // One more should return error
   fil = pool.acquire ();
-  assert(fil == nullptr);
+  assert (fil == nullptr);
 
   trace_puts ("'test-pool-debug' succeeded\n");
 
@@ -110,4 +106,3 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
 }
 
 // ----------------------------------------------------------------------------
-

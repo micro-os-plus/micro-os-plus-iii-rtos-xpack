@@ -32,15 +32,19 @@
 
 // ----------------------------------------------------------------------------
 
-enum class Cmds
-  : unsigned int
-    { UNKNOWN, NOTSET, OPEN, CLOSE, READ, REWIND
+enum class Cmds : unsigned int
+{
+  UNKNOWN,
+  NOTSET,
+  OPEN,
+  CLOSE,
+  READ,
+  REWIND
 };
 
 class TestFile : public os::posix::file
 {
 public:
-
   TestFile ();
 
   // Methods used for test purposes only.
@@ -60,7 +64,6 @@ public:
   getPtr (void);
 
 protected:
-
   // Implementations.
 
   virtual int
@@ -70,12 +73,10 @@ protected:
   do_close (void) override;
 
 private:
-
   const char* fPath;
   int fMode;
   unsigned int fNumber;
   Cmds fCmd;
-
 };
 
 TestFile::TestFile ()
@@ -117,7 +118,7 @@ TestFile::do_vopen (const char* path, int oflag, std::va_list args)
 
   fNumber = oflag;
 
-  fMode = va_arg(args, int);
+  fMode = va_arg (args, int);
   return 0;
 }
 
@@ -141,7 +142,6 @@ TestFile::do_close (void)
 class TestDir : public os::posix::directory
 {
 public:
-
   TestDir ();
 
   // Methods used for test purposes only.
@@ -152,7 +152,6 @@ public:
   path (void);
 
 protected:
-
   // Implementations.
 
   virtual directory*
@@ -168,11 +167,9 @@ protected:
   do_close (void) override;
 
 private:
-
   const char* fPath;
   Cmds fCmd;
   unsigned int fCount;
-
 };
 
 #pragma GCC diagnostic pop
@@ -236,7 +233,6 @@ TestDir::do_rewind (void)
 class TestFileSystem : public os::posix::file_system
 {
 public:
-
   TestFileSystem (os::posix::pool* filesPool, os::posix::pool* dirsPool);
 
   // Methods used for test purposes only.
@@ -250,7 +246,6 @@ public:
   getSyncCount (void);
 
 protected:
-
   // Implementations.
 
   virtual int
@@ -263,15 +258,14 @@ protected:
   do_sync (void) override;
 
 private:
-
   unsigned int fMountFlags;
   Cmds fCmd;
   unsigned int fSyncCount;
 };
 
 TestFileSystem::TestFileSystem (os::posix::pool* filesPool,
-                                os::posix::pool* dirsPool) :
-    os::posix::file_system (filesPool, dirsPool)
+                                os::posix::pool* dirsPool)
+    : os::posix::file_system (filesPool, dirsPool)
 {
   fMountFlags = 1;
   fCmd = Cmds::NOTSET;
@@ -334,28 +328,24 @@ using TestFilePool = os::posix::pool_typed<TestFile>;
 constexpr std::size_t FILES_POOL_ARRAY_SIZE = 2;
 
 // pool of file objects, used in common by all filesystems.
-TestFilePool filesPool
-  { FILES_POOL_ARRAY_SIZE };
+TestFilePool filesPool{ FILES_POOL_ARRAY_SIZE };
 
 using TestDirPool = os::posix::pool_typed<TestDir>;
 
 constexpr std::size_t DIRS_POOL_ARRAY_SIZE = 2;
 
 // pool of Dir objects, used in common by all filesystems.
-TestDirPool dirsPool
-  { DIRS_POOL_ARRAY_SIZE };
+TestDirPool dirsPool{ DIRS_POOL_ARRAY_SIZE };
 
 // file systems, all using the same pool.
 TestFileSystem root (&filesPool, &dirsPool);
 TestFileSystem babu (&filesPool, &dirsPool);
 
 // Static manager
-os::posix::file_descriptors_manager dm
-  { 5 };
+os::posix::file_descriptors_manager dm{ 5 };
 
 // Static manager
-os::posix::mount_manager fsm
-  { 2 };
+os::posix::mount_manager fsm{ 2 };
 
 // Block devices, just referenced, no calls forwarded to them.
 TestBlockDevice rootDevice;
@@ -365,140 +355,142 @@ TestBlockDevice babuDevice2;
 // ----------------------------------------------------------------------------
 
 int
-main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
+main (int argc __attribute__ ((unused)), char* argv[] __attribute__ ((unused)))
 {
-    {
-      // Mount
-      errno = -2;
-      assert(
-          (os::posix::mount_manager::mount (&babu, "/babu/", &babuDevice, 124) == 0) && (errno == 0));
-    }
+  {
+    // Mount
+    errno = -2;
+    assert (
+        (os::posix::mount_manager::mount (&babu, "/babu/", &babuDevice, 124)
+         == 0)
+        && (errno == 0));
+  }
 
-    {
-      // Test OPEN
-      errno = -2;
-      DIR* pdir = __posix_opendir ("/babu/d1");
-      assert((pdir != nullptr) && (errno == 0));
+  {
+    // Test OPEN
+    errno = -2;
+    DIR* pdir = __posix_opendir ("/babu/d1");
+    assert ((pdir != nullptr) && (errno == 0));
 
-      TestDir* dir = reinterpret_cast<TestDir*> (pdir);
-      // Must be the first used slot in the pool.
-      assert(dirsPool.object (0) == dir);
-      assert(dirsPool.in_use (0) == true);
+    TestDir* dir = reinterpret_cast<TestDir*> (pdir);
+    // Must be the first used slot in the pool.
+    assert (dirsPool.object (0) == dir);
+    assert (dirsPool.in_use (0) == true);
 
-      // Check params passing.
-      assert(std::strcmp ("/d1", dir->path ()) == 0);
+    // Check params passing.
+    assert (std::strcmp ("/d1", dir->path ()) == 0);
 
-      // Test READ
-      errno = -2;
-      struct dirent* de = __posix_readdir (pdir);
-      assert((de != nullptr) && (errno == 0));
-      assert(dir->getCmd () == Cmds::READ);
+    // Test READ
+    errno = -2;
+    struct dirent* de = __posix_readdir (pdir);
+    assert ((de != nullptr) && (errno == 0));
+    assert (dir->getCmd () == Cmds::READ);
 
-      // Test REWIND
-      errno = -2;
-      __posix_rewinddir (pdir);
-      assert((errno == 0));
-      assert(dir->getCmd () == Cmds::REWIND);
+    // Test REWIND
+    errno = -2;
+    __posix_rewinddir (pdir);
+    assert ((errno == 0));
+    assert (dir->getCmd () == Cmds::REWIND);
 
-      // Test CLOSE
-      errno = -2;
-      int ret = __posix_closedir (pdir);
-      assert((ret == 0) && (errno == 0));
-      assert(dir->getCmd () == Cmds::CLOSE);
+    // Test CLOSE
+    errno = -2;
+    int ret = __posix_closedir (pdir);
+    assert ((ret == 0) && (errno == 0));
+    assert (dir->getCmd () == Cmds::CLOSE);
 
-      // Must no longer be in the pool
-      assert(dirsPool.in_use (0) == false);
-    }
+    // Must no longer be in the pool
+    assert (dirsPool.in_use (0) == false);
+  }
 
-    {
-      // C API
+  {
+    // C API
 
-      // Test OPEN
-      errno = -2;
-      DIR* pdir = __posix_opendir ("/babu/d1");
-      assert((pdir != nullptr) && (errno == 0));
+    // Test OPEN
+    errno = -2;
+    DIR* pdir = __posix_opendir ("/babu/d1");
+    assert ((pdir != nullptr) && (errno == 0));
 
-      TestDir* dir = reinterpret_cast<TestDir*> (pdir);
-      // Must be the first used slot in the pool.
-      assert(dirsPool.object (0) == dir);
-      assert(dirsPool.in_use (0) == true);
+    TestDir* dir = reinterpret_cast<TestDir*> (pdir);
+    // Must be the first used slot in the pool.
+    assert (dirsPool.object (0) == dir);
+    assert (dirsPool.in_use (0) == true);
 
-      // Check params passing.
-      assert(std::strcmp ("/d1", dir->path ()) == 0);
+    // Check params passing.
+    assert (std::strcmp ("/d1", dir->path ()) == 0);
 
-      // Test READ
-      errno = -2;
-      struct dirent* de = __posix_readdir (pdir);
-      assert((de != nullptr) && (errno == 0));
-      assert(dir->getCmd () == Cmds::READ);
+    // Test READ
+    errno = -2;
+    struct dirent* de = __posix_readdir (pdir);
+    assert ((de != nullptr) && (errno == 0));
+    assert (dir->getCmd () == Cmds::READ);
 
-      // Test REWIND
-      errno = -2;
-      __posix_rewinddir (pdir);
-      assert((errno == 0));
-      assert(dir->getCmd () == Cmds::REWIND);
+    // Test REWIND
+    errno = -2;
+    __posix_rewinddir (pdir);
+    assert ((errno == 0));
+    assert (dir->getCmd () == Cmds::REWIND);
 
-      // Test CLOSE
-      errno = -2;
-      int ret = __posix_closedir (pdir);
-      assert((ret == 0) && (errno == 0));
-      assert(dir->getCmd () == Cmds::CLOSE);
+    // Test CLOSE
+    errno = -2;
+    int ret = __posix_closedir (pdir);
+    assert ((ret == 0) && (errno == 0));
+    assert (dir->getCmd () == Cmds::CLOSE);
 
-      // Must no longer be in the pool
-      assert(dirsPool.in_use (0) == false);
-    }
+    // Must no longer be in the pool
+    assert (dirsPool.in_use (0) == false);
+  }
 
-    {
-      // C++ API
+  {
+    // C++ API
 
-      // Test OPEN
-      errno = -2;
-      os::posix::directory* dir = os::posix::opendir ("/babu/d2");
-      assert((dir != nullptr) && (errno == 0));
+    // Test OPEN
+    errno = -2;
+    os::posix::directory* dir = os::posix::opendir ("/babu/d2");
+    assert ((dir != nullptr) && (errno == 0));
 
-      // Must be the first used slot in the pool.
-      assert(dirsPool.object (0) == dir);
-      assert(dirsPool.in_use (0) == true);
+    // Must be the first used slot in the pool.
+    assert (dirsPool.object (0) == dir);
+    assert (dirsPool.in_use (0) == true);
 
-      TestDir* tdir = static_cast<TestDir*> (dir);
+    TestDir* tdir = static_cast<TestDir*> (dir);
 
-      // Check params passing.
-      assert(std::strcmp ("/d2", tdir->path ()) == 0);
+    // Check params passing.
+    assert (std::strcmp ("/d2", tdir->path ()) == 0);
 
-      // Test READ
-      errno = -2;
-      struct dirent* de = dir->read ();
-      assert((de != nullptr) && (errno == 0));
-      assert(tdir->getCmd () == Cmds::READ);
-      assert(std::strcmp (dir->name (), "file1") == 0);
+    // Test READ
+    errno = -2;
+    struct dirent* de = dir->read ();
+    assert ((de != nullptr) && (errno == 0));
+    assert (tdir->getCmd () == Cmds::READ);
+    assert (std::strcmp (dir->name (), "file1") == 0);
 
-      // Second READ
-      de = dir->read ();
-      assert((de != nullptr) && (errno == 0));
-      assert(tdir->getCmd () == Cmds::READ);
-      assert(std::strcmp (dir->name (), "file2") == 0);
+    // Second READ
+    de = dir->read ();
+    assert ((de != nullptr) && (errno == 0));
+    assert (tdir->getCmd () == Cmds::READ);
+    assert (std::strcmp (dir->name (), "file2") == 0);
 
-      // Test REWIND
-      errno = -2;
-      dir->rewind ();
-      assert((errno == 0));
-      assert(tdir->getCmd () == Cmds::REWIND);
+    // Test REWIND
+    errno = -2;
+    dir->rewind ();
+    assert ((errno == 0));
+    assert (tdir->getCmd () == Cmds::REWIND);
 
-      // Test READ after REWIND
-      de = dir->read ();
-      assert((de != nullptr) && (errno == 0));
-      assert(tdir->getCmd () == Cmds::READ);
-      assert(std::strcmp (dir->name (), "file1") == 0);
+    // Test READ after REWIND
+    de = dir->read ();
+    assert ((de != nullptr) && (errno == 0));
+    assert (tdir->getCmd () == Cmds::READ);
+    assert (std::strcmp (dir->name (), "file1") == 0);
 
-      // Test CLOSE
-      errno = -2;
-      int ret = dir->close ();
-      assert((ret == 0) && (errno == 0));
-      assert(tdir->getCmd () == Cmds::CLOSE);
+    // Test CLOSE
+    errno = -2;
+    int ret = dir->close ();
+    assert ((ret == 0) && (errno == 0));
+    assert (tdir->getCmd () == Cmds::CLOSE);
 
-      // Must no longer be in the pool
-      assert(dirsPool.in_use (0) == false);
-    }
+    // Must no longer be in the pool
+    assert (dirsPool.in_use (0) == false);
+  }
 
   trace_puts ("'test-directory-debug' succeeded.");
 
@@ -507,4 +499,3 @@ main (int argc __attribute__((unused)), char* argv[] __attribute__((unused)))
 }
 
 // ----------------------------------------------------------------------------
-
