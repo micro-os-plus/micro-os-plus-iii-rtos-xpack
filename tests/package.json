@@ -9,8 +9,6 @@
   },
   "license": "MIT",
   "$dependenciesUrls": {
-    "build-helper": "https://github.com/micro-os-plus/build-helper.git",
-    "npm-packages-helper": "https://github.com/xpack/npm-packages-helper.git",
     "del-cli": "https://www.npmjs.com/package/del-cli",
     "json": "https://www.npmjs.com/package/json",
     "json5": "https://www.npmjs.com/package/json5",
