@@ -3,7 +3,7 @@
  * build-helper/templates/common/_micro-os-plus-iii/tests/platforms/nucleo-h745zi-cm7/device-stm32h745zi/src/vectors-stm32h745xx-liquid.c
  *
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
- * Copyright (c) 2023-2026 Liviu Ionescu.
+ * Copyright (c) 2023-2026 Liviu Ionescu. All rights reserved.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose is hereby granted, under the terms of the MIT license.
