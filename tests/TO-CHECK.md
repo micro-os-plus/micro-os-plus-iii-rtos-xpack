@@ -16,7 +16,7 @@ a later time.
 1: Test command: /Users/ilg/MyProjects/micro-os-plus.github/micro-os-plus-iii/micro-os-plus-iii.git/tests/build/native-cmake-gcc11-debug/platform-bin/rtos-apis-test
 
 1: µOS++ IIIe version 7.0.0-beta
-1: Copyright (c) 2007-2023 Liviu Ionescu
+1: Copyright (c) 2007-2026 Liviu Ionescu
 1: POSIX synthetic, running on x86_64 Darwin 21.6.0; non-preemptive
 1: Scheduler frequency: 1000 ticks/sec
 1: Default stack size: 32768 bytes
@@ -52,7 +52,7 @@ Output from these tests are in: /Users/ilg/MyProjects/micro-os-plus.github/micro
 1: Test command: /Users/ilg/MyProjects/micro-os-plus.github/micro-os-plus-iii/micro-os-plus-iii.git/tests/build/native-cmake-gcc11-debug/platform-bin/rtos-apis-test
 ...
 1: µOS++ IIIe version 7.0.0-beta
-1: Copyright (c) 2007-2023 Liviu Ionescu
+1: Copyright (c) 2007-2026 Liviu Ionescu
 1: POSIX synthetic, running on x86_64 Darwin 21.6.0; non-preemptive
 1: Scheduler frequency: 1000 ticks/sec
 1: Default stack size: 32768 bytes
@@ -180,7 +180,7 @@ Errors while running CTest
 1: Test command: /home/ilg/Work/micro-os-plus-iii/micro-os-plus-iii.git/tests/build/qemu-cortex-m7f-cmake-debug/xpacks/.bin/qemu-system-arm "--machine" "mps2-an500" "--cpu" "cortex-m7" "--kernel" "rtos-apis-test.elf" "--nographic" "-d" "unimp,guest_errors" "--semihosting-config" "enable=on,target=native,arg=rtos-apis-test"
 
 1: µOS++ IIIe version 7.0.0-beta
-1: Copyright (c) 2007-2023 Liviu Ionescu
+1: Copyright (c) 2007-2026 Liviu Ionescu
 1: Scheduler: µOS++ Cortex-M7 FP, preemptive, BASEPRI(4), WFI
 1: System clock: 16000000 Hz
 1: Scheduler frequency: 1000 ticks/sec
