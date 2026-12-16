@@ -6,6 +6,312 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-16
+
+- d08643b8 .claude: use the external folder name
+- 76560c96 package.json update
+- 9a8d926e regenerate top commons
+- e6ea7c34 cmake template: put message() on its own line
+- 281e17ab regenerate tests commons
+- 32e14038 .claude: use the new port target names
+- 70727bff regenerate tests commons
+- c2ff32b0 CMakeLists.txt: split the public and private parts
+- d70ea03e regenerate top commons
+
+## 2026-12-11
+
+- a0a950ed regenerate tests commons
+- 3fabde8e generate the vectors from the startup files
+- dc5adaca exclude .settings and doxygen from the package
+- cf322d54 use the names of the port repositories
+- 723bc9e0 README-MAINTAINER.md: update the release procedure
+- 27133d15 regenerate tests commons
+- 726d316a align the include guards with the file paths
+- 98460334 reformat with clang-format
+- 9117bfa7 update the copyright notices to 2026
+- d5ef869e regenerate tests commons
+- 1b6538b1 #162: keep argc and argv intact in __wrap_main()
+- 217806bb #161: add the board and startup variant platforms
+
+## 2026-12-10
+
+- 005807ec #160: add the barriers after enabling the FPU
+- 723254b8 #159: align queue and pool elements to pointers
+
+## 2026-12-09
+
+- f96bf265 update the project rules for the suite layout
+- a75a2478 re-generate top commons
+- 46fbbef4 package.json: use the URLs of the rtos repository
+- e903c8ff tests/package.json: re-generate tests commons
+
+## 2026-12-08
+
+- 1fb5927d tests/scripts/README.md: document xcdl-export.mjs
+- 05e936ac package.json: update the scripts and actions
+- 742e6a1c re-generate top commons
+- 9d14458a package.json: remove git-pull-helper
+
+## 2026-12-07
+
+- 06c7fee8 update the tests for the cubemx device xpacks
+
+## 2026-12-05
+
+- fd5ad6d9 .github/workflows: rename the test workflows
+- f0bfe7be tests/platforms: move the hardware init to the nucleo-f411re platform
+
+## 2026-12-04
+
+- fd110e08 package.json: remove the helper devDependencies
+- 795efd76 tests/platforms: use the stm32f411ret6-cubemx xpack
+- 1b0da315 tests/package.json: use the qemu-cortexm devices v1.1.0
+- e29538c2 tests/platforms: use the qemu-cortexm devices xpack
+
+## 2026-12-03
+
+- 30c16a84 re-generate top commons
+- 5c0b91eb CHANGELOG: use dashes for the list items
+- a0b83c36 re-generate top commons
+- bc91af52 tests/package.json: add the qemu-cortexm devices
+- 7e4cad65 tests/package.json: use the tests v1.0.2
+- 27d8a188 report only the hrclock steps back on QEMU
+
+## 2026-12-02
+
+- ee1cd8d7 re-generate top commons
+- 58b7c8b3 #158: extract the test sources
+- e9755e9d tests: fix the posix-arch references
+- c44a1b29 tests/package.json: run the native CI test on non-Windows hosts only
+- 02ca4813 tests/package.json: re-generate with the skipMeson and skipXcdl flags
+- 54976afd tests/config: skip the xcdl files
+- 866d5a61 tests/platforms: resolve the xpacks from the source folder
+
+## 2026-11-30
+
+- 2aede78e tsts/config/tests-templates.json update
+- 7a255995 re-generate tests/platforms
+- f226bb49 re-generate top and tests commons
+
+## 2026-11-28
+
+- efefcc37 tests: migrate to the build-helper 4.0.0 layout
+- ae07a58c tests: rename the native platform to synthetic-posix
+- 24ec220c tests/package.json: update libucontext to 1.2.0-7
+- 79785e46 tests/package.json: use the @xpack-3rd-party scope
+- 50c878c7 README: update the validator project link
+- b2b2d7c6 tests/native: stop suppressing unknown warnings
+- 6c6061a3 tests: use the @xpack-3rd-party scope for xpacks
+
+## 2026-11-27
+
+- f69d1390 silence the clang 20 and 21 warnings
+
+## 2026-11-26
+
+- 4b2c30b1 tests/package.json: use the new properties and the setup action
+- c9104483 tests: add toolchains and clear-build-folder from build-helper
+
+## 2026-11-25
+
+- d63068b1 TODO.md: add Cortex-M code in the portable core
+- a2ac2902 .claude/project.md: note Cortex-M code in core
+- 0b5b6e61 #157: test the thread stack limit on Armv8-M
+- 760cdaf9 #157: set the main stack limit on Armv8-M
+- 4f14c720 #156: update the test instructions for the M33
+- c14564a1 #156: add the QEMU Cortex-M33 test platform
+- 335181b2 tests/package*.json: update actions
+- 906685f5 cleanups
+- 7ee3a281 tolerate small hrclock steps back on QEMU
+
+## 2026-11-24
+
+- 30c68bac re-generate the common skills; add .claude/project.md
+- 1cf01fa1 .github/copilot-instructions.md: refer to CLAUDE.md
+- 265774d4 .vscode/settings.json: enable chat.useClaudeMdFile
+- 7f54c0c0 tests: print the exit code in the final message
+- 9689da95 add xcdl-package.jsonc and the generated files
+- b30064d7 add the common skills and the project rules
+- 3a0d26c5 tests/package.json: fix the link-deps-all list
+- d1236f02 config-common.doxyfile: fix the EXCLUDE paths
+- 82819dc3 re-generate top commons
+- d9273975 test-cpp-api.cpp: call the APIs used by the unit test (#155)
+- 96ca1679 tests: add the unit test; move the functional checks from rtos-apis (#155)
+- a90f8b74 test-cpp-api.cpp: thread created in a critical section
+
+## 2026-11-23
+
+- ef65a77e README.md: update the tested compilers
+- aaa5b1f1 tests: portable guards instead of __ARM_EABI__ and legacy lists
+- 461081d6 test-cpp-api.cpp: small stack thread with RTOS trace
+- ffc4dd85 CODE-REVIEW-1.md: #16 status; follow-up on static constructors
+- 9a7c6e2e os-app-config.h: doc OS_DISABLE_CORTEXM7_ERRATUM_837070_WORKAROUND
+- a130e1fb CLAUDE.md: __ARM_ARCH only in one central check
+- 7569c54c test-cpp-api.cpp: MSP at __stack; doc OS_DISABLE_CORTEXM_SET_MSP_VIA_VTOR
+- 5903ab8a test-cpp-api.cpp: is_priority_valid() from NMI
+- 6f8b7c26 test-cpp-api.cpp: thread with a small stack
+- 6a11d028 test-cpp-api.cpp: thread woken by a static constructor
+- d7a16bb2 os-core.cpp: perform a deferred reschedule at unlock (#154)
+- d3001418 test-cpp-api.cpp: hrclock monotonic with a tick held pending
+
+## 2026-11-21
+
+- fa7327c5 package.json: 7.2.0-pre
+- b5cfed35 add the review-and-fix project skill
+- 71a738f3 CODE-REVIEW-1.md: findings, fixes and verification
+- 8e7a8ff3 CLAUDE.md: portability rule for guards
+- ac1ab52e estd/chrono: use std::chrono::ceil (#153)
+- 01014a64 os-versions.h: 7.2.0, 2026
+- 8cdf84e1 tests/package.json xpm-link-deps*
+- cd01aa9b portable guards instead of __ARM_EABI__ (#152)
+- d19a22e4 tests: separate link-helper
+- 5551d96a rtos: a pending interrupt() ends the next blocking wait (#151)
+- 3b4ccff3 rtos: clock expiry action inside the critical section (#150)
+- e38aee07 rtos: pass on a consumed wake-up in semaphore, mempool, mqueue (#149)
+- 5abc2758 os-mutex.cpp: timed_lock()/lock() failure paths (#148)
+- 456815ae rtos: no kill() livelock while idle destroys the thread (#147)
+- 7627491a os-condvar.cpp: timed_wait() result from what woke the thread (#146)
+- e126b043 os-condvar.cpp: wait() error path restores the running state (#145)
+- b885477a os-thread.cpp: flags_wait() tests and suspends under one lock (#144)
+- 45584103 semihosting.h: HLT trap in the current instruction set (#143)
+- f06f9252 startup: enable interrupts after DATA & BSS init; tick ignored until start (#142)
+- e9552cee startup: no SystemClock_Config() before DATA & BSS init (#141)
+- fdd5b71b rtos: document and test the C API one-shot timer default (#140)
+- c2a5eee8 test-posix-io-api.cpp: open the partition by its registered name
+- 5ff38de3 posix-io: __posix_write() from interrupts writes stdout/stderr to trace (#139)
+- c3f90286 rtos: idle yields when any thread is ready; no WFI with instrumentation (#138)
+- 96c18a3f libc: realloc() fallback when block size unknown; malloc_usable_size() (#137)
+- 2ee9d0ce startup.cpp: British spelling in comment
+- bf0b1551 rtos: flags raise/clear docs; thread::flags_clear() from ISRs (#136)
+
+## 2026-11-20
+
+- 93f34e1f os-evflags.cpp: fix port event flags instrumentation (#135)
+- 576d35f9 cmake-format
+- 0aa7e458 .cmake-format: enable_markup = False
+- 78e3ed7b run clang-format
+- 149bc938 fix maintenance scripts
+- d26b2b3b package.json bump deps
+- a38bf3c6 package.json: rename npm-link-helper
+- d470d9e1 create maintenance and move files
+
+## 2026-10-08
+
+- 43ef532f add .clang-format-ignore
+- 937becda cosmetics
+- 21a0255f docs(test): the MPS2 AN385/AN386 flash comment says 128M
+- c218ab1c fix(test): enable the FPU when the compiler targets one
+- 15c050d3 fix(rtos): <cmsis-plus/rtos/os-decls.h> includes the C declarations again
+- 2688d484 fix(rtos): message queue reschedules after waking a peer
+- 4faeb39d fix(estd): std::thread::join() waits for the thread before freeing it
+- 15271c9c fix(estd): std::thread keeps its own pointer to the bound function object
+- d272fc60 fix(rtos): condition variable without lost signals, bound to its clock
+- ba1d6b6f fix(estd): condition_variable::wait_for() trusts the kernel's timeout verdict
+- 21d4aba8 fix(rtos): join() and thread destruction without a lost wake-up
+- f9843d1e feat(rtos): implement thread::detach()
+- ee3d961b fix(rtos): priority changes test and relink under one lock
+- bb04e002 fix(rtos): resume() re-enqueues only a suspended or initializing thread
+- 52ec317b feat(rtos): thread state destroying, claimed by exactly one destroyer
+- 43a4da0a fix(rtos): mutex lock re-checks the owner after boosting it
+- e4de046b fix(rtos): priority inheritance keeps the highest boost among waiters
+- 64adfff0 fix(rtos): refuse a priority-ceiling lock before taking ownership
+- d5cd567f fix(rtos): run timer callbacks outside the critical section
+- ef9b9125 fix(rtos): errno in handler mode does not assert
+- 34fda0ae fix(semihosting): fstat() keeps a file type the caller already set
+- cf0d9648 feat(startup): exception handlers and fault dump for ARMv8-M Mainline
+- accfb388 feat(arm): semihosting trap for ARMv8-M, and an optional HLT trap
+- 6bf7410f fix(posix-io): block_device size queries tested the wrong condition
+- 4a938b5d fix(posix-io): lock the deferred file-system and socket lists with scheduler lock
+- f43bbac4 fix(posix-io): lock the deferred file-system and socket lists
+- fd70a0a6 fix(posix-io): prevent file_descriptors_manager in handler mode
+- ffe35b98 fix(posix-io): serialize the file descriptor table with scheduler lock
+- 036290ea fix(posix-io): serialize the file descriptor table
+- cc64888d fix(rtos): widen millisec before scaling in the CMSIS-RTOS API
+- 90a3d19a fix(rtos): C API deletes mutexes and semaphores through their concrete type
+- 445513d3 fix(rtos): C API timers default to one-shot
+- 92259d7d fix(libcpp): steady_clock::now() without 64-bit overflow
+- a3205433 fix(libcpp): error categories with static storage
+- 38b9bab3 feat(libcpp): C++17 aligned operator new/delete
+- 8ec79de8 feat(memory): usable size for the RTOS allocators, overflow-checked calloc()
+- faf56ef7 fix(estd): polymorphic_allocator copy keeps its memory resource
+- 6bcb782c fix(memory): block_pool asserts on a null result, not on a valid one
+- f1ce8fb2 fix(rtos): emit this_thread::suspend() out of line
+- 19c31855 fix(posix-io): match newlib's syscall return types in the weak aliases
+- 9a2bba8b fix(utils): list iterators call node_->next()/prev()
+
+## 2026-10-04
+
+- 809e64fd add int reserved to DIR structure (#97)
+
+## 2026-10-01
+
+- 7f1ce5ca add claude
+
+## 2026-09-30
+
+- 37b41fb0 workflows updates
+- 7b178d9a tests/package.json: skip native tests on windows
+- 91dec74a workflows updates
+- 6f1d62da cosmetics (#95)
+- 455e2641 workflows updates
+- 0bfe15ce workflows updates
+- d035de5b workflows update (pr, all)
+- f2687d92 workflows: fix concurrency
+
+## 2026-09-29
+
+- 0a95beeb package-lock.json update
+- f1e87a14 Merge branch 'xpack-development' of https://github.com/micro-os-plus/micro-os-plus-iii into xpack-development
+- 1f3aecfd workflows update (pr, all)
+- 876ad7cb cleanup
+- 5971aafa READMEs updates
+
+## 2026-09-20
+
+- 3a22a06b package.json add link-deps-bative-cmake-sys
+- af045f04 package.json fix git-clone-deps
+- caa381f2 update developer info
+- 0ca480a9 update developer info
+- 433dff2b update developer info
+- f43d5008 update developer info
+
+## 2026-07-18
+
+- c47f806b ci.yml update deps
+- fc6be34f fix copyright notices
+
+## 2026-07-17
+
+- fa8836d8 re-format cmake
+- 2e469762 move tests below sources
+- 1683e315 platform f411re: add README
+- d1e253e0 platform f411re: add SVPrj
+- 8f781245 add *-format.sh scripts
+- 5120befc re-format c/c++
+- 0095f108 package.json updates
+- 8fe98081 .gitignore remove .settings
+- 4bedd13c config & settings update
+- cd36f727 update copyright notices
+
+## 2025-10-03
+
+- be875697 platform pico fix reset core0
+
+## 2025-09-30
+
+- d6cdd83b platform pico CMakeLists.txt update
+- 66148dd5 rtos-apis-test enable all instrumentation options
+- 543f0c16 platform pico CMakeLists.txt update
+- 60a5b703 platform 411re instrumentation.jdebug _start
+- 6783ee89 add copilot-instructions.md
+
+## 2025-09-24
+
+- 2156c038 tests/package.json bump deps
+- 4e4fe85f CHANGELOG fix typo
+- 2bdf878d 7.1.0
+- 504ddc8b prepare v7.1.0
+
 ## 2026-11-25
 
 - #157: on Armv8-M and Armv8.1-M (Cortex-M23, M33, M55, M85), the main
