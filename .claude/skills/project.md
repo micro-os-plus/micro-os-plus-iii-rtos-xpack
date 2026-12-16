@@ -161,7 +161,7 @@ node .github/skills/review-and-fix/scripts/build-probe.mjs \
 
 This overrides the default:
 
-- The top-level `CMakeLists.txt` (the `micro-os-plus-iii-interface`
+- The top-level `CMakeLists.txt` (the `micro-os-plus-iii-rtos-interface`
   INTERFACE library) and `meson.build` are generated from
   `xcdl-package.jsonc` with `npm run xcdl-export`, as in the default;
   they are never edited by hand, and every new source file is added to
@@ -264,4 +264,4 @@ This overrides the default ("The project has no website"):
   `include/cmsis-plus/rtos/os-thread.h`), once the report says so;
   `src/` paths are always written in full. The port files are named
   with the port repository
-  (`micro-os-plus-iii-cortexm: src/rtos/os-core.cpp`).
+  (`micro-os-plus-iii-architecture-cortexm: src/rtos/os-core.cpp`).

@@ -5,13 +5,13 @@ extend `SKILL.md`, and take precedence where they differ.
 
 ## What is exported
 
-- Only `xcdl-package.jsonc` exists (one component, `micro-os-plus.iii`);
+- Only `xcdl-package.jsonc` exists (one component, `micro-os-plus.iii.rtos`);
   there is no `xcdl-test.jsonc`, since the test applications are in the
   tests package, and the tests project skips xCDL (`skipXcdl` in
   `tests/config/tests-templates.json`).
 - `npm run xcdl-export` generates the top-level `CMakeLists.txt` (the
-  `micro-os-plus-iii-interface` INTERFACE library, alias
-  `micro-os-plus::iii`) and `meson.build`; after changing
+  `micro-os-plus-iii-rtos-interface` INTERFACE library, alias
+  `micro-os-plus::iii-rtos`) and `meson.build`; after changing
   `xcdl-package.jsonc`, run it, and commit the generated files with
   the change.
 - The component has `publicIncludeFolders` (`include` and

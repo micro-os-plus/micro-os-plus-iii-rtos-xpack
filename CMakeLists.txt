@@ -15,12 +15,12 @@
 
 # This file is intended to be used by applications via:
 #
-# `add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii")`
+# `add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii-rtos")`
 #
 # This creates libraries that can be linked to a target with:
 #
 # ~~~
-# target_link_libraries(your-target PUBLIC micro-os-plus::iii)
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-rtos)
 # ~~~
 
 # -----------------------------------------------------------------------------
@@ -43,8 +43,9 @@ endif ()
 
 if (CMAKE_VERSION VERSION_LESS 3.20)
   message (
-    FATAL_ERROR "micro-os-plus-micro-os-plus-iii requires CMake 3.20 or later;"
-                "found ${CMAKE_VERSION}"
+    FATAL_ERROR
+      "@micro-os-plus/micro-os-plus-iii-rtos requires CMake 3.20 or later;"
+      "found ${CMAKE_VERSION}"
   )
 endif ()
 
@@ -76,19 +77,21 @@ endif ()
 
 # The public part: the definitions also needed by the consumers, and the
 # public parts of the dependencies.
-add_library (micro-os-plus-iii-public-interface INTERFACE EXCLUDE_FROM_ALL)
+add_library (micro-os-plus-iii-rtos-public-interface INTERFACE EXCLUDE_FROM_ALL)
 
 target_include_directories (
-  micro-os-plus-iii-public-interface INTERFACE "include"
-                                               "include/cmsis-plus/legacy"
+  micro-os-plus-iii-rtos-public-interface INTERFACE "include"
+                                                    "include/cmsis-plus/legacy"
 )
 
 # The private part: the sources, and the definitions used only to compile
 # them.
-add_library (micro-os-plus-iii-private-interface INTERFACE EXCLUDE_FROM_ALL)
+add_library (
+  micro-os-plus-iii-rtos-private-interface INTERFACE EXCLUDE_FROM_ALL
+)
 
 target_sources (
-  micro-os-plus-iii-private-interface
+  micro-os-plus-iii-rtos-private-interface
   INTERFACE "src/diag/trace-itm.cpp"
             "src/diag/trace-segger-rtt.cpp"
             "src/diag/trace-semihosting.cpp"
@@ -157,17 +160,18 @@ target_sources (
 # The full interface library: the public and the private parts, and the full
 # interface libraries of the dependencies; the sources are compiled by each
 # consumer.
-add_library (micro-os-plus-iii-interface INTERFACE EXCLUDE_FROM_ALL)
+add_library (micro-os-plus-iii-rtos-interface INTERFACE EXCLUDE_FROM_ALL)
 
 target_link_libraries (
-  micro-os-plus-iii-interface INTERFACE micro-os-plus-iii-public-interface
-                                        micro-os-plus-iii-private-interface
+  micro-os-plus-iii-rtos-interface
+  INTERFACE micro-os-plus-iii-rtos-public-interface
+            micro-os-plus-iii-rtos-private-interface
 )
 
 if (COMMAND xpack_display_target_lists)
-  xpack_display_target_lists (micro-os-plus-iii-public-interface)
-  xpack_display_target_lists (micro-os-plus-iii-private-interface)
-  xpack_display_target_lists (micro-os-plus-iii-interface)
+  xpack_display_target_lists (micro-os-plus-iii-rtos-public-interface)
+  xpack_display_target_lists (micro-os-plus-iii-rtos-private-interface)
+  xpack_display_target_lists (micro-os-plus-iii-rtos-interface)
 endif ()
 
 # -----------------------------------------------------------------------------
@@ -182,7 +186,9 @@ endif ()
 # read-only; properties must be set on the underlying target, not on the alias
 # itself.
 # https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
-add_library (micro-os-plus::iii ALIAS micro-os-plus-iii-interface)
-message (VERBOSE "> micro-os-plus::iii -> micro-os-plus-iii-interface")
+add_library (micro-os-plus::iii-rtos ALIAS micro-os-plus-iii-rtos-interface)
+message (VERBOSE
+         "> micro-os-plus::iii-rtos -> micro-os-plus-iii-rtos-interface"
+)
 
 # -----------------------------------------------------------------------------

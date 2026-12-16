@@ -11,7 +11,7 @@ Where a rule here contradicts `CLAUDE.md`, the rule here applies.
 
 ## Project overview
 
-**µOS++ IIIe** (`@micro-os-plus/micro-os-plus-iii`) is a POSIX-like,
+**µOS++ IIIe** (`@micro-os-plus/micro-os-plus-iii-rtos`) is a POSIX-like,
 portable, real-time framework for 32/64-bit embedded applications,
 written in C++20 (C11 for the C sources). It provides the startup code,
 a multi-threaded RTOS scheduler and its synchronisation objects, memory
@@ -21,7 +21,7 @@ support.
 
 The project is distributed as an xpm/npm source package and
 is consumed by applications as a CMake **interface library**
-(`micro-os-plus::iii`). It is a monolithic repository; most components
+(`micro-os-plus::iii-rtos`). It is a monolithic repository; most components
 are compiled conditionally and are enabled by preprocessor definitions
 supplied by the application.
 
@@ -56,8 +56,8 @@ micro-os-plus-iii-suite/
 
 | Port folder in the suite | npm package | CMake target |
 | --- | --- | --- |
-| `targets/architectures/cortexm` | `@micro-os-plus/micro-os-plus-iii-cortexm` | `micro-os-plus::iii-architecture-cortexm` |
-| `targets/architectures/synthetic-posix` | `@micro-os-plus/micro-os-plus-iii-posix-arch` | `micro-os-plus::iii-architecture-synthetic-posix` |
+| `targets/architectures/cortexm` | `@micro-os-plus/micro-os-plus-iii-architecture-cortexm` | `micro-os-plus::iii-architecture-cortexm` |
+| `targets/architectures/synthetic-posix` | `@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix` | `micro-os-plus::iii-architecture-synthetic-posix` |
 
 ### The port contract
 
@@ -139,8 +139,8 @@ application (or the test platform) must provide them on the include path:
     `atexit`/`exit`, `new`/`delete`, C++ runtime support
   - `semihosting/` - semihosting syscalls
 - `CMakeLists.txt` and `meson.build` - define the
-  `micro-os-plus-iii-interface` INTERFACE library (alias
-  `micro-os-plus::iii`); they are **generated** from
+  `micro-os-plus-iii-rtos-interface` INTERFACE library (alias
+  `micro-os-plus::iii-rtos`); they are **generated** from
   `xcdl-package.jsonc` with `npm run xcdl-export`, so a new source file
   is added to `xcdl-package.jsonc` (see the `xcdl` skill), never to the
   generated files

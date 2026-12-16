@@ -43,8 +43,8 @@
     },
     "dependencies": {},
     "devDependencies": {
-      "@micro-os-plus/micro-os-plus-iii-cortexm": "github:micro-os-plus/micro-os-plus-iii-architecture-cortexm-xpack#v1.2.0",
-      "@micro-os-plus/micro-os-plus-iii-posix-arch": "github:micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack#v1.1.0",
+      "@micro-os-plus/micro-os-plus-iii-architecture-cortexm": "github:micro-os-plus/micro-os-plus-iii-architecture-cortexm-xpack#v1.2.0",
+      "@micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix": "github:micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix-xpack#v1.1.0",
       "@micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm": "github:micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm-xpack#v1.1.0",
       "@micro-os-plus/micro-os-plus-iii-devices-raspberrypi": "github:micro-os-plus/micro-os-plus-iii-devices-raspberrypi-xpack",
       "@micro-os-plus/device-stm32f411ret6-cubemx": "github:micro-os-plus/device-stm32f411ret6-cubemx-xpack#v1.0.3",
@@ -391,8 +391,8 @@
         "{{ properties.compute-default-configs }}{{ properties.actions-install-for-configs }}"
       ],
       "link-dependencies": [
-        "xpm link @micro-os-plus/micro-os-plus-iii-cortexm",
-        "xpm link @micro-os-plus/micro-os-plus-iii-posix-arch",
+        "xpm link @micro-os-plus/micro-os-plus-iii-architecture-cortexm",
+        "xpm link @micro-os-plus/micro-os-plus-iii-architecture-synthetic-posix",
         "xpm link @micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm",
         "xpm link @micro-os-plus/micro-os-plus-iii-devices-raspberrypi",
         "xpm link @micro-os-plus/device-stm32f411ret6-cubemx",

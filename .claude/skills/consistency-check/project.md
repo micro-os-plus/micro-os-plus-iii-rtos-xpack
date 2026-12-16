@@ -47,8 +47,8 @@ match `tests/package.json`:
   actions.
 - Each folder in `tests/platforms/` has a `README.md`, a
   `CMakeLists.txt`, and `cmake/dependencies-folders.cmake`, which adds
-  the right port (`micro-os-plus-iii-cortexm` or
-  `micro-os-plus-iii-posix-arch`) from the configuration's `xpacks/`
+  the right port (`micro-os-plus-iii-architecture-cortexm` or
+  `micro-os-plus-iii-architecture-synthetic-posix`) from the configuration's `xpacks/`
   folder; the QEMU platforms use the devices of the
   `micro-os-plus-iii-devices-qemu-cortexm` package, and the boards the
   STM32 device packages, the Raspberry Pi device package, or the Pico

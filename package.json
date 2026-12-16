@@ -1,5 +1,5 @@
 {
-  "name": "@micro-os-plus/micro-os-plus-iii",
+  "name": "@micro-os-plus/micro-os-plus-iii-rtos",
   "version": "7.2.0-pre",
   "description": "A source code library with the portable part of µOS++ IIIe",
   "keywords": [

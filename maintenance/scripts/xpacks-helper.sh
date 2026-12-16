@@ -8,7 +8,7 @@
 
 # Optional args: src folders, like posix-io, driver
 do_add_micro_os_plus_iii_xpack() {
-  local pack_name='micro-os-plus-iii'
+  local pack_name='micro-os-plus-iii-rtos'
   do_tell_xpack "${pack_name}-xpack"
 
   do_select_pack_folder "ilg/${pack_name}.git"

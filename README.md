@@ -77,7 +77,7 @@ xpm init # Add a package.json if not already present
 
 xpm install github:micro-os-plus/micro-os-plus-iii#v7.1.0 --save-dev --copy
 
-ls -l xpacks/@micro-os-plus/micro-os-plus-iii
+ls -l xpacks/@micro-os-plus/micro-os-plus-iii-rtos
 ```
 
 Note: On Windows use `dir` and back-slashes.
@@ -109,7 +109,7 @@ git init # Unless already a Git project
 mkdir -p xpacks
 
 git submodule add https://github.com/micro-os-plus/micro-os-plus-iii.git \
-  xpacks/@micro-os-plus/micro-os-plus-iii
+  xpacks/@micro-os-plus/micro-os-plus-iii-rtos
 ```
 
 ## Related projects
@@ -212,7 +212,7 @@ into a CMake application,
 add this folder to the build:
 
 ```cmake
-add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii")
+add_subdirectory("xpacks/@micro-os-plus/micro-os-plus-iii-rtos")
 ```
 
 The result is an interface library that can be added as an application
@@ -221,7 +221,7 @@ dependency with:
 ```cmake
 target_link_libraries(your-target PRIVATE
 
-  micro-os-plus::iii
+  micro-os-plus::iii-rtos
 )
 ```
 
