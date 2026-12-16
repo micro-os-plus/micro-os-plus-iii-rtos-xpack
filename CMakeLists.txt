@@ -25,14 +25,6 @@
 
 # -----------------------------------------------------------------------------
 
-# https://cmake.org/cmake/help/v3.20/
-cmake_minimum_required (VERSION 3.20)
-project (
-  micro-os-plus-micro-os-plus-iii
-  DESCRIPTION "A source code library with the portable part of µOS++ IIIe"
-  LANGUAGES C CXX ASM
-)
-
 # To access the optional functions, include the
 # `cmake/micro-os-plus-build-helper.cmake` file from the
 # `@micro-os-plus/build-helper` package.
@@ -49,23 +41,42 @@ endif ()
 
 # -----------------------------------------------------------------------------
 
+if (CMAKE_VERSION VERSION_LESS 3.20)
+  message (
+    FATAL_ERROR "micro-os-plus-micro-os-plus-iii requires CMake 3.20 or later;"
+                "found ${CMAKE_VERSION}"
+  )
+endif ()
+
+# -----------------------------------------------------------------------------
+
+# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
 # Interface libraries are the main targets, which consumers (like embedded
 # applications) link against. It defines the public API and properties of the
 # library; sources are propagated to and compiled by each consumer.
 
-# µOS++ III, a modern C++ framework for embedded platforms.
-
-# https://cmake.org/cmake/help/v3.20/command/add_library.html?highlight=interface#interface-libraries
 # Visibility keywords: PRIVATE applies to the target itself; INTERFACE passes
 # properties up to targets that link against it; PUBLIC does both.
-add_library (micro-os-plus-iii-interface INTERFACE EXCLUDE_FROM_ALL)
+
+# -----------------------------------------------------------------------------
+
+# µOS++ III, a modern C++ framework for embedded platforms.
+
+# The XCDL definitions are split into two libraries, one public and one private.
+
+# The public part.
+add_library (micro-os-plus-iii-public-interface INTERFACE EXCLUDE_FROM_ALL)
 
 target_include_directories (
-  micro-os-plus-iii-interface INTERFACE "include" "include/cmsis-plus/legacy"
+  micro-os-plus-iii-public-interface INTERFACE "include"
+                                               "include/cmsis-plus/legacy"
 )
 
+# The private part.
+add_library (micro-os-plus-iii-private-interface INTERFACE EXCLUDE_FROM_ALL)
+
 target_sources (
-  micro-os-plus-iii-interface
+  micro-os-plus-iii-private-interface
   INTERFACE "src/diag/trace-itm.cpp"
             "src/diag/trace-segger-rtt.cpp"
             "src/diag/trace-semihosting.cpp"
@@ -131,7 +142,17 @@ target_sources (
             "src/utils/lists.cpp"
 )
 
+# The full interface library.
+add_library (micro-os-plus-iii-interface INTERFACE EXCLUDE_FROM_ALL)
+
+target_link_libraries (
+  micro-os-plus-iii-interface INTERFACE micro-os-plus-iii-public-interface
+                                        micro-os-plus-iii-private-interface
+)
+
 if (COMMAND xpack_display_target_lists)
+  xpack_display_target_lists (micro-os-plus-iii-public-interface)
+  xpack_display_target_lists (micro-os-plus-iii-private-interface)
   xpack_display_target_lists (micro-os-plus-iii-interface)
 endif ()
 
