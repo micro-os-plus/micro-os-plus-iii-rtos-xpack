@@ -51,7 +51,7 @@ micro-os-plus-iii-suite/
 │   │   └── aarch32/, aarch64/, riscv/   ← placeholders, not implemented
 │   └── devices/                         ← qemu-cortexm, and the STM32 devices
 ├── tests/sources/                       ← the test applications
-└── 3rd-party/                           ← arm-cmsis-core, chan-fatfs, ...
+└── external/                            ← arm-cmsis-core, chan-fatfs, ...
 ```
 
 | Port folder in the suite | npm package | CMake target |
