@@ -37,7 +37,7 @@ if (XPACK_ENABLE_RTOS_APIS_TEST)
   target_link_cross_tests_libraries (rtos-apis-test test::rtos-apis)
 
   # Portable dependencies.
-  target_link_libraries (rtos-apis-test PRIVATE xpacks::chan-fatfs)
+  target_link_libraries (rtos-apis-test PRIVATE xpack-3rd-party::chan-fatfs)
 
   target_compile_definitions (
     rtos-apis-test PRIVATE OS_USE_TRACE_SEMIHOSTING_STDOUT
@@ -95,7 +95,7 @@ if (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST)
 
   # Portable dependencies.
   target_link_libraries (
-    cmsis-os-validator-test PRIVATE xpacks::arm-cmsis-os-validator
+    cmsis-os-validator-test PRIVATE xpack-3rd-party::arm-cmsis-rtos-validator
   )
 
   target_compile_definitions (
@@ -138,7 +138,7 @@ if (XPACK_ENABLE_INSTRUMENTATION_TEST)
 
   # Other dependencies.
   target_link_libraries (
-    instrumentation-test PRIVATE segger::rtt segger::system-view
+    instrumentation-test PRIVATE xpack-segger::rtt xpack-segger::system-view
   )
 
   target_compile_definitions (

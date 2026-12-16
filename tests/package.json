@@ -26,7 +26,7 @@
     "glob": "^15.0.0"
   },
   "scripts": {
-    "generate-tests-commons": "node node_modules/@micro-os-plus/build-helper/maintenance/scripts/generate-tests-commons.mjs --micro-os-plus-iii",
+    "generate-tests-commons": "node node_modules/@micro-os-plus/build-helper/maintenance/scripts/generate-tests-commons.mjs --clean --micro-os-plus-iii",
     "npm-ci": "npm ci",
     "npm-install": "npm install",
     "npm-link-helpers": "npm link @xpack/npm-packages-helper @micro-os-plus/build-helper",
@@ -400,6 +400,7 @@
         "xpm link @micro-os-plus/device-stm32f767zit6-cubemx",
         "xpm link @micro-os-plus/device-stm32h745zit6-cubemx",
         "xpm link @micro-os-plus/micro-os-plus-iii-tests",
+        "xpm link @micro-os-plus/micro-test-plus",
         "xpm link @xpack-3rd-party/arm-cmsis-core",
         "xpm link @xpack-3rd-party/arm-cmsis-rtos-validator",
         "xpm link @xpack-3rd-party/chan-fatfs",
