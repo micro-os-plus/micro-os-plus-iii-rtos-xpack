@@ -29,10 +29,10 @@ every application, and every test configuration, also links exactly
 one architecture port, from a separate repository. In the µOS++ IIIe
 Suite the ports are submodules, siblings of `rtos/`:
 
-- `../targets/architectures/cortexm` (`micro-os-plus::iii-cortexm`),
+- `../targets/architectures/cortexm` (`micro-os-plus::iii-architecture-cortexm`),
   used by the QEMU and the board platforms;
 - `../targets/architectures/synthetic-posix`
-  (`micro-os-plus::iii-posix-arch`), used by the `synthetic-posix`
+  (`micro-os-plus::iii-architecture-synthetic-posix`), used by the `synthetic-posix`
   platform;
 - `aarch32`, `aarch64`, and `riscv` are placeholders (only a README);
   they are not ports to check.

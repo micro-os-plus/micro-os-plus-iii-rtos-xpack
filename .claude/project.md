@@ -56,8 +56,8 @@ micro-os-plus-iii-suite/
 
 | Port folder in the suite | npm package | CMake target |
 | --- | --- | --- |
-| `targets/architectures/cortexm` | `@micro-os-plus/micro-os-plus-iii-cortexm` | `micro-os-plus::iii-cortexm` |
-| `targets/architectures/synthetic-posix` | `@micro-os-plus/micro-os-plus-iii-posix-arch` | `micro-os-plus::iii-posix-arch` |
+| `targets/architectures/cortexm` | `@micro-os-plus/micro-os-plus-iii-cortexm` | `micro-os-plus::iii-architecture-cortexm` |
+| `targets/architectures/synthetic-posix` | `@micro-os-plus/micro-os-plus-iii-posix-arch` | `micro-os-plus::iii-architecture-synthetic-posix` |
 
 ### The port contract
 
