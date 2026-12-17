@@ -1,6 +1,6 @@
 ---
 name: github-commit
-description: 'Prepare and create a git commit in the µOS++ IIIe repository (micro-os-plus/micro-os-plus-iii-rtos-xpack), following the project''s commit message conventions, and add the closing comment to the GitHub issue it fixes, if any. Use when the user asks to "commit", "make a commit", "commit the fix", or to write a commit message for the current changes.'
+description: 'Prepare and create a git commit in the µOS++ IIIe RTOS repository (micro-os-plus/micro-os-plus-iii-rtos-xpack), following the project''s commit message conventions, and add the closing comment to the GitHub issue it fixes, if any. Use when the user asks to "commit", "make a commit", "commit the fix", or to write a commit message for the current changes.'
 argument-hint: 'Optional: the GitHub issue number (#N), and whether the commit completes the issue'
 ---
 
@@ -12,7 +12,7 @@ in .github/skills/github-commit/project.md (this skill only);
 see .github/skills/README.md.
 -->
 
-# Commit — µOS++ IIIe
+# Commit — µOS++ IIIe RTOS
 
 ## When to Use
 

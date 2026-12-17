@@ -1,4 +1,4 @@
-# Rules Shared by the Review Skills — µOS++ IIIe
+# Rules Shared by the Review Skills — µOS++ IIIe RTOS
 
 <!--
 DO NOT EDIT! Automatically generated from template file:

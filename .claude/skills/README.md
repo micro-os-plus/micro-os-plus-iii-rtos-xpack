@@ -1,4 +1,4 @@
-# Agent Skills — µOS++ IIIe
+# Agent Skills — µOS++ IIIe RTOS
 
 <!--
 DO NOT EDIT!

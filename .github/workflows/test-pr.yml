@@ -63,7 +63,7 @@ concurrency:
 
 jobs:
   ci-test:
-    name: 'µOS++ IIIe PR tests'
+    name: 'µOS++ IIIe RTOS PR tests'
 
     runs-on: ${{ matrix.os }}
 

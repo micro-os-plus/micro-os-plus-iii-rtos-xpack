@@ -1,4 +1,4 @@
-# Defaults of the Project Facts — µOS++ IIIe
+# Defaults of the Project Facts — µOS++ IIIe RTOS
 
 <!--
 DO NOT EDIT! Automatically generated from template file:

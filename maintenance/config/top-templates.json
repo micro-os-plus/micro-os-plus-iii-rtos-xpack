@@ -1,7 +1,7 @@
 {
-  "descriptiveName": "µOS++ IIIe",
-  "permalinkName": "micro-os-plus",
-  "preferredName": "µOS++ IIIe",
+  "descriptiveName": "µOS++ IIIe RTOS",
+  "permalinkName": "micro-os-plus-iii-rtos-xpack",
+  "preferredName": "µOS++ IIIe RTOS",
   "githubActionsNodeVersions": [
     "24"
   ],

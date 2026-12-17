@@ -1,4 +1,4 @@
-# Generated files — µOS++ IIIe
+# Generated files — µOS++ IIIe RTOS
 
 <!--
 DO NOT EDIT!
