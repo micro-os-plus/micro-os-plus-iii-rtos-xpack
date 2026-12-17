@@ -146,7 +146,7 @@ application (or the test platform) must provide them on the include path:
   generated files
 - `tests/` - a separate xpm project, generated mostly from the
   `build-helper` templates, with the test platforms; the test
-  applications are in the `@micro-os-plus/micro-os-plus-iii-tests`
+  applications are in the `@micro-os-plus/micro-os-plus-iii-tests-sources`
   package (see below)
 - `doxygen/` - reference documentation (Doxygen) sources
 - `maintenance/` - **maintainer-only material; not part of the library.**
@@ -282,10 +282,10 @@ added to the build, including the port, which is resolved from
 
 ### Test applications
 
-The test applications are in the `@micro-os-plus/micro-os-plus-iii-tests`
+The test applications are in the `@micro-os-plus/micro-os-plus-iii-tests-sources`
 package, in its `sources/` folder (the `tests/sources` submodule of the
 suite; in the test build,
-`tests/xpacks/@micro-os-plus/micro-os-plus-iii-tests`), not in this
+`tests/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources`), not in this
 repository:
 
 - `rtos-apis` - exercises the RTOS C++ API, the C API and the ISO C++ API

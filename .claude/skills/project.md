@@ -47,7 +47,7 @@ and may be links to the folders of the suite or packages from the xPacks
 store; say which. Check `git submodule status` and the branches of the
 submodules first.
 
-The tests package (`@micro-os-plus/micro-os-plus-iii-tests`), the
+The tests package (`@micro-os-plus/micro-os-plus-iii-tests-sources`), the
 devices, and the third-party packages are separate submodules too; a
 finding about them goes to their repositories.
 

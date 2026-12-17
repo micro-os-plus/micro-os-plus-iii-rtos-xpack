@@ -19,7 +19,7 @@
 // reuses a configured and built test folder (for example
 // `tests/build/synthetic-posix-cmake-clang-debug`): it is compiled with the
 // flags of the `unit` test (`sources/unit/src/test-rtos.cpp` of the
-// `micro-os-plus-iii-tests` package, which includes the `unit`
+// `micro-os-plus-iii-tests-sources` package, which includes the `unit`
 // `os-app-config.h`), and linked with all the objects of `unit-test`,
 // except those of the `unit` test itself. The probe defines `os_main()`.
 //

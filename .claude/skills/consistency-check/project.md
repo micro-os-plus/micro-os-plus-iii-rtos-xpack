@@ -56,7 +56,7 @@ match `tests/package.json`:
 - The test applications are in the tests package, which `tests-templates.json`
   and the platform files name (`rtos-apis`, `unit`, `mutex-stress`, and
   `cmsis-os-validator`); each exists in the package
-  (`tests/xpacks/@micro-os-plus/micro-os-plus-iii-tests/sources/`), and
+  (`tests/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/`), and
   the READMEs name the platforms that build it.
 
 ## Build System Integration
