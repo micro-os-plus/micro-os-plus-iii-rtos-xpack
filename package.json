@@ -1,6 +1,6 @@
 {
   "name": "@micro-os-plus/micro-os-plus-iii-rtos",
-  "version": "8.0.0-beta",
+  "version": "8.0.0-beta.1",
   "description": "A source code library with the portable part of µOS++ IIIe",
   "keywords": [
     "xpack",
