@@ -72,7 +72,7 @@ There is no need to add a tag here; it will be added when the release is created
 ### Increase the version
 
 Update the `package.json` file: set the version of the next release,
-with the `-pre` suffix, for example `7.2.0-pre`; the final version is
+with the `-pre` suffix, for example `8.0.0-pre`; the final version is
 set later, by `npm version` (see below).
 
 ### Fix possible open issues
@@ -81,7 +81,7 @@ Check GitHub issues and pull requests:
 
 - <https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/issues/>
 
-and fix them; assign them to a milestone (like `7.2.0`).
+and fix them; assign them to a milestone (like `8.0.0`).
 
 ### Update `os-versions.h`
 
@@ -115,7 +115,7 @@ related to the new version:
   `- <hash> <subject>` items, under a `## <date>` heading
 - open the `CHANGELOG.md` file, and check if all previous fixed
   issues are in; edit the items if needed
-- commit with a message like _prepare v7.2.0_
+- commit with a message like _prepare v8.0.0_
 
 ### Push changes
 
@@ -131,7 +131,7 @@ related to the new version:
   and the `include/` and `src/` folders; if other files are
   listed, fix the `.npmignore` template of `npm-packages-helper`, since
   the file is generated (see _Generated files_ above)
-- `npm version 7.2.0`
+- `npm version 8.0.0`
 - the `postversion` npm script should push to origin and update tags
 
 The workflow result and logs are available from the
@@ -150,7 +150,7 @@ When the package is considered stable:
 
 - in a separate browser window, open [X/Twitter](https://x.com/)
 - using the `@micro_os_plus` account
-- post the release name, like **µOS++ IIIe v7.2.0 released**
+- post the release name, like **µOS++ IIIe v8.0.0 released**
 - include the link to the
   [release](https://micro-os-plus.github.io/micro-os-plus/iii/releases/)
   web page

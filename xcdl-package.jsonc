@@ -6,8 +6,8 @@
   "cdlComponents": [
     {
       "id": "micro-os-plus.iii.rtos",
-      "display": "µOS++ III RTOS",
-      "description": "µOS++ III, a modern C++ framework for embedded platforms",
+      "display": "µOS++ IIIe RTOS",
+      "description": "µOS++ IIIe, a modern C++ framework for embedded platforms",
       "publicIncludeFolders": [
         "include",
         "include/cmsis-plus/legacy"

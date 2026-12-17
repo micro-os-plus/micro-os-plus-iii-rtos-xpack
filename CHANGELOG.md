@@ -6,8 +6,22 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-17
+
+- 0a284488 README-MAINTAINER.md: use npm run npm-pack
+- 7fd12c4b regenerate top commons
+- 2104a320 regenerate tests commons
+- dca0243f follow the rename of the tests package
+- 912cadc4 regenerate top commons
+- d83e38ea regenerate tests commons
+- 03b076f7 regenerate tests commons
+- 0d597841 rename the package and the component to iii-rtos
+- 582f26c3 regenerate top commons
+
 ## 2026-12-16
 
+- a44a7f13 CHANGELOG: update
+- d63876a6 regenerate top commons
 - d08643b8 .claude: use the external folder name
 - 76560c96 package.json update
 - 9a8d926e regenerate top commons

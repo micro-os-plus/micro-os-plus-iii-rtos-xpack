@@ -1,18 +1,21 @@
-[![GitHub package.json version](https://img.shields.io/github/package-json/v/micro-os-plus/micro-os-plus-iii)](https://github.com/micro-os-plus/micro-os-plus-iii/blob/xpack/package.json)
-[![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/micro-os-plus/micro-os-plus-iii)](https://github.com/micro-os-plus/micro-os-plus-iii/tags/)
-[![license](https://img.shields.io/github/license/micro-os-plus/micro-os-plus-iii)](https://github.com/micro-os-plus/micro-os-plus-iii/blob/xpack/LICENSE)
-[![CI on Push](https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml/badge.svg)](https://github.com/micro-os-plus/micro-os-plus-iii/actions/workflows/test-ci.yml)
-[![Website](https://img.shields.io/website?url=https%3A%2F%2Fmicro-os-plus.github.io%2F)](https://micro-os-plus.github.io/micro-os-plus-iii/)
+[![GitHub package.json version](https://img.shields.io/github/package-json/v/micro-os-plus/micro-os-plus-iii-rtos-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/blob/xpack/package.json)
+[![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/micro-os-plus/micro-os-plus-iii-rtos-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/tags/)
+[![license](https://img.shields.io/github/license/micro-os-plus/micro-os-plus-iii-rtos-xpack)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/blob/xpack/LICENSE)
+[![CI on Push](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions/workflows/test-ci.yml/badge.svg)](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack/actions/workflows/test-ci.yml)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fmicro-os-plus.github.io%2F)](https://micro-os-plus.github.io/)
 
 # A source code library with the portable part of µOS++ IIIe (an xpm/npm package)
 
-**µOS++** is a POSIX-like open-source framework for writing embedded
-applications, written in C++. It includes multiple components, like startup,
-memory allocators, a multi-threaded scheduler, device drivers, files,
-file systems and more.
+This project provides the portable part of **µOS++ IIIe**, the third
+edition of µOS++, a POSIX-like open-source framework for writing embedded
+applications in C++. It includes the real-time scheduler, the memory
+allocators, the POSIX I/O layer, and the startup code.
+
+It does not run on its own: an application also needs exactly one
+architecture port (see [Related projects](#related-projects)).
 
 The open-source project is hosted on GitHub as
-[micro-os-plus/micro-os-plus-iii](https://github.com/micro-os-plus/micro-os-plus-iii.git).
+[micro-os-plus/micro-os-plus-iii-rtos-xpack](https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git).
 
 ## Maintainer info
 
@@ -75,10 +78,13 @@ This source code library can be installed as a sub-folder below `xpacks` with:
 cd my-project
 xpm init # Add a package.json if not already present
 
-xpm install github:micro-os-plus/micro-os-plus-iii#v7.1.0 --save-dev --copy
+xpm install github:micro-os-plus/micro-os-plus-iii-rtos-xpack#xpack-development --save-dev --copy
 
 ls -l xpacks/@micro-os-plus/micro-os-plus-iii-rtos
 ```
+
+Note: There is no release with the current package name yet, therefore the
+above command installs the development version.
 
 Note: On Windows use `dir` and back-slashes.
 
@@ -108,7 +114,7 @@ cd my-project
 git init # Unless already a Git project
 mkdir -p xpacks
 
-git submodule add https://github.com/micro-os-plus/micro-os-plus-iii.git \
+git submodule add https://github.com/micro-os-plus/micro-os-plus-iii-rtos-xpack.git \
   xpacks/@micro-os-plus/micro-os-plus-iii-rtos
 ```
 

@@ -71,7 +71,7 @@ endif ()
 
 # -----------------------------------------------------------------------------
 
-# µOS++ III, a modern C++ framework for embedded platforms.
+# µOS++ IIIe, a modern C++ framework for embedded platforms.
 
 # The XCDL definitions are split into two libraries, one public and one private.
 

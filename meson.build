@@ -38,7 +38,7 @@ message('Processing xpm package @micro-os-plus/micro-os-plus-iii-rtos...')
 
 # -----------------------------------------------------------------------------
 
-# µOS++ III, a modern C++ framework for embedded platforms.
+# µOS++ IIIe, a modern C++ framework for embedded platforms.
 
 _local_compile_args = [] # Common C/C++ args.
 _local_compile_c_args = [] # C only args.
