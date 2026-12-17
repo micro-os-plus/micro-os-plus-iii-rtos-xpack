@@ -21,7 +21,7 @@ cmake_minimum_required (VERSION 3.20)
 
 project (
   micro-os-plus-micro-os-plus-iii-rtos-tests
-  DESCRIPTION "µOS++ IIIe tests"
+  DESCRIPTION "µOS++ IIIe RTOS tests"
   LANGUAGES CXX
 )
 
