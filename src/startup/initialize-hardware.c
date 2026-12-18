@@ -97,7 +97,8 @@ os_startup_initialize_hardware_early (void)
   // so it needs to be recomputed after the RAM initialisations
   // are completed.
 
-#if defined(OS_INCLUDE_STARTUP_INIT_FP) || defined(__ARM_FP)
+#if defined(OS_INCLUDE_STARTUP_INIT_FP) || defined(__ARM_FP) \
+    || defined(__ARM_FEATURE_MVE)
 
   // Normally FP init is done by SystemInit(). In case this is not done
   // there, it is possible to force its inclusion by defining
@@ -116,7 +117,7 @@ os_startup_initialize_hardware_early (void)
   __DSB ();
   __ISB ();
 
-#endif /* defined(OS_INCLUDE_STARTUP_INIT_FP) || defined (__ARM_FP) */
+#endif /* defined(OS_INCLUDE_STARTUP_INIT_FP) || ... */
 
 #if defined(OS_DEBUG_SEMIHOSTING_FAULTS)
 

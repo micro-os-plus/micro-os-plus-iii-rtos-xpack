@@ -210,8 +210,8 @@ for example `synthetic-posix-cmake-clang17-release` or
 - `synthetic-posix` - runs on the host using the POSIX port and
   `libucontext`
 - `qemu-cortex-m0`, `qemu-cortex-m3`, `qemu-cortex-m4f`,
-  `qemu-cortex-m7f`, `qemu-cortex-m33` - Cortex-M port on QEMU (MPS2
-  boards, with the devices of the
+  `qemu-cortex-m7f`, `qemu-cortex-m33`, `qemu-cortex-m55` - Cortex-M port
+  on QEMU (MPS2 boards, and MPS3 for the Cortex-M55, with the devices of the
   `@micro-os-plus/micro-os-plus-iii-devices-qemu-cortexm` package);
   `qemu-cortex-m33` is the default platform
 - `nucleo-f411re`, `nucleo-f767zi` - physical boards (manual), the

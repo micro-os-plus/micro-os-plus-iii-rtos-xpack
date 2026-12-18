@@ -67,7 +67,8 @@ default QEMU platform is the Cortex-M33.
   clocks, the startup, the C API, or the port contract), run
   `xpm run test-selected -C tests`, which runs the native tests with
   clang and the QEMU Cortex-M0 (Armv6-M Baseline), Cortex-M7F
-  (Armv7E-M Mainline), and Cortex-M33 (Armv8-M Mainline) tests.
+  (Armv7E-M Mainline), Cortex-M33 (Armv8-M Mainline), and Cortex-M55
+  (Armv8.1-M Mainline, with MVE) tests.
 
 - For wide changes, `test-latest` runs the
   tests on all platforms.
@@ -141,7 +142,8 @@ node .github/skills/review-and-fix/scripts/build-probe.mjs \
   (`xpm run build --config <name> -C tests`). Use
   `synthetic-posix-cmake-clang-debug` (or `synthetic-posix-cmake-gcc-debug`)
   natively, `qemu-cortex-m7f-cmake-gcc-debug` for Armv7E-M,
-  `qemu-cortex-m33-cmake-gcc-debug` for Armv8-M Mainline, and
+  `qemu-cortex-m33-cmake-gcc-debug` for Armv8-M Mainline,
+  `qemu-cortex-m55-cmake-gcc-debug` for Armv8.1-M with MVE, and
   `qemu-cortex-m0-cmake-gcc-debug` for Armv6-M; the QEMU probes run
   exactly as `ctest` runs `unit-test`.
 - `--no-run` only compiles and links; extra compiler flags for the

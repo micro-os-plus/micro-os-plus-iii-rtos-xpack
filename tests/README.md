@@ -23,6 +23,9 @@ The supported platforms for running the µOS++ IIIe tests are:
 - `platforms/qemu-cortex-m33` - run the tests as fully semihosted applications
   on a QEMU mps2-an505 emulated board (an Arm Cortex-M33 development board,
   used without the FPU); this is the default platform
+- `platforms/qemu-cortex-m55` - run the tests as fully semihosted applications
+  on a QEMU mps3-an547 emulated board (an Arm Cortex-M55 development board,
+  with the FPU and the vector extension)
 - `platforms/qemu-cortex-m7f` - run the tests as fully semihosted applications
   on a QEMU mps2-an500 emulated board (an Arm Cortex-M7F development board)
 - `platforms/qemu-cortex-m4f` - run the tests as fully semihosted applications

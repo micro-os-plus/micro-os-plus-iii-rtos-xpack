@@ -108,7 +108,8 @@ Reset_Handler (void)
       = ((uint32_t)_interrupt_vectors & (uint32_t)(~0x3F));
 #endif
 
-#if defined(__ARM_FP)
+// The vector extension (MVE) uses the FPU registers, with or without an FPU.
+#if defined(__ARM_FP) || defined(__ARM_FEATURE_MVE)
   // Enable CP10 and CP11 coprocessor.
   // SCB->CPACR |= (0xF << 20);
   *((volatile uint32_t*)0xE000ED88) |= (uint32_t)(0xF << 20);
@@ -123,7 +124,7 @@ Reset_Handler (void)
   // still fault (UsageFault, NOCP).
   __DSB ();
   __ISB ();
-#endif // defined(__ARM_FP)
+#endif // defined(__ARM_FP) || defined(__ARM_FEATURE_MVE)
 
   // Fill the main stack with a pattern, to detect usage and underflow.
   for (unsigned int* p = &_Heap_Limit; p < &__stack;)
