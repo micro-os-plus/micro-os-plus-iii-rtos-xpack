@@ -1519,6 +1519,10 @@ namespace os
         func_ = nullptr;
         func_args_ = nullptr;
 
+#if defined(OS_HAS_PORT_CONTEXT_DESTROY)
+        port::context::destroy (&context_);
+#endif
+
         internal_destroy_ ();
 
         // There must be no mutexes locked by this thread.

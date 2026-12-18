@@ -105,6 +105,9 @@ os_rtos_idle_actions (void)
           node->unlink ();
           // ----- Exit critical section --------------------------------------
         }
+#if defined(OS_HAS_PORT_CONTEXT_DESTROY)
+        port::context::destroy (&node->thread_->context_);
+#endif
         node->thread_->internal_destroy_ ();
         // ----- Exit critical section ----------------------------------------
       }

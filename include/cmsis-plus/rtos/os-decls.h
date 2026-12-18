@@ -960,6 +960,27 @@ namespace os
 
         static void
         create (void* context, void* func, void* args);
+
+#if defined(OS_HAS_PORT_CONTEXT_DESTROY)
+
+        /**
+         * @brief Release the resources used by a thread context.
+         *
+         * @param [in] context Pointer to the context of the thread that
+         * is destroyed, as passed to `create()`.
+         *
+         * @details
+         * Optional; a port that needs it defines
+         * `OS_HAS_PORT_CONTEXT_DESTROY` in its `port/os-decls.h`. It is
+         * called with the scheduler locked, after the thread was
+         * terminated or removed from all lists, and before its stack is
+         * checked and deallocated, so after it returns the port must no
+         * longer use the stack. The context may have never been created.
+         */
+        static void
+        destroy (void* context);
+
+#endif /* defined(OS_HAS_PORT_CONTEXT_DESTROY) */
       };
       /* class context */
 
