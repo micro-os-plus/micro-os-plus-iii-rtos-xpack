@@ -36,7 +36,7 @@
 #error "Cannot debug semihosting using semihosting trace; use OS_USE_TRACE_ITM"
 #endif
 
-#include <cmsis-plus/arm/semihosting.h>
+#include <cmsis-plus/semihosting.h>
 
 // ----------------------------------------------------------------------------
 

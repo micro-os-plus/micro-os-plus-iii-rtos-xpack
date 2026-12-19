@@ -31,7 +31,7 @@
 
 #include <cmsis-plus/rtos/os.h>
 
-#include <cmsis-plus/arm/semihosting.h>
+#include <cmsis-plus/semihosting.h>
 #include <cmsis-plus/diag/trace.h>
 
 #include <cmsis-plus/posix-io/types.h>

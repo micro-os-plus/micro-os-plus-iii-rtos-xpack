@@ -29,7 +29,7 @@
 #include <cmsis-plus/rtos/port/os-c-decls.h>
 
 #include <cmsis_device.h>
-#include <cmsis-plus/arm/semihosting.h>
+#include <cmsis-plus/semihosting.h>
 #include <cmsis-plus/diag/trace.h>
 #include <cmsis-plus/cortexm/exception-handlers.h>
 
