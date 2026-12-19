@@ -186,6 +186,51 @@ extern "C"
 
   // --------------------------------------------------------------------------
 
+  /**
+   * @brief The results of `os_semihosting_emulate_call()`.
+   *
+   * @details
+   * They tell the exception handler how to continue.
+   */
+  typedef enum os_semihosting_call_e
+  {
+    /** @brief Not emulated; the handler must process it as a fault. */
+    os_semihosting_call_unknown = 0,
+    /** @brief Emulated; return the result, and skip the trap. */
+    os_semihosting_call_emulated = 1,
+    /** @brief The application ended; the handler must reset the core. */
+    os_semihosting_call_terminate = 2
+  } os_semihosting_call_t;
+
+  /**
+   * @brief Emulate a semihosting call, when there is no debugger.
+   *
+   * @param [in] operation The semihosting operation.
+   * @param [in] parameter The parameter; for most of the operations, the
+   *  address of the parameter block.
+   * @param [in,out] result The address of the result register; it is not
+   *  written by the operations which do not have a result.
+   * @return What the handler must do next.
+   *
+   * @details
+   * It allows the applications built with semihosting to run without a
+   * debugger. It is called by the exception handlers of the ports, which
+   * recognise the trap, read the registers of the interrupted code, and,
+   * if the call is emulated, write the result, and skip the trap. The
+   * output is discarded, the input is empty, and only the standard files
+   * can be opened.
+   *
+   * It is available only when semihosting is used, for the system calls
+   * (`OS_USE_SEMIHOSTING_SYSCALLS`), or for the trace output
+   * (`OS_USE_TRACE_SEMIHOSTING_STDOUT`, `OS_USE_TRACE_SEMIHOSTING_DEBUG`),
+   * and emulates only the operations used by these configurations.
+   */
+  os_semihosting_call_t
+  os_semihosting_emulate_call (uintptr_t operation, uintptr_t parameter,
+                               uintptr_t* result);
+
+  // --------------------------------------------------------------------------
+
 #if defined(__cplusplus)
 }
 #endif // defined(__cplusplus)

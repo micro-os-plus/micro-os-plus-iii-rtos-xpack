@@ -1338,3 +1338,174 @@ initialise_monitor_handles (void)
 
 #endif /* (__STDC_HOSTED__ != 0) */
 #endif /* defined(OS_USE_SEMIHOSTING_SYSCALLS) */
+
+// ----------------------------------------------------------------------------
+
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_STDOUT) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_DEBUG)
+
+// The emulation of the calls, used by the exception handlers of the ports.
+// It is also necessary when semihosting is used only for the trace output.
+
+#include <cmsis-plus/diag/trace.h>
+#include <cmsis-plus/semihosting.h>
+
+#include <cstdint>
+#include <cstring>
+
+// The handles of the standard files.
+#define HANDLER_STDIN (1)
+#define HANDLER_STDOUT (2)
+#define HANDLER_STDERR (3)
+
+os_semihosting_call_t
+os_semihosting_emulate_call (uintptr_t operation,
+                             uintptr_t parameter __attribute__ ((unused)),
+                             uintptr_t* result __attribute__ ((unused)))
+{
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_STDOUT)
+  uintptr_t* blk = (uintptr_t*)parameter;
+#endif
+
+  switch (operation)
+    {
+
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS)
+
+    case SEMIHOSTING_SYS_CLOCK:
+    case SEMIHOSTING_SYS_ELAPSED:
+    case SEMIHOSTING_SYS_FLEN:
+    case SEMIHOSTING_SYS_GET_CMDLINE:
+    case SEMIHOSTING_SYS_REMOVE:
+    case SEMIHOSTING_SYS_RENAME:
+    case SEMIHOSTING_SYS_SEEK:
+    case SEMIHOSTING_SYS_SYSTEM:
+    case SEMIHOSTING_SYS_TICKFREQ:
+    case SEMIHOSTING_SYS_TMPNAM:
+    case SEMIHOSTING_SYS_ISTTY:
+      // The call is not successful or not supported.
+      *result = (uintptr_t)-1;
+      break;
+
+    case SEMIHOSTING_SYS_CLOSE:
+      // The call is successful.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_SYS_ERRNO:
+      // Should be the value of the C library errno variable.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_SYS_HEAPINFO:
+      blk[0] = 0; // heap_base
+      blk[1] = 0; // heap_limit
+      blk[2] = 0; // stack_base
+      blk[3] = 0; // stack_limit
+      break;
+
+    case SEMIHOSTING_SYS_ISERROR:
+      // 0 if the status word is not an error indication.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_SYS_READ:
+      // If the result contains the same value as word 3, the call has
+      // failed and EOF is assumed.
+      *result = blk[2];
+      break;
+
+    case SEMIHOSTING_SYS_READC:
+      // The byte read from the console.
+      *result = '\0';
+      break;
+
+    case SEMIHOSTING_SYS_TIME:
+      // The number of seconds since 00:00 January 1, 1970.
+      *result = 0;
+      break;
+
+    case SEMIHOSTING_ReportException:
+      return os_semihosting_call_terminate;
+
+#endif /* defined(OS_USE_SEMIHOSTING_SYSCALLS) */
+
+#if defined(OS_USE_SEMIHOSTING_SYSCALLS) \
+    || defined(OS_USE_TRACE_SEMIHOSTING_STDOUT)
+
+    case SEMIHOSTING_SYS_OPEN:
+      // Process only standard io/out/err and return 1/2/3
+      if (std::strcmp ((char*)blk[0], ":tt") == 0)
+        {
+          if ((blk[1] == 0))
+            {
+              *result = HANDLER_STDIN;
+              break;
+            }
+          else if (blk[1] == 4)
+            {
+              *result = HANDLER_STDOUT;
+              break;
+            }
+          else if (blk[1] == 8)
+            {
+              *result = HANDLER_STDERR;
+              break;
+            }
+        }
+      // The call is not successful or not supported.
+      *result = (uintptr_t)-1;
+      break;
+
+    case SEMIHOSTING_SYS_WRITE:
+      // Silently ignore writes to stdout/stderr, fail on all other
+      // handler.
+      if ((blk[0] == HANDLER_STDOUT) || (blk[0] == HANDLER_STDERR))
+        {
+#if defined(OS_DEBUG_SEMIHOSTING_FAULTS)
+          *result = blk[2] - (uintptr_t)trace_write ((char*)blk[1], blk[2]);
+#else
+          *result = 0; // all sent, no more.
+#endif /* defined(OS_DEBUG_SEMIHOSTING_FAULTS) */
+        }
+      else
+        {
+          // If other handler, return the total number of bytes
+          // as the number of bytes that are not written.
+          *result = blk[2];
+        }
+      break;
+
+#endif /* defined(OS_USE_SEMIHOSTING_SYSCALLS) || \
+          defined(OS_USE_TRACE_SEMIHOSTING_STDOUT) */
+
+    case SEMIHOSTING_SYS_WRITEC:
+#if defined(OS_DEBUG_SEMIHOSTING_FAULTS)
+      {
+        char ch = *((char*)parameter);
+        trace_write (&ch, 1);
+      }
+#endif
+      // The result register is corrupted.
+      break;
+
+    case SEMIHOSTING_SYS_WRITE0:
+#if defined(OS_DEBUG_SEMIHOSTING_FAULTS)
+      {
+        char* p = ((char*)parameter);
+        trace_write (p, std::strlen (p));
+      }
+#endif
+      // The result register is corrupted.
+      break;
+
+    default:
+      return os_semihosting_call_unknown;
+    }
+
+  return os_semihosting_call_emulated;
+}
+
+#endif /* semihosting */
