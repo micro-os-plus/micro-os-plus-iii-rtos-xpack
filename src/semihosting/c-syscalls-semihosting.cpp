@@ -80,7 +80,9 @@
 // can implement fseek(fh,x,SEEK_CUR).
 struct fdent
 {
-  int handle;
+  // Some operations receive its address as the parameter block, so it
+  // must have the size of a register.
+  intptr_t handle;
   int pos;
 };
 
@@ -156,7 +158,7 @@ __semihosting_newslot (void)
 static int
 __semihosting_get_errno (void)
 {
-  return call_host (SEMIHOSTING_SYS_ERRNO, nullptr);
+  return (int)call_host (SEMIHOSTING_SYS_ERRNO, nullptr);
 }
 
 // Set errno and return result.
@@ -168,8 +170,8 @@ __semihosting_error (int result)
 }
 
 // Check the return and set errno appropriately.
-static int
-__semihosting_checkerror (int result)
+static intptr_t
+__semihosting_checkerror (intptr_t result)
 {
   if (result == -1)
     {
@@ -217,23 +219,23 @@ __semihosting_lseek (int fd, int ptr, int dir)
       dir = SEEK_SET;
     }
 
-  int block[2];
-  int res;
+  uintptr_t block[2];
+  intptr_t res;
 
   if (dir == SEEK_END)
     {
-      block[0] = pfd->handle;
+      block[0] = (uintptr_t)pfd->handle;
       res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_FLEN, block));
       if (res == -1)
         {
           return -1;
         }
-      ptr += res;
+      ptr += (int)res;
     }
 
   /* This code only does absolute seeks.  */
-  block[0] = pfd->handle;
-  block[1] = ptr;
+  block[0] = (uintptr_t)pfd->handle;
+  block[1] = (uintptr_t)ptr;
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_SEEK, block));
 
   /* At this point ptr is the current file position. */
@@ -267,7 +269,7 @@ __semihosting_stat (int fd, struct stat* st)
     }
   st->st_blksize = 1024;
 
-  int res;
+  intptr_t res;
   res = __semihosting_checkerror (
       call_host (SEMIHOSTING_SYS_FLEN, &pfd->handle));
   if (res == -1)
@@ -344,12 +346,12 @@ __posix_open (const char* path, int oflag, ...)
       aflags |= 8;
     }
 
-  uint32_t block[3];
-  block[0] = (uint32_t)path;
+  uintptr_t block[3];
+  block[0] = (uintptr_t)path;
   block[2] = std::strlen (path);
-  block[1] = (uint32_t)aflags;
+  block[1] = (uintptr_t)aflags;
 
-  int fh = call_host (SEMIHOSTING_SYS_OPEN, block);
+  intptr_t fh = call_host (SEMIHOSTING_SYS_OPEN, block);
 
   /* Return a user file descriptor or an error. */
   if (fh >= 0)
@@ -360,7 +362,7 @@ __posix_open (const char* path, int oflag, ...)
     }
   else
     {
-      return __semihosting_error (fh);
+      return __semihosting_error ((int)fh);
     }
 }
 
@@ -383,11 +385,11 @@ __posix_close (int fildes)
       return 0;
     }
 
-  int block[1];
-  block[0] = pfd->handle;
+  uintptr_t block[1];
+  block[0] = (uintptr_t)pfd->handle;
 
   // Attempt to close the handle.
-  int res;
+  intptr_t res;
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_CLOSE, block));
 
   // Reclaim handle?
@@ -396,7 +398,7 @@ __posix_close (int fildes)
       pfd->handle = -1;
     }
 
-  return res;
+  return (int)res;
 }
 
 // ----------------------------------------------------------------------------
@@ -416,13 +418,13 @@ __posix_read (int fildes, void* buf, size_t nbyte)
       return -1;
     }
 
-  int block[3];
-  block[0] = pfd->handle;
-  block[1] = (int)buf;
+  uintptr_t block[3];
+  block[0] = (uintptr_t)pfd->handle;
+  block[1] = (uintptr_t)buf;
   block[2] = nbyte;
 
-  int res;
-  // Returns the number of bytes *not* written.
+  intptr_t res;
+  // Returns the number of bytes *not* read.
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_READ, block));
   if (res == -1)
     {
@@ -447,14 +449,14 @@ __posix_write (int fildes, const void* buf, size_t nbyte)
       return -1;
     }
 
-  int block[3];
+  uintptr_t block[3];
 
-  block[0] = pfd->handle;
-  block[1] = (int)buf;
+  block[0] = (uintptr_t)pfd->handle;
+  block[1] = (uintptr_t)buf;
   block[2] = nbyte;
 
   // Returns the number of bytes *not* written.
-  int res;
+  intptr_t res;
   res = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_WRITE, block));
   /* Clearly an error. */
   if (res < 0)
@@ -496,7 +498,7 @@ __posix_isatty (int fildes)
       return 0;
     }
 
-  int tty;
+  intptr_t tty;
   tty = call_host (SEMIHOSTING_SYS_ISTTY, &pfd->handle);
 
   if (tty == 1)
@@ -539,10 +541,10 @@ __posix_stat (const char* path, struct stat* buf)
 int
 __posix_rename (const char* existing, const char* _new)
 {
-  uint32_t block[4];
-  block[0] = (uint32_t)existing;
+  uintptr_t block[4];
+  block[0] = (uintptr_t)existing;
   block[1] = std::strlen (existing);
-  block[2] = (uint32_t)_new;
+  block[2] = (uintptr_t)_new;
   block[3] = std::strlen (_new);
   return __semihosting_checkerror (call_host (SEMIHOSTING_SYS_RENAME, block))
              ? -1
@@ -552,15 +554,15 @@ __posix_rename (const char* existing, const char* _new)
 int
 __posix_unlink (const char* path)
 {
-  uint32_t block[2];
-  block[0] = (uint32_t)path;
+  uintptr_t block[2];
+  block[0] = (uintptr_t)path;
   block[1] = strlen (path);
 
-  int res;
+  intptr_t res;
   res = call_host (SEMIHOSTING_SYS_REMOVE, block);
   if (res == -1)
     {
-      return __semihosting_error (res);
+      return __semihosting_error ((int)res);
     }
   return 0;
 }
@@ -576,10 +578,11 @@ __posix_system (const char* command)
       return 1; // maybe there is a shell available? we can hope. :-P
     }
 
-  uint32_t block[2];
-  block[0] = (uint32_t)command;
+  uintptr_t block[2];
+  block[0] = (uintptr_t)command;
   block[1] = strlen (command);
-  int e = __semihosting_checkerror (call_host (SEMIHOSTING_SYS_SYSTEM, block));
+  int e = (int)__semihosting_checkerror (
+      call_host (SEMIHOSTING_SYS_SYSTEM, block));
   if ((e >= 0) && (e < 256))
     {
       // We have to convert e, an exit status to the encoded status of
@@ -1131,8 +1134,19 @@ os_terminate (int code __attribute__ ((unused)))
    signum, so that the SWI handler can distinguish the two calls.
    Note: The RDI implementation of _kill throws away both its
    arguments.  */
+#if (__SIZEOF_POINTER__ > 4)
+  // On the 64-bit architectures the exit code is also passed to the host.
+  uintptr_t block[2] = { ADP_Stopped_ApplicationExit, (uintptr_t)code };
+  call_host (SEMIHOSTING_ReportException, block);
+
+  while (true)
+    {
+      __asm__ volatile ("");
+    }
+#else
   report_exception (code == 0 ? ADP_Stopped_ApplicationExit
                               : ADP_Stopped_RunTimeError);
+#endif // (__SIZEOF_POINTER__ > 4)
   /* NOTREACHED */
 }
 
@@ -1149,7 +1163,7 @@ os_terminate (int code __attribute__ ((unused)))
 typedef struct command_line_block_s
 {
   char* command_line;
-  int size;
+  uintptr_t size;
 } command_line_block_t;
 
 void
@@ -1169,7 +1183,7 @@ os_startup_initialize_args (int* p_argc, char*** p_argv)
   cmd_block.command_line = args_buf;
   cmd_block.size = sizeof (args_buf) - 1;
 
-  int ret = call_host (SEMIHOSTING_SYS_GET_CMDLINE, &cmd_block);
+  intptr_t ret = call_host (SEMIHOSTING_SYS_GET_CMDLINE, &cmd_block);
   if (ret == 0)
     {
       // In case the host send more than we can chew, limit the
@@ -1244,9 +1258,9 @@ os_startup_initialize_args (int* p_argc, char*** p_argv)
   return;
 }
 
-static int monitor_stdin;
-static int monitor_stdout;
-static int monitor_stderr;
+static intptr_t monitor_stdin;
+static intptr_t monitor_stdout;
+static intptr_t monitor_stderr;
 
 // ----------------------------------------------------------------------------
 
@@ -1262,19 +1276,19 @@ initialise_monitor_handles (void)
   // kernel can differentiate the two using the mode flag and return a
   // different descriptor for standard error.
 
-  int volatile block[3];
+  uintptr_t volatile block[3];
 
-  block[0] = (int)":tt";
+  block[0] = (uintptr_t)":tt";
   block[2] = 3; // length of filename
   block[1] = 0; // mode "r"
   monitor_stdin = call_host (SEMIHOSTING_SYS_OPEN, (void*)block);
 
-  block[0] = (int)":tt";
+  block[0] = (uintptr_t)":tt";
   block[2] = 3; // length of filename
   block[1] = 4; // mode "w"
   monitor_stdout = call_host (SEMIHOSTING_SYS_OPEN, (void*)block);
 
-  block[0] = (int)":tt";
+  block[0] = (uintptr_t)":tt";
   block[2] = 3; // length of filename
   block[1] = 8; // mode "a"
   monitor_stderr = call_host (SEMIHOSTING_SYS_OPEN, (void*)block);

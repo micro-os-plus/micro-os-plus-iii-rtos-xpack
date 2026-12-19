@@ -141,20 +141,20 @@ namespace os
           return 0;
         }
 
-      static int handle; // STATIC!
+      static intptr_t handle; // STATIC!
 
-      void* block[3];
-      int ret;
+      uintptr_t block[3];
+      intptr_t ret;
 
       if (handle == 0)
         {
           // On the very first call get the file handle from the host.
 
           // Special filename for stdin/out/err.
-          block[0] = (void*)":tt";
-          block[1] = (void*)4; // mode "w"
+          block[0] = (uintptr_t)":tt";
+          block[1] = 4; // mode "w"
           // Length of ":tt", except null terminator.
-          block[2] = (void*)(sizeof (":tt") - 1);
+          block[2] = sizeof (":tt") - 1;
 
           ret = call_host (SEMIHOSTING_SYS_OPEN, (void*)block);
           if (ret == -1)
@@ -165,9 +165,9 @@ namespace os
           handle = ret;
         }
 
-      block[0] = (void*)handle;
-      block[1] = (void*)buf;
-      block[2] = (void*)nbyte;
+      block[0] = (uintptr_t)handle;
+      block[1] = (uintptr_t)buf;
+      block[2] = nbyte;
       // Send character array to host file/device.
       ret = call_host (SEMIHOSTING_SYS_WRITE, (void*)block);
       // This call returns the number of bytes NOT written (0 if all ok).
@@ -179,7 +179,7 @@ namespace os
         }
 
       // The compliant way of returning errors.
-      if (ret == (int)nbyte)
+      if (ret == (intptr_t)nbyte)
         {
           return -1;
         }

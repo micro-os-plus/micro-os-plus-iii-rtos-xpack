@@ -18,6 +18,8 @@
 #include <cmsis-plus/os-app-config.h>
 #endif
 
+#include <stdint.h>
+
 // ----------------------------------------------------------------------------
 
 #if defined(__cplusplus)
@@ -109,10 +111,12 @@ extern "C"
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
-  static inline int __attribute__ ((always_inline))
+  // The parameter blocks are arrays of elements with the size of a register,
+  // and the results have the same size.
+  static inline intptr_t __attribute__ ((always_inline))
   call_host (int reason, void* arg)
   {
-    int value;
+    intptr_t value;
     __asm__ volatile (
 
         " mov r0, %[rsn]  \n"
@@ -165,7 +169,16 @@ extern "C"
   static inline void __attribute__ ((always_inline, noreturn))
   report_exception (int reason)
   {
-    call_host (SEMIHOSTING_ReportException, (void*)reason);
+#if (__SIZEOF_POINTER__ > 4)
+    // On the 64-bit architectures the operation receives the address of a
+    // block, with the reason, and a subcode, which is the exit code for
+    // ADP_Stopped_ApplicationExit, and is ignored for the other reasons.
+    uintptr_t block[2] = { (uintptr_t)reason, 0 };
+    call_host (SEMIHOSTING_ReportException, (void*)block);
+#else
+  // On the 32-bit ones it receives the reason directly.
+  call_host (SEMIHOSTING_ReportException, (void*)reason);
+#endif // (__SIZEOF_POINTER__ > 4)
 
     for (;;)
       ;
