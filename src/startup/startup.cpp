@@ -230,17 +230,29 @@ static uint32_t volatile
 
 /**
  * @details
- * This is the place where the Cortex-M core will go immediately
- * after reset (the `Reset_Handler` calls this function).
+ * This is the place where the core will go immediately after reset;
+ * the reset entry, supplied by the port or by the device (on Cortex-M
+ * the `Reset_Handler` of the port), calls this function.
  *
- * To reach this location, the reset stack must point to a valid
- * internal RAM area.
+ * @par State at entry
+ * Since this is C++ code, which runs before the DATA and BSS
+ * initialisation, the reset entry must guarantee that:
+ * - the stack pointer points to a valid internal RAM area;
+ * - no interrupt can occur;
+ * - the exceptions have a valid target;
+ * - the compiler can use all the instructions it was configured for
+ *   (the FPU and the vector extensions are enabled, the unaligned
+ *   accesses are permitted, if the libraries need them, and, on
+ *   RISC-V, the `gp` register is set);
+ * - only one core arrives here;
+ * - the data used by the reset entry which must survive is not in the
+ *   DATA or BSS sections, but in `.noinit`.
  *
  * Debugging new startup configurations usually begins with placing
  * a breakpoint at `_start()`, and stepping through the routine.
  *
  * @par Interrupts
- * - `Reset_Handler` masks the interrupts (PRIMASK);
+ * - The reset entry masks the interrupts (PRIMASK on Cortex-M);
  *   `os_startup_initialize_hardware_early()` and the DATA and BSS
  *   initialisation run with interrupts masked.
  * - The interrupts are enabled right after the DATA and BSS
@@ -258,9 +270,6 @@ void __attribute__ ((section (".after_vectors"), noreturn, weak))
 _start (void)
 {
   using namespace os;
-
-  // After Reset the Cortex-M processor is in Thread mode,
-  // priority is Privileged, and the Stack is set to Main.
 
   // --------------------------------------------------------------------------
 

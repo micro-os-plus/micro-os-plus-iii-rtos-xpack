@@ -1,6 +1,7 @@
 # Moving the Cortex-M code out of the portable core — plan
 
-Status: accepted for 8.0.0, not started. Written 2026-12-18, against `rtos`
+Status: accepted for 8.0.0; steps 0 to 5 implemented on 2026-12-19 (see
+"The implementation"), step 6 not started. Written 2026-12-18, against `rtos`
 `6dc00793` and `cortexm` `a5653c9`, and revised on 2026-12-19, after comparing
 it with the µOS++ IVe packages, and after the decisions at the end. It replaces
 the deferral recorded in [TODO.md](TODO.md).
@@ -308,8 +309,9 @@ which emulate the operations, is portable, and the new ports would have to copy
 it.
 
 After the move, extract this part to the core, in the existing
-`src/semihosting/c-syscalls-semihosting.cpp`, which is compiled under the same
-condition, `OS_USE_SEMIHOSTING_SYSCALLS`. It is a function with C linkage, which
+`src/semihosting/c-syscalls-semihosting.cpp`. The rest of this file is compiled
+only with `OS_USE_SEMIHOSTING_SYSCALLS`, but the emulation is also necessary when
+only the trace output uses semihosting. It is a function with C linkage, which
 receives the operation and the address of the block, and returns the result, and
 if the call was emulated, is unknown, or must end the application. Each port
 calls it from its own handler:
@@ -495,6 +497,29 @@ can be released" are met.
    ```sh
    git diff --name-status --diff-filter=ADR <ref> HEAD -- src CMakeLists.txt
    ```
+
+## The implementation
+
+Steps 0 to 5 were implemented on 2026-12-19 (GitHub issue #164). What was found
+on the way:
+
+- **The images.** With GCC 15.2, the only differences from the reference are in
+  `_start()` and in `os_terminate()`, in the debug builds, because of step 1,
+  and, in the debug build for the Cortex-M0, a few more register moves in the
+  semihosting functions, because of the conversion of the blocks. The release
+  builds are identical, before the emulation of the semihosting calls was
+  extracted.
+- **The weak `PendSV_Handler()`** was not in any image, since the linker always
+  used the strong one, so deleting it does not change them.
+- **The emulation of the calls** is also used when only the trace output uses
+  semihosting; the plan assumed only `OS_USE_SEMIHOSTING_SYSCALLS`.
+- **A semihosting call without a debugger** cannot be tested directly on QEMU,
+  which enters the HardFault handler without setting the BKPT and DEBUGEVT bits
+  in DFSR and HFSR. `OS_DEBUG_SEMIHOSTING_FAULTS` does not help either, since
+  QEMU does not raise a fault for `setend be`. The emulation was tested with this
+  option, after replacing the instruction with `udf` in a copy of the sources;
+  the results are the same as with the old code. A test on a board, without a
+  debugger, is still necessary.
 
 ## Risks
 

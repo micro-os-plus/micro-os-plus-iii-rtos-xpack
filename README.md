@@ -209,7 +209,7 @@ For details, see
 
 The portable part of µOS++ is monolithic and does not have direct
 dependencies; however applications must include the platform specific
-implementation, like for Cortex-M.
+implementation, like for Cortex-M. The RTOS 8.x requires a port 3.x.
 
 #### CMake
 
@@ -276,6 +276,16 @@ backwards incompatible changes are introduced to the public API.
 
 The incompatible changes, in reverse chronological order, are:
 
+- v8.0.0: the architecture dependent code moved to the ports
+  - the RTOS requires an architecture port 3.0.0 or later (Cortex-M or
+    synthetic POSIX), and these ports require the RTOS 8.0.0; they must
+    be updated together, otherwise the compilation fails. The lists of
+    source files and of include folders do not change
+  - `__reset_hardware()` and `OS_DISABLE_RESET_HARDWARE` were removed; they
+    had no effect. To customise the end of the application, redefine
+    `os_terminate()`
+  - `call_host()`, in `<cmsis-plus/arm/semihosting.h>`, returns `intptr_t`
+    instead of `int`
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

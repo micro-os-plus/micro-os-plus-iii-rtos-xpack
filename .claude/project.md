@@ -30,10 +30,15 @@ project; this repository is IIIe only.
 
 ## Portable core and architecture ports
 
-This repository is meant to contain **only the portable part**; a known
-exception is the Cortex-M startup, fault handler, and trace code, which
-is still in the core (see "Cortex-M code in the portable core" in
-`maintenance/docs/TODO.md`; moving it is a deferred breaking change).
+This repository contains **only the portable part**. It does not include
+`<cmsis_device.h>`, and has no architecture conditions, with two
+exceptions: the semihosting traps, in `include/cmsis-plus/semihosting.h`,
+which are common to several ports and depend only on the instruction set,
+and the Arm EABI aliases in `src/diag/trace.cpp`. The startup files whose
+content depends on the architecture remain here, since the lists of source
+files must not change, but they only include a header of the port (see "The
+port contract"). The history of the move is in
+`maintenance/docs/cortexm-code-move-plan.md`.
 The repository never builds on its own: every application must also link
 exactly one architecture port.
 The ports are separate repositories. In the µOS++ IIIe Suite, which holds
@@ -67,13 +72,32 @@ by fixed paths:
 - `include/cmsis-plus/rtos/port/os-decls.h` - port types and declarations
   (stack element type, interrupt state, scheduler/thread context types);
   included from `rtos/os-decls.h` and `rtos/os-c-decls.h`
-- `include/cmsis-plus/rtos/port/os-c-decls.h` - the C-API equivalents
+- `include/cmsis-plus/rtos/port/os-c-decls.h` - the C-API equivalents;
+  it also defines `OS_INTEGER_RTOS_PORT_CONTRACT_VERSION`, now 2, which
+  the core checks; increment it, in the core and in all the ports, only
+  for incompatible changes of a released contract
+- `include/cmsis-plus/rtos/port/os-c-inlines.h` - inline functions for
+  C and C++, included by `diag/trace.h`, so it must not include any
+  µOS++ header, or `<cmsis_device.h>`: `os_port_debug_break()`,
+  `os_port_debug_is_connected()`, and `os_port_debug_keep_accessible()`
 - `include/cmsis-plus/rtos/port/os-inlines.h` - inline implementations of
   the `os::rtos::port` functions (critical sections, context switch
   requests, clock helpers, etc.); included at the end of `rtos/os.h`
 - `src/rtos/os-core.cpp` - non-inline port code (scheduler start,
   context creation/switching, SysTick/timer handling)
 - the POSIX port also provides `src/diag/trace-posix.cpp`
+
+The ports for the cross builds also provide the headers below. They have
+function definitions, so each is included only by one file of the core.
+The core must not have default definitions of these functions: with two
+weak definitions, the linker silently takes the first one.
+
+| Port header (`rtos/port/`) | Included by | Content |
+| --- | --- | --- |
+| `exception-handlers.h` | `src/startup/exception-handlers.c` | the reset entry and the weak exception handlers; only a comment, if the device supplies them |
+| `initialize-hardware.h` | `src/startup/initialize-hardware.c` | the weak `os_startup_initialize_hardware_early()` and `os_startup_initialize_hardware()` |
+| `terminate.h` | `src/libc/stdlib/exit.c` | the weak `os_terminate()`, not used with `OS_USE_SEMIHOSTING_SYSCALLS` |
+| `trace-itm.h` | `src/diag/trace-itm.cpp` | the trace output, only with `OS_USE_TRACE_ITM`; optional |
 
 The interface the core expects from a port is declared in the
 `os::rtos::port` namespace in
@@ -82,7 +106,21 @@ The interface the core expects from a port is declared in the
 `port::scheduler`, `port::thread`). `port::interrupts::set_stack_limit()`
 is called at the beginning of `_start()`, before the BSS is cleared (it
 must not use globals); it is an empty inline function on ports without a
-hardware stack limit.
+hardware stack limit. `port::interrupts::enable()` and `disable()`
+are mandatory only for the cross builds; they act on all the interrupts,
+unlike the critical sections.
+
+The state that the reset entry must guarantee is in the description of
+`_start()`, in `src/startup/startup.cpp`. `_start()`, and the code that it
+calls, use these linker symbols: `_sidata`, `_sdata`, `_edata`,
+`__bss_start__`, `__bss_end__` (or, with several RAM regions, the
+`__data_regions_array_*` and `__bss_regions_array_*` ones), `_Heap_Begin`,
+`_Heap_Limit`, `__stack`, and the init and fini arrays. The linker script
+must also place the `.after_vectors` section, which contains `_start()`.
+
+An application built with semihosting can run without a debugger if the
+exception handlers of the port call `os_semihosting_emulate_call()`, a
+portable function declared in `semihosting.h`.
 
 When changing anything in `namespace port`, in the `port/*.h` includes,
 or in the semantics of scheduler/thread/clock internals, **check and
@@ -130,14 +168,17 @@ application (or the test platform) must provide them on the include path:
     `sys/socket.h`, `termios.h`, ...)
   - `diag/` - `trace.h` and `instrumentation.h`
   - `driver/`, `posix-driver/` - **work in progress**, mostly not built
-  - `arm/semihosting.h`, `cortexm/exception-handlers.h`
+  - `semihosting.h` - the semihosting operations and traps;
+    `arm/semihosting.h` only includes it, for compatibility
   - `os-versions.h` - version macros (update on release)
 - `src/` - implementations, mirroring `include/`, plus:
-  - `startup/` - reset/startup code, free store initialisation,
-    exception handlers
+  - `startup/` - `_start()`, free store initialisation, and the files
+    which include the reset entry, the exception handlers, and the
+    hardware initialisation from the port
   - `libc/`, `libcpp/` - newlib reentrancy, `_sbrk`, `malloc`,
     `atexit`/`exit`, `new`/`delete`, C++ runtime support
-  - `semihosting/` - semihosting syscalls
+  - `semihosting/` - semihosting syscalls, and the emulation of the
+    semihosting calls without a debugger
 - `CMakeLists.txt` and `meson.build` - define the
   `micro-os-plus-iii-rtos-interface` INTERFACE library (alias
   `micro-os-plus::iii-rtos`); they are **generated** from
@@ -363,8 +404,9 @@ unrelated code.
   exclude it on other architectures:
   - portable bare-metal code: `OS_IS_CROSS_BUILD` (from `os-versions.h`);
   - optional features: their `OS_USE_*`/`OS_INCLUDE_*` macro;
-  - Cortex-M only:
-    `defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')`; tell
+  - architecture dependent code: not in the core, but in the ports,
+    behind a function of the port contract;
+  - in the Cortex-M port, and in the devices, tell
     Mainline (v7-M, v7E-M, v8-M Main, v8.1-M) from Baseline (v6-M,
     v8-M Base) with `__ARM_ARCH_ISA_THUMB == 2`/`== 1`, not with lists
     of `__ARM_ARCH_7M__`-style macros (clang names Armv8.1-M
@@ -372,11 +414,10 @@ unrelated code.
     architectures before such tests; use the ACLE version
     `__ARM_ARCH` (6, 7, 8) only to exclude versions not yet supported,
     in one central check (as the Cortex-M port does for Armv8-M);
-  - keep architecture-specific lines small and isolated. The AArch32,
-    AArch64 and RISC-V ports are not implemented yet; where code needs
-    an architecture-specific implementation, use an explicit
-    `#error "... not yet implemented for this architecture"` instead of
-    untested code.
+  - the AArch32, AArch64 and RISC-V ports are not implemented yet; in
+    `semihosting.h`, the only place where the core needs an
+    architecture-specific implementation, use an explicit
+    `#error "... not yet implemented ..."` instead of untested code.
 - Document public APIs with Doxygen comments, consistent with the
   existing ones.
 - Each file starts with the standard µOS++ MIT licence header.

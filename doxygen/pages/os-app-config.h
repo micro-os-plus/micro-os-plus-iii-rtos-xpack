@@ -513,6 +513,12 @@
 
 /**
  * @brief Always initialise the hardware FPU.
+ *
+ * @details
+ * The FPU is initialised anyway when the compiler is configured to use
+ * it; this option is necessary only when it is enabled for other reasons.
+ *
+ * @note This option is available only for Cortex-M.
  */
 #define OS_INCLUDE_STARTUP_INIT_FP
 
@@ -730,6 +736,9 @@
  * This option requires support from the debugger, to forward the
  * SWO pin to a separate console.
  *
+ * @note This option is available only for Cortex-M Mainline (Armv7-M
+ * and later); with the ports which do not have ITM the build fails.
+ *
  * @see OS_INTEGER_TRACE_ITM_STIMULUS_PORT
  */
 #define OS_USE_TRACE_ITM
@@ -937,6 +946,8 @@
  *
  * @details
  * ITM provides 32 distinct stimulus ports for separate trace channels (0-31).
+ *
+ * @note This option is available only for Cortex-M Mainline.
  *
  * @par Default
  *  0 (zero).
