@@ -25,6 +25,7 @@
 // ----------------------------------------------------------------------------
 
 #include <cmsis-plus/rtos/os-hooks.h>
+#include <cmsis-plus/rtos/port/os-c-inlines.h>
 #include <cmsis-plus/diag/trace.h>
 #if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')
 #include <cmsis_device.h>
@@ -95,9 +96,8 @@ exit (int code)
   // If it does not want o die, loop.
   while (true)
     {
-#if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')
-      __NOP ();
-#endif
+      // Prevent the compiler from removing the loop.
+      __asm__ volatile ("");
     }
   /* NOTREACHED */
 }
@@ -136,15 +136,11 @@ _Exit (int code)
 // to terminate properly.
 #if defined(DEBUG) && defined(OS_ENABLE_BKPT_ON_EXIT)
 
-// Cortex-M Mainline: v7-M, v7E-M, v8-M Main, v8.1-M (M3, M4, M7, M33...).
-#if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M') \
-    && (__ARM_ARCH_ISA_THUMB == 2)
-  if ((CoreDebug->DHCSR & CoreDebug_DHCSR_C_DEBUGEN_Msk) != 0)
+  // Break only if the debugger is connected.
+  if (os_port_debug_is_connected ())
     {
-      // Break only if the debugger is connected.
-      __BKPT (0);
+      os_port_debug_break ();
     }
-#endif /* Cortex-M Mainline */
 
 #endif /* defined(DEBUG) */
 
@@ -153,9 +149,8 @@ _Exit (int code)
 
   while (true)
     {
-#if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')
-      __NOP ();
-#endif
+      // Prevent the compiler from removing the loop.
+      __asm__ volatile ("");
     }
   /* NOTREACHED */
 }

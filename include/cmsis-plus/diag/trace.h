@@ -29,6 +29,8 @@
 
 #include <cmsis-plus/os-versions.h>
 
+#include <cmsis-plus/rtos/port/os-c-inlines.h> // If missing, update the port.
+
 #if defined(__cplusplus)
 
 // To be effective, <stdio.h> must be included *before* this patch.
@@ -46,15 +48,16 @@
 // ----------------------------------------------------------------------------
 
 /**
- * @brief Insert a BKPT0 for debugger usage.
+ * @brief Insert a breakpoint, for debugger usage.
+ *
+ * @details
+ * The instruction is supplied by the port; on the native builds the
+ * function does nothing.
  */
 inline void __attribute__ ((always_inline))
 trace_dbg_bkpt (void)
 {
-#if defined(OS_IS_CROSS_BUILD) && defined(__arm__)
-  __asm__ volatile ("bkpt 0");
-#endif
-  // Other architectures: to be added with their ports.
+  os_port_debug_break ();
 }
 
 #if defined(TRACE)
@@ -166,7 +169,10 @@ namespace os
     // ------------------------------------------------------------------------
 
     /**
-     * @brief Insert a BKPT0 for debugger usage.
+     * @brief Insert a breakpoint, for debugger usage.
+     *
+     * @details
+     * The C++ equivalent of `trace_dbg_bkpt()`.
      */
     inline void __attribute__ ((always_inline))
     dbg_bkpt (void)

@@ -31,6 +31,12 @@
 
 #include <cmsis-plus/rtos/port/os-decls.h>
 
+#if !defined(OS_INTEGER_RTOS_PORT_CONTRACT_VERSION) \
+    || (OS_INTEGER_RTOS_PORT_CONTRACT_VERSION != 2)
+#error \
+    "This version of the RTOS requires an architecture port with the port contract version 2; update the RTOS and the port together."
+#endif
+
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>

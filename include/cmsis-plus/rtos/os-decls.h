@@ -22,6 +22,12 @@
 #endif
 // Include the non-portable portable types, enums and constants declarations.
 #include <cmsis-plus/rtos/port/os-decls.h>
+
+#if !defined(OS_INTEGER_RTOS_PORT_CONTRACT_VERSION) \
+    || (OS_INTEGER_RTOS_PORT_CONTRACT_VERSION != 2)
+#error \
+    "This version of the RTOS requires an architecture port with the port contract version 2; update the RTOS and the port together."
+#endif
 // Port compat (develop/xpack-development): the C-ABI declarations were split
 // out of the C++ <os.h> chain, but kernel C++ sources (os_systick_handler in
 // os-clocks.cpp) and the ports (os_thread_t) still rely on them being visible
@@ -835,6 +841,34 @@ namespace os
 
         bool
         in_handler_mode (void);
+
+        /**
+         * @brief Enable all the interrupts.
+         *
+         * @details
+         * Mandatory for the cross builds; the native ports do not have
+         * to define it. It is called by `_start()`, after the DATA and
+         * BSS initialisation, to enable the interrupts which the reset
+         * entry masked.
+         *
+         * It acts on the global interrupts mask of the core, unlike the
+         * critical sections, which may mask only the interrupts up to a
+         * given priority, and it does not restore a previous state.
+         */
+        void
+        enable (void);
+
+        /**
+         * @brief Disable all the interrupts.
+         *
+         * @details
+         * Mandatory for the cross builds; the native ports do not have
+         * to define it. It is called when the application terminates,
+         * so that no handler runs afterwards. It is the opposite of
+         * `enable()`, and it does not return the previous state.
+         */
+        void
+        disable (void);
 
         /**
          * @brief Set the hardware limit of the main (interrupts) stack.
