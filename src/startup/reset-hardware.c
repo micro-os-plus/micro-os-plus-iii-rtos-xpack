@@ -15,51 +15,9 @@
 
 // ----------------------------------------------------------------------------
 
-// Cortex-M specific.
-#if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')
+// Empty. Up to 7.x it defined `__reset_hardware()`, which was not used; to
+// reset the hardware when the application ends, redefine `os_terminate()`.
+// The file is kept for the projects which have their own lists of source
+// files.
 
 // ----------------------------------------------------------------------------
-
-#if defined(OS_USE_OS_APP_CONFIG_H)
-#include <cmsis-plus/os-app-config.h>
-#endif
-
-#include <cmsis-plus/diag/trace.h>
-#include <cmsis_device.h>
-
-// ----------------------------------------------------------------------------
-
-// cmsis_device.h
-// extern void __attribute__((noreturn))
-// NVIC_SystemReset (void);
-
-// ----------------------------------------------------------------------------
-
-// Forward declarations
-
-void
-__reset_hardware (void);
-
-// ----------------------------------------------------------------------------
-
-// This is the default hardware reset routine; it can be
-// redefined in the application for more complex applications.
-//
-// Called from _exit().
-
-void __attribute__ ((weak, noreturn))
-__reset_hardware (void)
-{
-#if defined(DEBUG) || defined(OS_DISABLE_RESET_HARDWARE)
-  trace_printf ("__reset_hardware()");
-  while (1)
-    __WFI ();
-#else
-  NVIC_SystemReset ();
-  __builtin_unreachable ();
-#endif
-}
-
-// ----------------------------------------------------------------------------
-
-#endif /* Cortex-M */

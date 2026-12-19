@@ -27,9 +27,6 @@
 #include <cmsis-plus/rtos/os-hooks.h>
 #include <cmsis-plus/rtos/port/os-c-inlines.h>
 #include <cmsis-plus/diag/trace.h>
-#if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')
-#include <cmsis_device.h>
-#endif
 
 #include <cmsis-plus/diag/instrumentation.h>
 
@@ -167,33 +164,12 @@ _exit (int status);
 
 // ----------------------------------------------------------------------------
 
-// Semihosting defines this function to terminate the semihosting session.
+// Semihosting defines `os_terminate()` to terminate the session. Otherwise,
+// resetting the core depends on the architecture, so the default definition
+// is in a header of the port, included only here.
 #if !defined(OS_USE_SEMIHOSTING_SYSCALLS)
-
-#if defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'M')
-
-/**
- * @details
- * The freestanding version of this function resets the MCU core,
- * using the NVIC features.
- */
-void __attribute__ ((noreturn, weak))
-os_terminate (int code __attribute__ ((unused)))
-{
-  NVIC_SystemReset ();
-  while (1)
-    ;
-  /* NOTREACHED */
-}
-
-#else
-
-// On other architectures there is no default; the port must define
-// os_terminate(), since resetting the core is architecture specific.
-
-#endif
-
-#endif
+#include <cmsis-plus/rtos/port/terminate.h>
+#endif // !defined(OS_USE_SEMIHOSTING_SYSCALLS)
 
 // ----------------------------------------------------------------------------
 
