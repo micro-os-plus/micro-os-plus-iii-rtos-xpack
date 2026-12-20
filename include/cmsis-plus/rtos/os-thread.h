@@ -1614,6 +1614,27 @@ namespace os
       internal_destroy_ (void);
 
       /**
+       * @brief Destroy this thread, if it is terminated.
+       * @par Parameters
+       *  None.
+       * @retval true The thread was destroyed by this call.
+       * @retval false The thread did not terminate yet, or it is destroyed
+       *  by another thread.
+       */
+      bool
+      internal_reap_ (void);
+
+      /**
+       * @brief Make ready the thread which waits to join this one.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_ready_joiner_ (void);
+
+      /**
        * @par Parameters
        *  None.
        * @par Returns
