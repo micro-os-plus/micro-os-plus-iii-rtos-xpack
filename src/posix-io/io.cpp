@@ -29,6 +29,7 @@
 #include <cassert>
 #include <cerrno>
 #include <cstdarg>
+#include <limits>
 
 // ----------------------------------------------------------------------------
 
@@ -361,7 +362,7 @@ namespace os
                      this, ret);
 #endif
 
-      instrumentation::posix::io::write_retval (this, 0);
+      instrumentation::posix::io::write_retval (this, ret);
       return ret;
     }
 
@@ -389,6 +390,27 @@ namespace os
           instrumentation::posix::io::writev_retval (this, -1);
           return -1;
         }
+
+      // POSIX: The sum of the lengths must not overflow a `ssize_t`; if it
+      // does, no data shall be transferred.
+      std::size_t available
+          = static_cast<std::size_t> (std::numeric_limits<ssize_t>::max ());
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
+#endif
+      for (int i = 0; i < iovcnt; ++i)
+        {
+          if (iov[i].iov_len > available)
+            {
+              errno = EINVAL;
+
+              instrumentation::posix::io::writev_retval (this, -1);
+              return -1;
+            }
+          available -= iov[i].iov_len;
+        }
+#pragma GCC diagnostic pop
 
       if (!impl ().do_is_opened ())
         {
