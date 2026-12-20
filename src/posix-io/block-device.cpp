@@ -21,6 +21,7 @@
 
 #include <cmsis-plus/posix/sys/ioctl.h>
 
+#include <algorithm>
 #include <cstring>
 #include <cassert>
 #include <cerrno>
@@ -63,6 +64,14 @@ namespace os
       }
 
 #pragma GCC diagnostic pop
+
+      // Check if all the blocks are on the device; the sum may overflow.
+      bool
+      is_in_range (block_device::blknum_t blknum, std::size_t nblocks,
+                   block_device::blknum_t num_blocks)
+      {
+        return (blknum <= num_blocks) && (nblocks <= num_blocks - blknum);
+      }
     } // namespace
 
     /**
@@ -104,7 +113,7 @@ namespace os
                      blknum, nblocks, this);
 #endif
 
-      if (blknum + nblocks > impl ().num_blocks_)
+      if (!is_in_range (blknum, nblocks, impl ().num_blocks_))
         {
           errno = EINVAL;
 
@@ -137,7 +146,7 @@ namespace os
                      blknum, nblocks, this);
 #endif
 
-      if (blknum + nblocks > impl ().num_blocks_)
+      if (!is_in_range (blknum, nblocks, impl ().num_blocks_))
         {
           errno = EINVAL;
 
@@ -328,6 +337,13 @@ namespace os
 
     // ------------------------------------------------------------------------
 
+    /**
+     * @details
+     * The offset and the length must be multiples of the size of a block.
+     *
+     * At the end of the device, only the available blocks are read; after
+     * it, the function returns 0.
+     */
     ssize_t
     block_device_impl::do_read (void* buf, std::size_t nbyte)
     {
@@ -349,11 +365,12 @@ namespace os
       blknum_t blknum
           = static_cast<std::size_t> (offset_) / block_logical_size_bytes_;
 
-      if (blknum + nblocks > num_blocks_)
+      if (blknum >= num_blocks_)
         {
-          errno = EINVAL;
-          return -1;
+          // POSIX: At the end of the device, or after it.
+          return 0;
         }
+      nblocks = std::min (nblocks, num_blocks_ - blknum);
 
       ssize_t ret = do_read_block (buf, blknum, nblocks);
       if (ret >= 0)
@@ -363,6 +380,13 @@ namespace os
       return ret;
     }
 
+    /**
+     * @details
+     * The offset and the length must be multiples of the size of a block.
+     *
+     * At the end of the device, only the blocks for which there is room are
+     * written; after it, the function fails with `ENOSPC`.
+     */
     ssize_t
     block_device_impl::do_write (const void* buf, std::size_t nbyte)
     {
@@ -384,11 +408,13 @@ namespace os
       blknum_t blknum
           = static_cast<std::size_t> (offset_) / block_logical_size_bytes_;
 
-      if (blknum + nblocks > num_blocks_)
+      if (blknum >= num_blocks_)
         {
-          errno = EINVAL;
+          // POSIX: There is no room for any bytes to be written.
+          errno = ENOSPC;
           return -1;
         }
+      nblocks = std::min (nblocks, num_blocks_ - blknum);
 
       ssize_t ret = do_write_block (buf, blknum, nblocks);
       if (ret >= 0)

@@ -106,6 +106,11 @@ and close existing issues and pull requests.
 - `BLKGETSIZE64` returns the correct size for devices of 4 GB or more on 32-bit
   platforms (#189).
 - `utime()` accepts a null pointer, which means the current time (#189).
+- **Behaviour change:** at the end of a block device, `read()` returns the
+  available bytes, or 0, and `write()` writes as many bytes as possible, or
+  fails with `ENOSPC`; before, both failed with `EINVAL`. `read_block()` and
+  `write_block()` check the range correctly for very large block numbers
+  (#190).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in
