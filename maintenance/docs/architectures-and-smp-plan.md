@@ -943,11 +943,11 @@ flash, of which the locks of newlib are about 0.6 KB; 12 bytes of RAM for each
 thread; and, if the streams are used, 48 bytes for each open stream, plus about
 60 bytes. `OS_EXCLUDE_LIBC_LOCKS` removes the locks.
 
-**Found meanwhile, not corrected:** Arm GCC 11 does not compile the Cortex-M
-port, since it warns about two compound assignments of volatile registers
-(`os-c-inlines.h`, `os-inlines.h`). With this warning allowed, the unit test
-passes. The newlib of Arm GCC 11 has no retargetable locks, so there the streams
-remain not protected.
+**Found meanwhile, corrected:** Arm GCC 11 did not compile the Cortex-M port and
+the test platforms, since it warns about the compound assignments of volatile
+registers, deprecated by C++20. They are now written as separate operations. The
+newlib of Arm GCC 11 has no retargetable locks, so there the streams remain not
+protected.
 
 The function `os_sysclock_steady_now()`, used in the manual but missing, was
 added to the C API, as in the C++ API (#60), and the old declaration
