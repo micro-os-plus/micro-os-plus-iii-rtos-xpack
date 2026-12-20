@@ -300,11 +300,68 @@ namespace os
         return true;
       }
 
+      /**
+       * @details
+       * Wake up only the threads which are in the list when the function
+       * is called, each of them once.
+       *
+       * A thread which wakes up and does not find what it waits for links
+       * itself again in this list (for example the second of two threads
+       * waiting for the same event flag, cleared by the first one). If it
+       * has a higher priority than the caller, this happens before
+       * `resume_one()` returns, so waking up threads until the list is
+       * empty would never end. Therefore the nodes are first moved to a
+       * local list. A wait which ends meanwhile, by a timeout, removes
+       * its own node, as usual.
+       *
+       * The local list is on the stack of the caller, so, when called from a
+       * thread, the scheduler is locked until the list is empty; otherwise
+       * one of the threads could kill the caller, and the others would
+       * remain in a list which no longer exists. All the threads become
+       * ready, and a single context switch is performed at the end.
+       *
+       * Can be invoked from Interrupt Service Routines.
+       */
       void
       waiting_threads_list::resume_all (void)
       {
-        while (resume_one ())
+        // In a handler the scheduler cannot be locked, but no thread runs
+        // until it returns.
+        const bool is_thread = !interrupts::in_handler_mode ();
+        scheduler::state_t state{};
+        if (is_thread)
+          {
+            state = scheduler::lock ();
+          }
+
+        waiting_threads_list local;
+        {
+          // ----- Enter critical section -------------------------------------
+          interrupts::critical_section ics;
+
+          if (!empty ())
+            {
+              utils::static_double_list_links* first = head_.next ();
+              utils::static_double_list_links* last = head_.prev ();
+
+              local.head_.next (first);
+              local.head_.prev (last);
+              first->prev (&local.head_);
+              last->next (&local.head_);
+
+              clear ();
+            }
+          // ----- Exit critical section --------------------------------------
+        }
+
+        while (local.resume_one ())
           ;
+
+        if (is_thread)
+          {
+            // Restore the state; the pending context switch is done here.
+            scheduler::locked (state);
+          }
       }
 
       // ======================================================================

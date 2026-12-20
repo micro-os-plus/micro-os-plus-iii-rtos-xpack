@@ -11,6 +11,11 @@ and close existing issues and pull requests.
 - **Behaviour change:** the variable `scheduler::current_thread_` is replaced
   by the function `scheduler::current_thread()`; the ports must be updated
   together with the RTOS (#166).
+- **Behaviour change:** when several threads wait for the same event flags,
+  condition variable, or for an object which is reset, all become ready
+  before the first one runs. Before, `event_flags::raise()` did not return
+  if two threads with a higher priority waited for the same flag and
+  cleared it (#167).
 
 ## 2026-12-17
 
