@@ -610,6 +610,9 @@ namespace os
      * function, this wait shall be terminated when the specified
      * timeout expires.
      *
+     * If the semaphore has a token when the thread runs again, the function
+     * succeeds, even if the deadline passed meanwhile.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
      * The resolution of the timeout shall be the resolution of the
@@ -701,6 +704,9 @@ namespace os
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
+      // The deadline passed while the thread waited.
+      bool is_expired = false;
+
       for (;;)
         {
           {
@@ -721,6 +727,26 @@ namespace os
               {
                 instrumentation::semaphore::timed_wait_retval (this, EINTR);
                 return EINTR;
+              }
+
+            // Still not available after the deadline; there is no wake-up
+            // to pass on.
+            if (is_expired)
+              {
+#if defined(OS_TRACE_RTOS_SEMAPHORE)
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif
+                trace::printf ("%s(%u) ETIMEDOUT @%p %s\n", __func__,
+                               static_cast<unsigned int> (timeout), this,
+                               name ());
+#pragma GCC diagnostic pop
+#endif
+                instrumentation::semaphore::timed_wait_retval (this,
+                                                               ETIMEDOUT);
+                return ETIMEDOUT;
               }
 
             // Add this thread to the semaphore waiting list,
@@ -762,28 +788,9 @@ namespace os
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-              // post() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  list_.resume_one ();
-                }
-#if defined(OS_TRACE_RTOS_SEMAPHORE)
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Wuseless-cast"
-#endif
-              trace::printf ("%s(%u) ETIMEDOUT @%p %s\n", __func__,
-                             static_cast<unsigned int> (timeout), this,
-                             name ());
-#pragma GCC diagnostic pop
-#endif
-              instrumentation::semaphore::timed_wait_retval (this, ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = clock_->steady_now () >= timeout_timestamp;
         }
 
       /* NOTREACHED */

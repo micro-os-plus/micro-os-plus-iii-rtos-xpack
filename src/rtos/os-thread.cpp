@@ -2054,6 +2054,9 @@ namespace os
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp, *this };
 
+      // The deadline passed while the thread waited.
+      bool is_expired = false;
+
       for (;;)
         {
           {
@@ -2093,6 +2096,18 @@ namespace os
                 return EINTR;
               }
 
+            // Tried after the deadline, and the flags are still not raised.
+            if (is_expired)
+              {
+#if defined(OS_TRACE_RTOS_THREAD_FLAGS)
+                trace::printf ("%s(0x%X,%u,%u) ETIMEDOUT @%p %s\n", __func__,
+                               mask, timeout, mode, this, name ());
+#endif
+                instrumentation::thread::flags_timed_wait_retval (this,
+                                                                  ETIMEDOUT);
+                return ETIMEDOUT;
+              }
+
             // Remove this thread from the ready list, if there.
             port::this_thread::prepare_suspend ();
 
@@ -2130,16 +2145,9 @@ namespace os
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-#if defined(OS_TRACE_RTOS_THREAD_FLAGS)
-              trace::printf ("%s(0x%X,%u,%u) ETIMEDOUT @%p %s\n", __func__,
-                             mask, timeout, mode, this, name ());
-#endif
-              instrumentation::thread::flags_timed_wait_retval (this,
-                                                                ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = clock_->steady_now () >= timeout_timestamp;
         }
 
       /* NOTREACHED */

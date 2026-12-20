@@ -1204,6 +1204,9 @@ namespace os
      * room in the queue shall be terminated when the specified timeout
      * expires.
      *
+     * If the operation is possible when the thread runs again, the function
+     * succeeds, even if the deadline passed meanwhile.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+timeout).
      * The resolution of the timeout shall be the resolution of the
@@ -1298,6 +1301,9 @@ namespace os
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
+      // The deadline passed while the thread waited.
+      bool is_expired = false;
+
       for (;;)
         {
           {
@@ -1315,6 +1321,20 @@ namespace os
                     instrumentation::message_queue::timed_send_retval (this,
                                                                        EINTR);
                     return EINTR;
+                  }
+
+                // Still not available after the deadline; there is no wake-up
+                // to pass on.
+                if (is_expired)
+                  {
+#if defined(OS_TRACE_RTOS_MQUEUE)
+                    trace::printf ("%s(%p,%u,%u,%u) ETIMEDOUT @%p %s\n",
+                                   __func__, msg, nbytes, mprio, timeout, this,
+                                   name ());
+#endif
+                    instrumentation::message_queue::timed_send_retval (
+                        this, ETIMEDOUT);
+                    return ETIMEDOUT;
                   }
 
                 // Add this thread to the semaphore waiting list,
@@ -1359,22 +1379,9 @@ namespace os
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-              // receive() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  send_list_.resume_one ();
-                }
-#if defined(OS_TRACE_RTOS_MQUEUE)
-              trace::printf ("%s(%p,%u,%u,%u) ETIMEDOUT @%p %s\n", __func__,
-                             msg, nbytes, mprio, timeout, this, name ());
-#endif
-              instrumentation::message_queue::timed_send_retval (this,
-                                                                 ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = clock_->steady_now () >= timeout_timestamp;
         }
 
       /* NOTREACHED */
@@ -1666,6 +1673,9 @@ namespace os
      * queue to satisfy the receive, the wait for such a message shall
      * be terminated when the specified timeout expires.
      *
+     * If the operation is possible when the thread runs again, the function
+     * succeeds, even if the deadline passed meanwhile.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
      * The resolution of the timeout shall be the resolution of the
@@ -1761,6 +1771,9 @@ namespace os
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
+      // The deadline passed while the thread waited.
+      bool is_expired = false;
+
       for (;;)
         {
           {
@@ -1778,6 +1791,19 @@ namespace os
                     instrumentation::message_queue::timed_receive_retval (
                         this, EINTR);
                     return EINTR;
+                  }
+
+                // Still not available after the deadline; there is no wake-up
+                // to pass on.
+                if (is_expired)
+                  {
+#if defined(OS_TRACE_RTOS_MQUEUE)
+                    trace::printf ("%s(%p,%u,%u) ETIMEDOUT @%p %s\n", __func__,
+                                   msg, nbytes, timeout, this, name ());
+#endif
+                    instrumentation::message_queue::timed_receive_retval (
+                        this, ETIMEDOUT);
+                    return ETIMEDOUT;
                   }
 
                 // Add this thread to the message queue receive waiting list,
@@ -1823,22 +1849,9 @@ namespace os
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-              // send() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  receive_list_.resume_one ();
-                }
-#if defined(OS_TRACE_RTOS_MQUEUE)
-              trace::printf ("%s(%p,%u,%u) ETIMEDOUT @%p %s\n", __func__, msg,
-                             nbytes, timeout, this, name ());
-#endif
-              instrumentation::message_queue::timed_receive_retval (this,
-                                                                    ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = clock_->steady_now () >= timeout_timestamp;
         }
 
       /* NOTREACHED */

@@ -1237,6 +1237,9 @@ namespace os
             // yet suspended could not wake it.
             if (!is_relock && crt_thread.interrupted ())
               {
+                // The thread may have waited before; the owner no longer
+                // inherits its priority.
+                internal_leave_wait_ (false);
                 instrumentation::mutex::lock_retval (this, EINTR);
                 return EINTR;
               }
@@ -1380,6 +1383,9 @@ namespace os
      * unlock the mutex, this wait shall be terminated when the specified
      * timeout expires.
      *
+     * If the mutex is free when the thread runs again, the function
+     * succeeds, even if the deadline passed meanwhile.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
      * The resolution of the timeout shall be the resolution of the
@@ -1487,6 +1493,9 @@ namespace os
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
+      // The deadline passed while the thread waited.
+      bool is_expired = false;
+
       for (;;)
         {
           {
@@ -1505,8 +1514,26 @@ namespace os
             // yet suspended could not wake it.
             if (crt_thread.interrupted ())
               {
+                // The thread may have waited before; the owner no longer
+                // inherits its priority.
+                internal_leave_wait_ (false);
                 instrumentation::mutex::timed_lock_retval (this, EINTR);
                 return EINTR;
+              }
+
+            // Still not available after the deadline; there is no wake-up
+            // to pass on.
+            if (is_expired)
+              {
+#if defined(OS_TRACE_RTOS_MUTEX)
+                trace::printf ("%s() ETIMEDOUT @%p %s \n", __func__, this,
+                               name ());
+#endif
+                // The owner no longer inherits the priority of this thread.
+                internal_leave_wait_ (false);
+
+                instrumentation::mutex::timed_lock_retval (this, ETIMEDOUT);
+                return ETIMEDOUT;
               }
 
             {
@@ -1540,30 +1567,20 @@ namespace os
           bool woken_by_unlock
               = scheduler::internal_unlink_node (node, timeout_node);
 
-          res = result::ok;
-
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MUTEX)
               trace::printf ("%s() EINTR @%p %s \n", __func__, this, name ());
 #endif
-              res = EINTR;
-            }
-          else if (clock_->steady_now () >= timeout_timestamp)
-            {
-#if defined(OS_TRACE_RTOS_MUTEX)
-              trace::printf ("%s() ETIMEDOUT @%p %s \n", __func__, this,
-                             name ());
-#endif
-              res = ETIMEDOUT;
-            }
-          if (res != result::ok)
-            {
               internal_leave_wait_ (woken_by_unlock);
 
-              instrumentation::mutex::timed_lock_retval (this, res);
-              return res;
+              instrumentation::mutex::timed_lock_retval (this, EINTR);
+              return EINTR;
             }
+
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = clock_->steady_now () >= timeout_timestamp;
         }
 
       /* NOTREACHED */

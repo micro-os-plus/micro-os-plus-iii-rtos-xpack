@@ -439,6 +439,9 @@ namespace os
      * The wait shall be terminated when the specified timeout
      * expires.
      *
+     * If the flags are raised when the thread runs again, the function
+     * succeeds, even if the deadline passed meanwhile.
+     *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
      * The resolution of the timeout shall be the resolution of the
@@ -516,6 +519,9 @@ namespace os
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
+      // The deadline passed while the thread waited.
+      bool is_expired = false;
+
       for (;;)
         {
           {
@@ -541,6 +547,18 @@ namespace os
               {
                 instrumentation::event_flags::timed_wait_retval (this, EINTR);
                 return EINTR;
+              }
+
+            // Tried after the deadline, and the flags are still not raised.
+            if (is_expired)
+              {
+#if defined(OS_TRACE_RTOS_EVFLAGS)
+                trace::printf ("%s(0x%X,%u,%u) ETIMEDOUT @%p %s\n", __func__,
+                               mask, timeout, mode, this, name ());
+#endif
+                instrumentation::event_flags::timed_wait_retval (this,
+                                                                 ETIMEDOUT);
+                return ETIMEDOUT;
               }
 
             // Add this thread to the event flags waiting list,
@@ -569,16 +587,9 @@ namespace os
               return EINTR;
             }
 
-          if (clock_->steady_now () >= timeout_timestamp)
-            {
-#if defined(OS_TRACE_RTOS_EVFLAGS)
-              trace::printf ("%s(0x%X,%u,%u) ETIMEDOUT @%p %s 0x%X \n",
-                             __func__, mask, timeout, mode, this, name ());
-#endif
-              instrumentation::event_flags::timed_wait_retval (this,
-                                                               ETIMEDOUT);
-              return ETIMEDOUT;
-            }
+          // The object may be available, even if the thread runs only after
+          // the deadline, so try once more.
+          is_expired = clock_->steady_now () >= timeout_timestamp;
         }
 
       /* NOTREACHED */
