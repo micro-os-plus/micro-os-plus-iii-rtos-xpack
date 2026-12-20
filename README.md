@@ -291,8 +291,9 @@ The incompatible changes, in reverse chronological order, are:
     several cores there will be a current thread for each core. In the
     thread code, use `this_thread::thread()`
   - for the cross builds, the RTOS defines the functions
-    `__cxa_get_globals()` and `__cxa_get_globals_fast()` of the C++ library;
-    an application that already defines them must remove its definitions
+    `__cxa_get_globals()`, `__cxa_get_globals_fast()`, and
+    `__cxa_guard_*()` of the C++ library; an application that already
+    defines them must remove its definitions
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`
