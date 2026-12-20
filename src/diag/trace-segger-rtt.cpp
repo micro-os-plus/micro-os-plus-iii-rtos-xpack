@@ -94,7 +94,9 @@ namespace os
       unsigned int tests = 0;
       while (tests < max_tests)
         {
-          // The number of bytes not yet read, modulo the buffer size;
+          // The difference between the write and the read positions; 0 if
+          // all was read. It is not the number of bytes not yet read, since
+          // it wraps around when the write position is the lower one, but
           // any change means that the debugger is reading.
           unsigned int remaining = SEGGER_RTT_HasDataUp (0);
           if (remaining == 0)
