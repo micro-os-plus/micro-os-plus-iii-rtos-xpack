@@ -40,6 +40,17 @@ and close existing issues and pull requests.
   the index 255 was taken for an empty queue (#174).
 - `os_sysclock_steady_now()` is added to the C API, as in the C++ API; it was
   used in the manual, but did not exist (#60).
+- more functions of the C++ API are added to the C API:
+  `os_this_thread_yield()`, `os_thread_detach()`, `os_thread_interrupt()`,
+  `os_thread_is_interrupted()`, `os_thread_flags_get()`,
+  `os_thread_get_function_args()`, `os_thread_get_priority_inherited()`,
+  `os_thread_stat_clear()`, `os_sched_stat_clear()`,
+  `os_clock_update_for_slept_time()`,
+  `os_hrclock_get_input_clock_frequency_hz()`, `os_memory_get_name()`,
+  `os_memory_get_max_allocated_bytes()`, `os_memory_get_allocations()`, and
+  `os_memory_get_deallocations()` (#176).
+- the timer states, the maximum counts, and the limits of the memory pools
+  and of the message queues are added to the C API (#176).
 - `lifo_inclusive` and `lifo_allocated` with a name link again (#171).
 - `timer::start()` and `timer::stop()` change the state in the same critical
   section as the list, so a timer that expires at the same time no longer

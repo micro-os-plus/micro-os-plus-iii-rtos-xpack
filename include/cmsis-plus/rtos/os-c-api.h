@@ -220,6 +220,21 @@ extern "C"
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+  /**
+   * @brief Clear the scheduler statistics.
+   * @par Parameters
+   *  None.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_sched_stat_clear (void);
+
+#endif
+
   /**
    * @}
    */
@@ -318,6 +333,16 @@ extern "C"
    */
   os_thread_t*
   os_this_thread (void);
+
+  /**
+   * @brief Yield execution to the next ready thread.
+   * @par Parameters
+   *  None.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_this_thread_yield (void);
 
   /**
    * @brief Suspend the current running thread to wait for an event.
@@ -547,6 +572,15 @@ extern "C"
   os_thread_set_priority (os_thread_t* thread, os_thread_prio_t prio);
 
   /**
+   * @brief Get the inherited scheduling priority.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The priority inherited from the mutexes owned by the thread,
+   *  or `os_thread_priority_none`.
+   */
+  os_thread_prio_t
+  os_thread_get_priority_inherited (os_thread_t* thread);
+
+  /**
    * @brief Force thread termination.
    * @param [in] thread Pointer to thread object instance.
    * @retval os_ok The thread was terminated.
@@ -564,6 +598,39 @@ extern "C"
    */
   os_result_t
   os_thread_join (os_thread_t* thread, void** exit_ptr);
+
+  /**
+   * @brief Detach a thread.
+   * @param [in] thread Pointer to thread object instance.
+   * @retval os_ok The thread was detached.
+   * @retval EINVAL The thread was already destroyed.
+   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+   */
+  os_result_t
+  os_thread_detach (os_thread_t* thread);
+
+  /**
+   * @brief Set or clear the interrupt flag.
+   * @param [in] thread Pointer to thread object instance.
+   * @param [in] interrupt True to interrupt the thread, false to clear
+   *  the flag.
+   * @return The previous value of the interrupt flag.
+   *
+   * @details
+   * A wait of an interrupted thread returns `EINTR`. The flag remains
+   * set until it is cleared by calling this function with `false`.
+   */
+  bool
+  os_thread_interrupt (os_thread_t* thread, bool interrupt);
+
+  /**
+   * @brief Check if the thread was interrupted.
+   * @param [in] thread Pointer to thread object instance.
+   * @retval true The thread was interrupted.
+   * @retval false The thread was not interrupted.
+   */
+  bool
+  os_thread_is_interrupted (os_thread_t* thread);
 
   /**
    * @brief Resume the thread.
@@ -591,12 +658,33 @@ extern "C"
                          os_flags_mask_t* oflags);
 
   /**
+   * @brief Get, and possibly clear, the thread event flags.
+   * @param [in] thread Pointer to thread object instance.
+   * @param [in] mask The OR-ed flags to get; if zero, all the flags are
+   *  returned, and none is cleared.
+   * @param [in] mode Mode bits; if `os_flags_mode_clear` is set, the
+   *  selected flags are cleared after reading them.
+   * @return The selected flags.
+   */
+  os_flags_mask_t
+  os_thread_flags_get (os_thread_t* thread, os_flags_mask_t mask,
+                       os_flags_mode_t mode);
+
+  /**
    * @brief Get the thread scheduler state.
    * @param [in] thread Pointer to thread object instance.
    * @return Thread scheduler state.
    */
   os_thread_state_t
   os_thread_get_state (os_thread_t* thread);
+
+  /**
+   * @brief Get the thread function arguments.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The pointer passed when the thread was created.
+   */
+  void*
+  os_thread_get_function_args (os_thread_t* thread);
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
 
@@ -759,6 +847,20 @@ extern "C"
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+  /**
+   * @brief Clear the thread statistics.
+   * @param [in] thread Pointer to thread object instance.
+   * @par Returns
+   *  Nothing.
+   */
+  void
+  os_thread_stat_clear (os_thread_t* thread);
+
+#endif
+
   /**
    * @}
    */
@@ -900,6 +1002,16 @@ extern "C"
   os_clock_set_offset (os_clock_t* clock, os_clock_offset_t offset);
 
   /**
+   * @brief Increase the internal count after a deep sleep.
+   * @param [in] clock Pointer to clock object instance.
+   * @param [in] duration Number of clock units lost during the sleep.
+   * @return The clock current steady timestamp (time units from startup).
+   */
+  os_clock_timestamp_t
+  os_clock_update_for_slept_time (os_clock_t* clock,
+                                  os_clock_duration_t duration);
+
+  /**
    * @brief Get `sysclock` (the system clock).
    * @return The address of the clock_systick instance.
    */
@@ -971,6 +1083,15 @@ extern "C"
    */
   os_result_t
   os_sysclock_wait_for (os_clock_duration_t timeout);
+
+  /**
+   * @brief Get the frequency of the high resolution clock.
+   * @par Parameters
+   *  None.
+   * @return The frequency of the `hrclock` input clock, in Hz.
+   */
+  uint32_t
+  os_hrclock_get_input_clock_frequency_hz (void);
 
 #pragma GCC diagnostic push
 #if defined(__cplusplus)
@@ -2710,6 +2831,14 @@ extern "C"
   os_memory_get_default (void);
 
   /**
+   * @brief Get the name of the memory resource.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Null terminated string.
+   */
+  const char*
+  os_memory_get_name (os_memory_t* memory);
+
+  /**
    * @brief Allocate a block of memory.
    * @param memory Pointer to a memory resource object instance.
    * @param bytes Number of bytes to allocate.
@@ -2768,6 +2897,14 @@ extern "C"
   os_memory_get_allocated_bytes (os_memory_t* memory);
 
   /**
+   * @brief Get the maximum size of allocated chunks.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of bytes.
+   */
+  size_t
+  os_memory_get_max_allocated_bytes (os_memory_t* memory);
+
+  /**
    * @brief Get the total size of free chunks.
    * @param memory Pointer to a memory resource object instance.
    * @return Number of bytes.
@@ -2790,6 +2927,22 @@ extern "C"
    */
   size_t
   os_memory_get_free_chunks (os_memory_t* memory);
+
+  /**
+   * @brief Get the number of allocations.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of calls to `os_memory_allocate()`.
+   */
+  size_t
+  os_memory_get_allocations (os_memory_t* memory);
+
+  /**
+   * @brief Get the number of deallocations.
+   * @param memory Pointer to a memory resource object instance.
+   * @return Number of calls to `os_memory_deallocate()`.
+   */
+  size_t
+  os_memory_get_deallocations (os_memory_t* memory);
 
 /**
  * @}

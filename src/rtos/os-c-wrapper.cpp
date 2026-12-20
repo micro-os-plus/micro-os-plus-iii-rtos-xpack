@@ -249,6 +249,19 @@ static_assert (os_timer_once == timer::run::once, "adjust os_timer_once");
 static_assert (os_timer_periodic == timer::run::periodic,
                "adjust os_timer_periodic");
 
+static_assert (os_timer_state_undefined == timer::state::undefined,
+               "adjust os_timer_state_undefined");
+static_assert (os_timer_state_initialized == timer::state::initialized,
+               "adjust os_timer_state_initialized");
+static_assert (os_timer_state_running == timer::state::running,
+               "adjust os_timer_state_running");
+static_assert (os_timer_state_completed == timer::state::completed,
+               "adjust os_timer_state_completed");
+static_assert (os_timer_state_stopped == timer::state::stopped,
+               "adjust os_timer_state_stopped");
+static_assert (os_timer_state_destroyed == timer::state::destroyed,
+               "adjust os_timer_state_destroyed");
+
 static_assert (os_mutex_protocol_none == mutex::protocol::none,
                "adjust os_mutex_protocol_none");
 static_assert (os_mutex_protocol_inherit == mutex::protocol::inherit,
@@ -270,6 +283,12 @@ static_assert (os_mutex_type_recursive == mutex::type::recursive,
 static_assert (os_mutex_type_default == mutex::type::default_,
                "adjust os_mutex_type_default");
 
+static_assert (os_mutex_max_count == mutex::max_count,
+               "adjust os_mutex_max_count");
+static_assert (os_semaphore_max_count_value == semaphore::max_count_value,
+               "adjust os_semaphore_max_count_value");
+static_assert (os_mempool_max_size == memory_pool::max_size,
+               "adjust os_mempool_max_size");
 static_assert (os_mqueue_max_size == message_queue::max_size,
                "adjust os_mqueue_max_size");
 static_assert (os_mqueue_max_msg_size == message_queue::max_msg_size,
@@ -559,6 +578,23 @@ os_sched_stat_get_cpu_cycles (void)
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
 
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::scheduler::statistics::clear()
+ */
+void
+os_sched_stat_clear (void)
+{
+  scheduler::statistics::clear ();
+}
+
+#endif
+
 // ----------------------------------------------------------------------------
 
 /**
@@ -658,6 +694,18 @@ os_thread_t*
 os_this_thread (void)
 {
   return (os_thread_t*)&this_thread::thread ();
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::this_thread::yield()
+ */
+void
+os_this_thread_yield (void)
+{
+  this_thread::yield ();
 }
 
 /**
@@ -915,6 +963,20 @@ os_thread_set_priority (os_thread_t* thread, os_thread_prio_t prio)
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
+ *  @ref os::rtos::thread::priority_inherited()
+ */
+os_thread_prio_t
+os_thread_get_priority_inherited (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (os_thread_prio_t)(reinterpret_cast<rtos::thread&> (*thread))
+      .priority_inherited ();
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
  *  @ref os::rtos::thread::kill()
  */
 os_result_t
@@ -936,6 +998,45 @@ os_thread_join (os_thread_t* thread, void** exit_ptr)
   assert (thread != nullptr);
   return (os_result_t) reinterpret_cast<rtos::thread&> (*thread).join (
       exit_ptr);
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::detach()
+ */
+os_result_t
+os_thread_detach (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (os_result_t)(reinterpret_cast<rtos::thread&> (*thread)).detach ();
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::interrupt()
+ */
+bool
+os_thread_interrupt (os_thread_t* thread, bool interrupt)
+{
+  assert (thread != nullptr);
+  return (reinterpret_cast<rtos::thread&> (*thread)).interrupt (interrupt);
+}
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::interrupted()
+ */
+bool
+os_thread_is_interrupted (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (reinterpret_cast<rtos::thread&> (*thread)).interrupted ();
 }
 
 /**
@@ -972,6 +1073,21 @@ os_thread_flags_raise (os_thread_t* thread, os_flags_mask_t mask,
 }
 
 /**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::flags_get()
+ */
+os_flags_mask_t
+os_thread_flags_get (os_thread_t* thread, os_flags_mask_t mask,
+                     os_flags_mode_t mode)
+{
+  assert (thread != nullptr);
+  return (os_flags_mask_t)(reinterpret_cast<rtos::thread&> (*thread))
+      .flags_get (mask, mode);
+}
+
+/**
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -983,6 +1099,19 @@ os_thread_get_state (os_thread_t* thread)
   assert (thread != nullptr);
   return reinterpret_cast<os_thread_state_t> (
       (reinterpret_cast<rtos::thread&> (*thread)).state ());
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::function_args()
+ */
+void*
+os_thread_get_function_args (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (reinterpret_cast<rtos::thread&> (*thread)).function_args ();
 }
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
@@ -1189,6 +1318,24 @@ os_thread_stat_get_cpu_cycles (os_thread_t* thread)
 }
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) */
+
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) \
+    || defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::statistics::clear()
+ */
+void
+os_thread_stat_clear (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  (reinterpret_cast<rtos::thread&> (*thread)).statistics ().clear ();
+}
+
+#endif
 
 // ----------------------------------------------------------------------------
 
@@ -1397,6 +1544,21 @@ os_clock_set_offset (os_clock_t* clock, os_clock_offset_t offset)
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
+ *  @ref os::rtos::clock::update_for_slept_time()
+ */
+os_clock_timestamp_t
+os_clock_update_for_slept_time (os_clock_t* clock,
+                                os_clock_duration_t duration)
+{
+  assert (clock != nullptr);
+  return (os_clock_timestamp_t)(reinterpret_cast<rtos::clock&> (*clock))
+      .update_for_slept_time (duration);
+}
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
  *  @ref os::rtos::sysclock
  */
 os_clock_t*
@@ -1489,6 +1651,18 @@ os_result_t
 os_sysclock_wait_for (os_clock_duration_t timeout)
 {
   return (os_result_t)sysclock.wait_for (timeout);
+}
+
+/**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::clock_highres::input_clock_frequency_hz()
+ */
+uint32_t
+os_hrclock_get_input_clock_frequency_hz (void)
+{
+  return hrclock.input_clock_frequency_hz ();
 }
 
 // ----------------------------------------------------------------------------
@@ -3316,6 +3490,22 @@ os_memory_get_default (void)
 }
 
 /**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::name()
+ */
+const char*
+os_memory_get_name (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory)).name ();
+#pragma GCC diagnostic pop
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  * @warning Not thread safe, use a scheduler critical section to protect it.
  *
@@ -3428,6 +3618,24 @@ os_memory_get_allocated_bytes (os_memory_t* memory)
  * @warning Not thread safe, use a scheduler critical section to protect it.
  *
  * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::max_allocated_bytes()
+ */
+size_t
+os_memory_get_max_allocated_bytes (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
+      .max_allocated_bytes ();
+#pragma GCC diagnostic pop
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ * @warning Not thread safe, use a scheduler critical section to protect it.
+ *
+ * @par For the complete definition, see
  *  @ref os::rtos::memory::memory_resource::free_bytes()
  */
 size_t
@@ -3474,6 +3682,42 @@ os_memory_get_free_chunks (os_memory_t* memory)
 #pragma GCC diagnostic ignored "-Wcast-align"
   return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
       .free_chunks ();
+#pragma GCC diagnostic pop
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ * @warning Not thread safe, use a scheduler critical section to protect it.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::allocations()
+ */
+size_t
+os_memory_get_allocations (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
+      .allocations ();
+#pragma GCC diagnostic pop
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ * @warning Not thread safe, use a scheduler critical section to protect it.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory::memory_resource::deallocations()
+ */
+size_t
+os_memory_get_deallocations (os_memory_t* memory)
+{
+  assert (memory != nullptr);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+  return (reinterpret_cast<rtos::memory::memory_resource&> (*memory))
+      .deallocations ();
 #pragma GCC diagnostic pop
 }
 

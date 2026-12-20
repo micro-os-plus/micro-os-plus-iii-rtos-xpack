@@ -746,6 +746,21 @@ extern "C"
    */
   typedef uint8_t os_timer_state_t;
 
+  /**
+   * @brief An enumeration with the timer states.
+   *
+   * @see os::rtos::timer::state
+   */
+  enum
+  {
+    os_timer_state_undefined = 0,
+    os_timer_state_initialized = 1,
+    os_timer_state_running = 2,
+    os_timer_state_completed = 3,
+    os_timer_state_stopped = 4,
+    os_timer_state_destroyed = 5 //
+  };
+
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wpadded"
@@ -835,6 +850,16 @@ extern "C"
    * @addtogroup cmsis-plus-rtos-c-mutex
    * @{
    */
+
+  /**
+   * @brief The maximum count of the recursive mutexes.
+   *
+   * @see os::rtos::mutex::max_count
+   */
+  enum
+  {
+    os_mutex_max_count = 0xFFFF //
+  };
 
   /**
    * @brief An enumeration with mutex protocols.
@@ -1099,6 +1124,16 @@ extern "C"
    */
   typedef int16_t os_semaphore_count_t;
 
+  /**
+   * @brief The maximum count of the semaphores.
+   *
+   * @see os::rtos::semaphore::max_count_value
+   */
+  enum
+  {
+    os_semaphore_max_count_value = 0x7FFF //
+  };
+
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wpadded"
@@ -1188,6 +1223,16 @@ extern "C"
    * @addtogroup cmsis-plus-rtos-c-mempool
    * @{
    */
+
+  /**
+   * @brief The maximum number of blocks, and the maximum block size.
+   *
+   * @see os::rtos::memory_pool::max_size
+   */
+  enum
+  {
+    os_mempool_max_size = 0xFFFF //
+  };
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
