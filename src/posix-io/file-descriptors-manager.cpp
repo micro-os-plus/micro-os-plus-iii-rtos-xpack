@@ -162,8 +162,8 @@ namespace os
 #pragma GCC diagnostic pop
         }
 
-      // Too many files open in system.
-      errno = ENFILE;
+      // POSIX: All the file descriptors are currently open.
+      errno = EMFILE;
       return -1;
     }
 
@@ -226,29 +226,27 @@ namespace os
       return 0;
     }
 
+    /**
+     * @details
+     * If the function returns a null pointer, `errno` is `EBADF`, if the
+     * descriptor is not open, or `ENOTSOCK`, if it is not a socket.
+     */
     /* class */ socket*
     file_descriptors_manager::socket (int fildes)
     {
-      assert (!rtos::interrupts::in_handler_mode ());
-      assert ((fildes >= 0) && (static_cast<std::size_t> (fildes) < size__));
-
-      rtos::scheduler::critical_section scs;
-
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
-#endif
-      auto* const io = (descriptors_array__ != nullptr)
-                           ? descriptors_array__[fildes]
-                           : nullptr;
-#pragma GCC diagnostic pop
-      if (io == nullptr
-          || io->get_type ()
-                 != static_cast<posix::io::type_t> (io::type::socket))
+      auto* const sock = io (fildes);
+      if (sock == nullptr)
         {
+          errno = EBADF;
           return nullptr;
         }
-      return reinterpret_cast<class socket*> (io);
+      if (sock->get_type ()
+          != static_cast<posix::io::type_t> (io::type::socket))
+        {
+          errno = ENOTSOCK;
+          return nullptr;
+        }
+      return reinterpret_cast<class socket*> (sock);
     }
 
     size_t

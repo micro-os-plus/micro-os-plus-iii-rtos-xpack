@@ -236,6 +236,9 @@ __posix_lseek (int fildes, off_t offset, int whence)
  * @details
  * This function shall test whether _fildes_, an open file descriptor,
  * is associated with a terminal device.
+ *
+ * The function returns 1 for a terminal, otherwise 0, with the reason in
+ * `errno`; it never returns -1.
  */
 int
 __posix_isatty (int fildes)
@@ -243,12 +246,12 @@ __posix_isatty (int fildes)
   auto* const io = posix::file_descriptors_manager::io (fildes);
   if (io == nullptr)
     {
-      if (fildes <= 2)
+      if (fildes >= 0 && fildes <= 2)
         {
-          return true; // Default TTY for STDIN/OUT/ERR.
+          return 1; // Default TTY for STDIN/OUT/ERR.
         }
       errno = EBADF;
-      return -1;
+      return 0;
     }
   return io->isatty ();
 }
@@ -267,7 +270,7 @@ __posix_tcdrain (int fildes)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -288,7 +291,7 @@ __posix_tcgetattr (int fildes, /* struct */ termios* termios_p)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -310,7 +313,7 @@ __posix_tcsetattr (int fildes, int optional_actions,
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -332,7 +335,7 @@ __posix_tcflush (int fildes, int queue_selector)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -353,7 +356,7 @@ __posix_tcsendbreak (int fildes, int duration)
   if ((io->get_type () & static_cast<posix::io::type_t> (posix::io::type::tty))
       == 0)
     {
-      errno = ESPIPE; // Not a tty.
+      errno = ENOTTY; // Not a tty.
       return -1;
     }
 
@@ -628,7 +631,7 @@ __posix_accept (int socket, /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   auto* const new_socket = io->accept (address, address_len);
@@ -647,7 +650,7 @@ __posix_bind (int socket, const /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->bind (address, address_len);
@@ -660,7 +663,7 @@ __posix_connect (int socket, const /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->connect (address, address_len);
@@ -673,7 +676,7 @@ __posix_getpeername (int socket, /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->getpeername (address, address_len);
@@ -686,7 +689,7 @@ __posix_getsockname (int socket, /* struct */ sockaddr* address,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->getsockname (address, address_len);
@@ -699,7 +702,7 @@ __posix_getsockopt (int socket, int level, int option_name, void* option_value,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->getsockopt (level, option_name, option_value, option_len);
@@ -711,7 +714,7 @@ __posix_listen (int socket, int backlog)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->listen (backlog);
@@ -723,7 +726,7 @@ __posix_recv (int socket, void* buffer, size_t length, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->recv (buffer, length, flags);
@@ -736,7 +739,7 @@ __posix_recvfrom (int socket, void* buffer, size_t length, int flags,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->recvfrom (buffer, length, flags, address, address_len);
@@ -748,7 +751,7 @@ __posix_recvmsg (int socket, /* struct */ msghdr* message, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->recvmsg (message, flags);
@@ -760,7 +763,7 @@ __posix_send (int socket, const void* buffer, size_t length, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->send (buffer, length, flags);
@@ -772,7 +775,7 @@ __posix_sendmsg (int socket, const /* struct */ msghdr* message, int flags)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->sendmsg (message, flags);
@@ -785,7 +788,7 @@ __posix_sendto (int socket, const void* message, size_t length, int flags,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->sendto (message, length, flags, dest_addr, dest_len);
@@ -798,7 +801,7 @@ __posix_setsockopt (int socket, int level, int option_name,
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->setsockopt (level, option_name, option_value, option_len);
@@ -810,7 +813,7 @@ __posix_shutdown (int socket, int how)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return io->shutdown (how);
@@ -822,7 +825,10 @@ __posix_sockatmark (int socket)
   auto* const io = posix::file_descriptors_manager::socket (socket);
   if (io == nullptr)
     {
-      errno = EBADF;
+      if (errno == ENOTSOCK)
+        {
+          errno = ENOTTY; // POSIX: Different from the other functions.
+        }
       return -1;
     }
   return io->sockatmark ();
@@ -855,8 +861,8 @@ int __attribute__ ((weak))
 __posix_readdir_r (DIR* dirp, /* struct */ dirent* entry,
                    /* struct */ dirent** result)
 {
-  errno = ENOSYS; // Not implemented
-  return -1;
+  // POSIX: The function returns the error number.
+  return ENOSYS; // Not implemented
 }
 
 int __attribute__ ((weak))

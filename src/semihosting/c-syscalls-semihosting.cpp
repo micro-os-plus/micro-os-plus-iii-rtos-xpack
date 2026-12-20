@@ -903,8 +903,8 @@ __posix_sockatmark (int socket)
 int __attribute__ ((weak))
 __posix_readdir_r (DIR* dirp, struct dirent* entry, struct dirent** result)
 {
-  errno = ENOSYS; // Not implemented
-  return -1;
+  // POSIX: The function returns the error number.
+  return ENOSYS; // Not implemented
 }
 
 int __attribute__ ((weak))

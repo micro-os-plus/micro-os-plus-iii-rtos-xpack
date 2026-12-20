@@ -500,7 +500,8 @@ namespace os
           io = os::posix::device_registry<device>::identify_device (dirpath);
           if (io != nullptr)
             {
-              // Cannot list devices (for now).
+              // A device is not a folder.
+              errno = ENOTDIR;
               instrumentation::posix::opendir_retval (nullptr);
               return nullptr;
             }
@@ -514,7 +515,7 @@ namespace os
           // registered, no need to check this condition separately.
           if (fs == nullptr)
             {
-              errno = EBADF;
+              errno = ENOENT;
               instrumentation::posix::opendir_retval (nullptr);
               return nullptr;
             }

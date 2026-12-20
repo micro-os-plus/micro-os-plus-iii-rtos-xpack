@@ -313,6 +313,12 @@ The incompatible changes, in reverse chronological order, are:
     first; `errno` is valid only after a failure. Before calling `readdir()`,
     set `errno` to zero, if the end of the folder must be distinguished from
     an error
+  - the POSIX I/O functions return the standard error numbers: `ENOENT`
+    instead of `EBADF` from `open()` and `opendir()`, `EMFILE` instead of
+    `ENFILE` from `open()` and `accept()`, `ENOTTY` instead of `ESPIPE` from
+    the `tc*()` functions, and `ENOTSOCK` instead of `EBADF` from the socket
+    functions, if the descriptor is not a socket. `isatty()` returns 0, not
+    -1, for an invalid descriptor
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

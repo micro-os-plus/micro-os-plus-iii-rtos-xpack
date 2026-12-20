@@ -123,7 +123,7 @@ namespace os
           // registered, no need to check this condition separately.
           if (fs == nullptr)
             {
-              errno = EBADF;
+              errno = ENOENT;
               instrumentation::posix::vopen_retval (nullptr);
               return nullptr;
             }
@@ -218,8 +218,10 @@ namespace os
       int fd = file_descriptors_manager::allocate (this);
       if (fd < 0)
         {
-          // If allocation failed, close this object.
+          // If allocation failed, close this object, but keep the error.
+          const int err = errno;
           impl ().do_close ();
+          errno = err;
           clear_file_descriptor ();
           return nullptr;
         }

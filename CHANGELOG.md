@@ -118,6 +118,21 @@ and close existing issues and pull requests.
   `realloc()`, no longer set `errno` to zero; it is valid only after a failure.
   Before calling `readdir()`, set `errno` to zero, if the end of the folder must
   be distinguished from an error (#192).
+- **Behaviour change:** the POSIX I/O functions return the standard error
+  numbers (#193):
+  - `open()` and `opendir()` return `ENOENT`, not `EBADF`, if there is no
+    matching device or file system; `opendir()` of a device returns `ENOTDIR`
+  - `open()` and `accept()` return `EMFILE`, not `ENFILE`, if there are no more
+    file descriptors
+  - the `tc*()` functions return `ENOTTY`, not `ESPIPE`, if the descriptor is
+    not a terminal
+  - the socket functions return `ENOTSOCK`, not `EBADF`, if the descriptor is
+    not a socket (`sockatmark()` returns `ENOTTY`); for a descriptor outside the
+    valid range, they return `EBADF`; before, they asserted in the debug builds,
+    and read outside the array of descriptors in the release builds
+  - `isatty()` returns 0, not -1, for an invalid descriptor, and no longer
+    returns 1 for the negative ones
+  - `readdir_r()`, which is not implemented, returns `ENOSYS`, not -1.
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in
