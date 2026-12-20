@@ -167,6 +167,11 @@ and close existing issues and pull requests.
   the message is sent again, after the messages of the same priority; it is
   lost if the queue is full. If a sender is killed after its message was put
   into the queue, the message remains there (#198).
+- the documentation states that each `open()` of a device may return a
+  different file descriptor, in a future minor version, so each one must be
+  closed with its own `close()`, and not used afterwards; the drivers receive
+  `do_vopen()` only at the first `open()` of a device, and `do_close()` only
+  after the last `close()`.
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

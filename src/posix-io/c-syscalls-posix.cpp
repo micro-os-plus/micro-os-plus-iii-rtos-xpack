@@ -84,6 +84,15 @@ using namespace os;
  * description. The file descriptor is used by other I/O functions to
  * refer to that file. The _path_ argument points to a pathname naming
  * the file.
+ *
+ * @par POSIX compatibility
+ *  Differences from the standard:
+ *  - a device which is already open returns the same file descriptor,
+ * with the flags of the first `open()`, instead of a new open file
+ * description (see `os::posix::device::vopen()`). A future minor version
+ * will return a new file descriptor; each file descriptor returned by
+ * `open()` must be closed with its own `close()`, and must not be used
+ * afterwards.
  */
 int
 __posix_open (const char* path, int oflag, ...)
@@ -103,6 +112,18 @@ __posix_open (const char* path, int oflag, ...)
   return io->file_descriptor ();
 }
 
+/**
+ * @details
+ * The `close()` function shall deallocate the file descriptor indicated
+ * by _fildes_, and make it available for return by subsequent calls to
+ * `open()` or other functions that allocate file descriptors.
+ *
+ * @par POSIX compatibility
+ *  Differences from the standard:
+ *  - for a device opened several times, the file descriptor remains
+ * allocated until the last `close()` (see `os::posix::device::close()`);
+ * it must not be used after its own `close()`.
+ */
 int
 __posix_close (int fildes)
 {
