@@ -508,7 +508,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post().
@@ -732,7 +732,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post() and from the clock

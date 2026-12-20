@@ -71,11 +71,11 @@ namespace os
 
       /**
        * @details
-       * Set by the port when a context switch is requested while the
-       * scheduler is locked (and, on Cortex-M, while PendSV is pending);
-       * the switch is then performed when the scheduler is unlocked.
+       * Set when a context switch is requested, and cleared by the port
+       * when the switch is done. If the scheduler is locked, the switch is
+       * done when it is unlocked.
        */
-      bool is_reschedule_pending = false;
+      bool internal_is_reschedule_pending_ = false;
 
 #if 0
       /**
@@ -154,7 +154,7 @@ namespace os
 #pragma clang diagnostic ignored "-Wglobal-constructors"
 #pragma clang diagnostic ignored "-Wexit-time-destructors"
 #endif
-      internal::ready_threads_list ready_threads_list_;
+      internal::ready_threads_list internal_ready_threads_list_;
 #pragma GCC diagnostic pop
 #endif
 
@@ -239,7 +239,7 @@ namespace os
 
         // Requests made before the start are meaningless; the port
         // start performs the first context switch.
-        is_reschedule_pending = false;
+        internal_clear_reschedule_pending ();
 
         is_started_ = true;
 
@@ -313,6 +313,26 @@ namespace os
        * @note Can be nested as many times as required without problems,
        * only the outer call will unlock the scheduler.
        *
+       * The current versions of µOS++ use a single core, where no other
+       * thread runs while the scheduler is locked. The support for several
+       * cores is planned. Code which must remain correct then can rely only
+       * on the following:
+       * - the sections exclude each other, on all the cores; therefore, data
+       * used by several threads is protected only if **all** of them lock the
+       * scheduler when they use it;
+       * - the thread which locked the scheduler is not preempted, and is
+       * not moved to another core;
+       * - the threads which do not lock the scheduler may run at the same
+       * time, on the other cores, whatever their priorities;
+       * - the interrupt handlers are not excluded.
+       *
+       * When both critical sections are needed, lock the scheduler first, and
+       * disable the interrupts inside. Do not lock the scheduler, directly or
+       * by calling a function which does it, such as `malloc()` or `new`, in
+       * an interrupts critical section. On a single core this order
+       * is not checked, but on several cores the reverse one may block
+       * two of them for ever.
+       *
        * @par Example
        *
        * @code{.cpp}
@@ -358,14 +378,17 @@ namespace os
        * Set the scheduler lock state to locked and
        * return the previous state.
        *
+       * What is protected, especially if several cores are used later, is
+       * described in os::rtos::scheduler::critical_section, which is also
+       * the recommended way to lock the scheduler.
+       *
        * @warning Cannot be invoked from Interrupt Service Routines.
        */
       namespace
       {
         // A context switch requested while the scheduler was locked was
-        // deferred by the port (see `port::scheduler::reschedule()`);
-        // perform it now, if the scheduler is started and no longer
-        // locked.
+        // deferred by `internal_reschedule()`; perform it now, if the
+        // scheduler is started and no longer locked.
         // Read the flag after the new lock state was stored: a request
         // made just before is seen here, one made just after finds the
         // scheduler unlocked and is performed by the port at once.
@@ -374,9 +397,9 @@ namespace os
         {
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
           if (is_started_ && !port::scheduler::locked ()
-              && is_reschedule_pending)
+              && is_reschedule_pending ())
             {
-              port::scheduler::reschedule ();
+              internal_reschedule ();
             }
 #endif
         }
@@ -433,6 +456,69 @@ namespace os
       /**
        * @cond ignore
        */
+
+      /**
+       * @details
+       * The tests common to all the ports. The port is called only if the
+       * request can be accepted, and the flag is already set, so
+       * `port::scheduler::reschedule()` has no conditions.
+       *
+       * When called by a thread, with the interrupts enabled and the
+       * scheduler unlocked, it returns only after the thread was selected
+       * to run again. The functions which wait rely on this: after it
+       * returns, they remove the thread from the waiting lists.
+       *
+       * Not inline, to avoid copies of it in `unlock()` and `locked()`.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      void __attribute__ ((noinline))
+      internal_reschedule (void)
+      {
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+        // Before the scheduler is started there is nothing to switch
+        // to; threads created by static constructors only become
+        // ready, and run after scheduler::start().
+        if (!is_started_)
+          {
+            return;
+          }
+
+        if (port::scheduler::locked ())
+          {
+            // Remember the request; it is performed when the scheduler is
+            // unlocked.
+            internal_set_reschedule_pending ();
+#if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
+            trace::printf ("scheduler::%s() %s deferred\n", __func__,
+                           current_thread ()->name ());
+#endif
+            return;
+          }
+
+        if (interrupts::in_handler_mode () && !is_preemptive_)
+          {
+            // Cooperative; the switch is done when a thread waits or yields.
+#if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
+            trace::printf ("scheduler::%s() %s nop\n", __func__,
+                           current_thread ()->name ());
+#endif
+            return;
+          }
+
+#if defined(OS_TRACE_RTOS_THREAD_CONTEXT)
+        trace::printf ("scheduler::%s()\n", __func__);
+#endif
+
+        instrumentation::scheduler::reschedule ();
+
+        internal_set_reschedule_pending ();
+
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
+
+        port::scheduler::reschedule ();
+      }
 
       void
       internal_link_node (internal::waiting_threads_list& list,
@@ -516,6 +602,21 @@ namespace os
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
 
+      /**
+       * @details
+       * It is not counted as a context switch; the statistics and the
+       * timestamp of the last switch are reset by `start()`.
+       */
+      void
+      internal_select_first_thread (void)
+      {
+        // unlink_head() also marks it as running.
+        internal_set_current_thread (
+            internal_ready_threads_list_.unlink_head ());
+
+        instrumentation::thread::active (current_thread ());
+      }
+
       void
       internal_switch_threads (void)
       {
@@ -563,7 +664,7 @@ namespace os
 
             // The top of the ready list gives the next thread to run.
             scheduler::internal_set_current_thread (
-                scheduler::ready_threads_list_.unlink_head ());
+                scheduler::internal_ready_threads_list_.unlink_head ());
 
             instrumentation::thread::active (scheduler::current_thread ());
           }
@@ -640,6 +741,22 @@ namespace os
        *
        * @note Can be nested as many times as required without problems,
        * only the outer call will re-enable the interrupts.
+       *
+       * The current versions of µOS++ use a single core. The support for
+       * several cores is planned; there, the sections exclude
+       * each other on all the cores, so data protected by them, in threads
+       * and in handlers, remains protected. To remain correct then:
+       * - use these sections in **all** the places which use the data,
+       * the interrupt handlers included; a handler can no longer rely on its
+       * priority, since the other cores continue to run;
+       * - do not use directly the functions which disable the interrupts of
+       * the current core, such as the CMSIS `__disable_irq()`;
+       * - do not wait, do not lock the scheduler, and do not allocate memory
+       * inside the section; see also os::rtos::scheduler::critical_section for
+       * the order of the two sections.
+       *
+       * Functions which wake up other threads can be called inside the
+       * section; the context switch is performed when the outer section ends.
        *
        * @par Example
        *

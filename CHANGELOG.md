@@ -11,6 +11,16 @@ and close existing issues and pull requests.
 - **Behaviour change:** the variable `scheduler::current_thread_` is replaced
   by the function `scheduler::current_thread()`; the ports must be updated
   together with the RTOS (#166).
+- **Behaviour change:** the variables `scheduler::ready_threads_list_` and
+  `scheduler::is_reschedule_pending` are no longer available; the second one
+  is replaced by the function `scheduler::is_reschedule_pending()`. The tests
+  which each port repeated in `port::scheduler::reschedule()` are now in the
+  core. The ports and the SystemView package must be updated together with the
+  RTOS (#177).
+- the requirements for `port::scheduler::reschedule()` and
+  `port::scheduler::switch_stacks()`, and the meaning of the critical
+  sections when several cores are used, are documented
+  (#177).
 - **Behaviour change:** `thread::join()` destroys the terminated thread
   itself, and no longer waits for the idle thread to do it; before, it was
   delayed for as long as any other thread, of any priority, was busy (#71).

@@ -328,7 +328,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           {
             // ----- Enter critical section -----------------------------------
@@ -552,7 +552,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the event flags waiting list,
           // if not already removed by raise() and from the clock

@@ -639,7 +639,7 @@ namespace os
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
       // Remove the thread from the condition variable waiting list,
       // if not already removed by signal() / broadcast().
@@ -847,7 +847,7 @@ namespace os
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
       bool timed_out;
       {

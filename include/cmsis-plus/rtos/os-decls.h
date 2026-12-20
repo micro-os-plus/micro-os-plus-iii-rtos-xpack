@@ -927,35 +927,141 @@ namespace os
 
       // ----------------------------------------------------------------------
 
+      /*
+       * With several cores, `greeting()`, `initialize()`, and the start of
+       * the clocks run only on the first core. All the other functions act
+       * on the core which calls them, so they must not assume that there is
+       * only one; `start()` is called once on each core.
+       */
       namespace scheduler
       {
 
+        /**
+         * @brief Display the configuration of the port.
+         */
         void
         greeting (void);
 
+        /**
+         * @brief Initialise the port, before any thread is created.
+         * @retval result::ok The port was initialised.
+         */
         result_t
         initialize (void);
 
+        /**
+         * @brief Select the first thread, and enter it.
+         *
+         * @details
+         * Call `rtos::scheduler::internal_select_first_thread()` with the
+         * interrupts disabled, then enter the function of the
+         * `current_thread()`, with the initial context prepared by
+         * `context::create()`, and with the interrupts enabled. The stack
+         * of the caller is no longer used.
+         */
         [[noreturn]] void
         start (void);
 
+        /**
+         * @brief Lock the scheduler.
+         * @return The previous state of the lock.
+         */
         port::scheduler::state_t
         lock (void);
 
+        /**
+         * @brief Unlock the scheduler.
+         * @return The previous state of the lock.
+         *
+         * @details
+         * The core performs the pending context switch after it.
+         */
         port::scheduler::state_t
         unlock (void);
 
+        /**
+         * @brief Set the state of the scheduler lock.
+         * @param [in] state The new state.
+         * @return The previous state of the lock.
+         */
         port::scheduler::state_t
         locked (port::scheduler::state_t state);
 
+        /**
+         * @brief Check if the scheduler is locked.
+         * @retval true No context switch is allowed.
+         * @retval false The context switches are allowed.
+         */
         bool
         locked (void);
 
+        /**
+         * @brief Perform a context switch, as soon as it is possible.
+         *
+         * @details
+         * Called only by the core, in `internal_reschedule()`, after it
+         * checked that the scheduler is started and not locked, and, in a
+         * handler, that it is preemptive. The pending flag is already set;
+         * the port clears it when it performs the switch.
+         *
+         * - In a thread, with the interrupts enabled, it is **synchronous**:
+         *   it returns only after the thread was selected to run again. The
+         *   functions which wait link the thread in a list, call it, and then
+         *   remove the thread from the list; if it returned too early, the
+         *   wake-up would be lost. Therefore, do not use an interrupt
+         *   requested by a write to a peripheral, which may be delayed,
+         *   unless the architecture can guarantee that the interrupt is
+         *   taken before the function returns.
+         * - In a thread, with the interrupts disabled, the switch is delayed
+         *   until they are enabled. The thread is not waiting in this case.
+         * - In a handler, the switch is delayed until the outermost handler
+         *   returns.
+         *
+         * Several requests may result in a single switch. After a
+         * switch, the same thread may continue to run.
+         */
         void
         reschedule (void);
 
+        /**
+         * @brief Select the next thread, and switch the stacks.
+         * @param [in] sp The stack pointer of the old thread, after its
+         * context was saved.
+         * @return The stack pointer of the new thread.
+         *
+         * @details
+         * Called only by the port, with the interrupts disabled, when it
+         * performs the switch. It clears the pending flag, stores `sp` in the
+         * context of the old thread, calls
+         * `rtos::scheduler::internal_switch_threads()`, and returns the
+         * pointer stored in the context of the `current_thread()`.
+         *
+         * Before `internal_switch_threads()` is called, the context of the
+         * old thread **must be completely saved**, and its stack **must no
+         * longer be used**: this code runs on a stack of the core, for
+         * example that of the interrupts. The old thread may already be in
+         * the list of the ready threads when the function returns, so, with
+         * several cores, another core may enter it immediately.
+         *
+         * A port which cannot leave the stack, for example one which uses
+         * the threads of a host, must ensure in another way that the old
+         * thread is not entered until it is stopped.
+         */
         stack::element_t*
         switch_stacks (stack::element_t* sp);
+
+        /**
+         * @brief Wait until an interrupt occurs.
+         *
+         * @details
+         * Called by the idle thread. If the interrupts which make threads
+         * ready can be lost between a test and the wait, use
+         * `rtos::scheduler::internal_is_any_thread_ready()`, with the
+         * interrupts disabled. It may return at any time, without
+         * a reason.
+         */
+        void
+        wait_for_interrupt (void);
 
         bool
         preemptive (void);

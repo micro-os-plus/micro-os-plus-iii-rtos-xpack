@@ -705,7 +705,7 @@ namespace os
           {
             if (ready_node_.next () == nullptr)
               {
-                scheduler::ready_threads_list_.link (ready_node_);
+                scheduler::internal_ready_threads_list_.link (ready_node_);
                 // state::ready set in above link().
               }
           }
@@ -714,7 +714,7 @@ namespace os
 
       instrumentation::thread::ready (this);
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
 #endif
 
@@ -830,7 +830,7 @@ namespace os
             // Remove from initial location and reinsert according
             // to new priority.
             ready_node_.unlink ();
-            scheduler::ready_threads_list_.link (ready_node_);
+            scheduler::internal_ready_threads_list_.link (ready_node_);
           }
         // ----- Exit critical section ----------------------------------------
       }
@@ -929,7 +929,7 @@ namespace os
             // Remove from initial location and reinsert according
             // to new priority.
             ready_node_.unlink ();
-            scheduler::ready_threads_list_.link (ready_node_);
+            scheduler::internal_ready_threads_list_.link (ready_node_);
           }
 
         if (prio_after < prio_before)
@@ -938,8 +938,8 @@ namespace os
             // it unlocks a mutex). A thread with a higher priority, which
             // became ready meanwhile, must run now. Those with the same
             // priority wait for their turn, as before the boost.
-            must_yield = !scheduler::ready_threads_list_.empty ()
-                         && (scheduler::ready_threads_list_.head ()
+            must_yield = !scheduler::internal_ready_threads_list_.empty ()
+                         && (scheduler::internal_ready_threads_list_.head ()
                                  ->thread_->priority ()
                              > this_thread::_thread ()->priority ());
           }
@@ -1117,7 +1117,7 @@ namespace os
           instrumentation::thread::suspended (
               crt_thread, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_JOIN);
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
         }
 
 #if defined(OS_TRACE_RTOS_THREAD)
@@ -1239,7 +1239,7 @@ namespace os
 
       instrumentation::thread::suspended (this, cause);
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
     }
 
     /**
@@ -1347,7 +1347,7 @@ namespace os
 
       // At this point, since the thread state is no longer 'running',
       // the thread is no longer linked in the READY list.
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
 #endif
 
@@ -1443,7 +1443,7 @@ namespace os
       if (joiner != nullptr && joiner->state_ == state::suspended
           && joiner->ready_node_.next () == nullptr)
         {
-          scheduler::ready_threads_list_.link (joiner->ready_node_);
+          scheduler::internal_ready_threads_list_.link (joiner->ready_node_);
           // state::ready set in above link().
         }
     }
@@ -1514,7 +1514,7 @@ namespace os
         // ----- Exit critical section ----------------------------------------
       }
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
     }
 #pragma GCC diagnostic pop
 
@@ -1807,7 +1807,7 @@ namespace os
           instrumentation::thread::suspended (
               this, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_THREAD_FLAGS);
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           if (interrupted ())
             {
@@ -1964,7 +1964,7 @@ namespace os
           instrumentation::thread::suspended (
               this, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_THREAD_FLAGS);
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           {
             // ----- Enter critical section -----------------------------------
@@ -2140,7 +2140,7 @@ namespace os
         // lost. `!empty()` would be the correct test, but yield() is
         // not a hot path, so it reschedules unconditionally.
         {
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
         }
 
 #endif

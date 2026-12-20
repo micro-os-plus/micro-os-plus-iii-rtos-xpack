@@ -93,7 +93,7 @@ os_systick_handler (void)
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
 
-  port::scheduler::reschedule ();
+  scheduler::internal_reschedule ();
 
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
@@ -449,7 +449,7 @@ namespace os
       instrumentation::thread::suspended (
           &crt_thread, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CLOCK);
 
-      port::scheduler::reschedule ();
+      scheduler::internal_reschedule ();
 
       {
         // ----- Enter critical section ---------------------------------------

@@ -1199,7 +1199,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the mutex waiting list,
           // if not already removed by unlock(), which wakes a single
@@ -1454,7 +1454,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the mutex waiting list,
           // if not already removed by unlock() (which wakes a single

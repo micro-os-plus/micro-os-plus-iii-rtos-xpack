@@ -217,7 +217,7 @@ os_idle (thread::func_args_t args __attribute__ ((unused)))
       //
       // Note: testing `head() != tail()` is not equivalent; it is false
       // when exactly one thread is ready.
-      if (!os::rtos::scheduler::ready_threads_list_.empty ())
+      if (scheduler::internal_is_any_thread_ready ())
         {
           this_thread::yield ();
         }

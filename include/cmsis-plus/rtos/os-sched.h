@@ -51,16 +51,20 @@ namespace os
        */
       extern bool is_started_;
 
-      // A context switch was requested while the scheduler was locked;
-      // performed when it is unlocked.
-      extern bool is_reschedule_pending;
+      // Do not use it directly; with several cores there is one for each
+      // core. Use `is_reschedule_pending()`, and the two functions which
+      // set and clear it.
+      extern bool internal_is_reschedule_pending_;
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
       extern bool is_preemptive_;
       // Do not use it directly; with several cores there is one for each
       // core. Use `current_thread()` and `internal_set_current_thread()`.
       extern thread* volatile internal_current_thread_;
-      extern internal::ready_threads_list ready_threads_list_;
+      // Used only by the core. The ports use
+      // `internal_select_first_thread()`, `internal_switch_threads()`, and
+      // `internal_is_any_thread_ready()`.
+      extern internal::ready_threads_list internal_ready_threads_list_;
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       extern internal::terminated_threads_list terminated_threads_list_;
@@ -173,19 +177,64 @@ namespace os
       thread*
       current_thread (void);
 
+      /**
+       * @brief Check if a context switch was requested, but not yet done.
+       * @par Parameters
+       *  None.
+       * @retval true A context switch is pending on the current core.
+       * @retval false No context switch is pending.
+       *
+       * @details
+       * A request remains pending while the scheduler is locked, while the
+       * interrupts are disabled, or until the interrupt handlers return.
+       *
+       * It is intended for the ports, and for the instrumentation; for
+       * example, when a handler returns, it tells if the scheduler runs
+       * next.
+       */
+      bool
+      is_reschedule_pending (void);
+
       // ----------------------------------------------------------------------
 
       /**
        * @cond ignore
        */
 
+      // Request a context switch; all the requests of the core are made
+      // with it, none with `port::scheduler::reschedule()`.
+      void
+      internal_reschedule (void);
+
+      // Called by the core, and by the ports which must delay a request
+      // that they already accepted.
+      void
+      internal_set_reschedule_pending (void);
+
+      // Called by the ports when they perform the context switch, before
+      // `internal_switch_threads()`.
+      void
+      internal_clear_reschedule_pending (void);
+
+      // Called by the ports, with the interrupts disabled, to select the
+      // next thread. The context of the old one must be already saved; see
+      // `port::scheduler::switch_stacks()`.
       void
       internal_switch_threads (void);
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
-      // Used by the core, and by the ports to enter the first thread.
-      // Call it with the interrupts disabled, or before the scheduler is
-      // started.
+      // Called once by the ports, in `port::scheduler::start()`, with the
+      // interrupts disabled, to select the thread to be entered first.
+      void
+      internal_select_first_thread (void);
+
+      // Called by the idle thread, and by the ports before they wait for
+      // an interrupt.
+      bool
+      internal_is_any_thread_ready (void);
+
+      // Used only by the core, with the interrupts disabled, or before the
+      // scheduler is started.
       void
       internal_set_current_thread (thread* th);
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
@@ -881,7 +930,54 @@ namespace os
 #endif
       }
 
+      /**
+       * @details
+       * Set when a context switch is requested, and cleared by the port when
+       * the switch is done.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      inline bool __attribute__ ((always_inline))
+      is_reschedule_pending (void)
+      {
+        return internal_is_reschedule_pending_;
+      }
+
+      /**
+       * @cond ignore
+       */
+
+      inline void __attribute__ ((always_inline))
+      internal_set_reschedule_pending (void)
+      {
+        internal_is_reschedule_pending_ = true;
+      }
+
+      inline void __attribute__ ((always_inline))
+      internal_clear_reschedule_pending (void)
+      {
+        internal_is_reschedule_pending_ = false;
+      }
+
+      /**
+       * @endcond
+       */
+
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+      /**
+       * @cond ignore
+       */
+
+      inline bool __attribute__ ((always_inline))
+      internal_is_any_thread_ready (void)
+      {
+        return !internal_ready_threads_list_.empty ();
+      }
+
+      /**
+       * @endcond
+       */
 
       /**
        * @details

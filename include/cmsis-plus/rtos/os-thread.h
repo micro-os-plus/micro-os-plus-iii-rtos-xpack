@@ -2518,7 +2518,7 @@ namespace os
           internal::waiting_thread_node& crt_node = ready_node_;
           if (crt_node.next () == nullptr)
             {
-              rtos::scheduler::ready_threads_list_.link (crt_node);
+              rtos::scheduler::internal_ready_threads_list_.link (crt_node);
               // Ready state set in above link().
             }
 

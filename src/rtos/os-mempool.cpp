@@ -592,7 +592,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the memory pool waiting list,
           // if not already removed by free().
@@ -793,7 +793,7 @@ namespace os
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          scheduler::internal_reschedule ();
 
           // Remove the thread from the memory pool waiting list,
           // if not already removed by free() and from the clock

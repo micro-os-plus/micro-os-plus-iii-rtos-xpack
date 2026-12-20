@@ -1020,10 +1020,8 @@ namespace os
       if (sent)
         {
           // internal_try_send_() resumed a waiting receiver. Rescheduling
-          // here, with the kernel lock released, lets it run at once -- as the
-          // ARM ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::send_retval (this, result::ok);
           return result::ok;
@@ -1042,30 +1040,36 @@ namespace os
             // ----- Enter critical section -----------------------------------
             interrupts::critical_section ics;
 
-            if (internal_try_send_ (msg, nbytes, mprio))
+            sent = internal_try_send_ (msg, nbytes, mprio);
+            if (!sent)
               {
-                instrumentation::message_queue::send_retval (this, result::ok);
-                return result::ok;
-              }
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::send_retval (this, EINTR);
+                    return EINTR;
+                  }
 
-            // A pending interrupt() ends the wait before blocking, since
-            // an interrupt() which arrived while this thread was not
-            // yet suspended could not wake it.
-            if (crt_thread.interrupted ())
-              {
-                instrumentation::message_queue::send_retval (this, EINTR);
-                return EINTR;
+                // Add this thread to the message queue send waiting list.
+                scheduler::internal_link_node (
+                    send_list_, node,
+                    OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_SEND);
+                // state::suspended set in above link().
               }
-
-            // Add this thread to the message queue send waiting list.
-            scheduler::internal_link_node (
-                send_list_, node,
-                OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_SEND);
-            // state::suspended set in above link().
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          // Either wait, or let the receiver resumed by
+          // internal_try_send_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (sent)
+            {
+              instrumentation::message_queue::send_retval (this, result::ok);
+              return result::ok;
+            }
 
           // Remove the thread from the message queue send waiting list,
           // if not already removed by receive().
@@ -1166,10 +1170,8 @@ namespace os
       if (sent)
         {
           // internal_try_send_() resumed a waiting receiver. Rescheduling
-          // here, with the kernel lock released, lets it run at once -- as the
-          // ARM ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::try_send_retval (this, result::ok);
           return result::ok;
@@ -1274,10 +1276,8 @@ namespace os
       if (sent)
         {
           // internal_try_send_() resumed a waiting receiver. Rescheduling
-          // here, with the kernel lock released, lets it run at once -- as the
-          // ARM ports do when PendSV is taken on the way out of the section --
-          // instead of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::timed_send_retval (this, result::ok);
           return result::ok;
@@ -1304,33 +1304,39 @@ namespace os
             // ----- Enter critical section -----------------------------------
             interrupts::critical_section ics;
 
-            if (internal_try_send_ (msg, nbytes, mprio))
+            sent = internal_try_send_ (msg, nbytes, mprio);
+            if (!sent)
               {
-                instrumentation::message_queue::timed_send_retval (this,
-                                                                   result::ok);
-                return result::ok;
-              }
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::timed_send_retval (this,
+                                                                       EINTR);
+                    return EINTR;
+                  }
 
-            // A pending interrupt() ends the wait before blocking, since
-            // an interrupt() which arrived while this thread was not
-            // yet suspended could not wake it.
-            if (crt_thread.interrupted ())
-              {
-                instrumentation::message_queue::timed_send_retval (this,
-                                                                   EINTR);
-                return EINTR;
+                // Add this thread to the semaphore waiting list,
+                // and the clock timeout list.
+                scheduler::internal_link_node (
+                    send_list_, node, clock_list, timeout_node,
+                    OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_SEND);
+                // state::suspended set in above link().
               }
-
-            // Add this thread to the semaphore waiting list,
-            // and the clock timeout list.
-            scheduler::internal_link_node (
-                send_list_, node, clock_list, timeout_node,
-                OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_SEND);
-            // state::suspended set in above link().
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          // Either wait, or let the receiver resumed by
+          // internal_try_send_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (sent)
+            {
+              instrumentation::message_queue::timed_send_retval (this,
+                                                                 result::ok);
+              return result::ok;
+            }
 
           // Remove the thread from the message queue send waiting list,
           // if not already removed by receive() and from the clock timeout
@@ -1458,9 +1464,8 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::receive_retval (this, result::ok);
           return result::ok;
@@ -1479,31 +1484,38 @@ namespace os
             // ----- Enter critical section -----------------------------------
             interrupts::critical_section ics;
 
-            if (internal_try_receive_ (msg, nbytes, mprio))
+            received = internal_try_receive_ (msg, nbytes, mprio);
+            if (!received)
               {
-                instrumentation::message_queue::receive_retval (this,
-                                                                result::ok);
-                return result::ok;
-              }
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::receive_retval (this,
+                                                                    EINTR);
+                    return EINTR;
+                  }
 
-            // A pending interrupt() ends the wait before blocking, since
-            // an interrupt() which arrived while this thread was not
-            // yet suspended could not wake it.
-            if (crt_thread.interrupted ())
-              {
-                instrumentation::message_queue::receive_retval (this, EINTR);
-                return EINTR;
+                // Add this thread to the message queue receive waiting list.
+                scheduler::internal_link_node (
+                    receive_list_, node,
+                    OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_RECEIVE);
+                // state::suspended set in above link().
               }
-
-            // Add this thread to the message queue receive waiting list.
-            scheduler::internal_link_node (
-                receive_list_, node,
-                OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_RECEIVE);
-            // state::suspended set in above link().
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          // Either wait, or let the sender resumed by
+          // internal_try_receive_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (received)
+            {
+              instrumentation::message_queue::receive_retval (this,
+                                                              result::ok);
+              return result::ok;
+            }
 
           // Remove the thread from the message queue receive waiting list,
           // if not already removed by send().
@@ -1607,9 +1619,8 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::try_receive_retval (this,
                                                               result::ok);
@@ -1728,9 +1739,8 @@ namespace os
       if (received)
         {
           // internal_try_receive_() resumed a waiting sender. Rescheduling
-          // here, with the kernel lock released, lets it run at once instead
-          // of waiting for the next tick.
-          port::scheduler::reschedule ();
+          // here, after the critical section, lets it run at once.
+          scheduler::internal_reschedule ();
 
           instrumentation::message_queue::timed_receive_retval (this,
                                                                 result::ok);
@@ -1757,33 +1767,39 @@ namespace os
             // ----- Enter critical section -----------------------------------
             interrupts::critical_section ics;
 
-            if (internal_try_receive_ (msg, nbytes, mprio))
+            received = internal_try_receive_ (msg, nbytes, mprio);
+            if (!received)
               {
-                instrumentation::message_queue::timed_receive_retval (
-                    this, result::ok);
-                return result::ok;
-              }
+                // A pending interrupt() ends the wait before blocking, since
+                // an interrupt() which arrived while this thread was not
+                // yet suspended could not wake it.
+                if (crt_thread.interrupted ())
+                  {
+                    instrumentation::message_queue::timed_receive_retval (
+                        this, EINTR);
+                    return EINTR;
+                  }
 
-            // A pending interrupt() ends the wait before blocking, since
-            // an interrupt() which arrived while this thread was not
-            // yet suspended could not wake it.
-            if (crt_thread.interrupted ())
-              {
-                instrumentation::message_queue::timed_receive_retval (this,
-                                                                      EINTR);
-                return EINTR;
+                // Add this thread to the message queue receive waiting list,
+                // and the clock timeout list.
+                scheduler::internal_link_node (
+                    receive_list_, node, clock_list, timeout_node,
+                    OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_RECEIVE);
+                // state::suspended set in above link().
               }
-
-            // Add this thread to the message queue receive waiting list,
-            // and the clock timeout list.
-            scheduler::internal_link_node (
-                receive_list_, node, clock_list, timeout_node,
-                OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_MESSAGE_QUEUE_RECEIVE);
-            // state::suspended set in above link().
             // ----- Exit critical section ------------------------------------
           }
 
-          port::scheduler::reschedule ();
+          // Either wait, or let the sender resumed by
+          // internal_try_receive_() run at once.
+          scheduler::internal_reschedule ();
+
+          if (received)
+            {
+              instrumentation::message_queue::timed_receive_retval (
+                  this, result::ok);
+              return result::ok;
+            }
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by send()and from the clock

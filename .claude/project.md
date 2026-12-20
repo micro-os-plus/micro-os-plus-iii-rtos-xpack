@@ -110,10 +110,32 @@ hardware stack limit. `port::interrupts::enable()` and `disable()`
 are mandatory only for the cross builds; they act on all the interrupts,
 unlike the critical sections.
 
-The ports read the current thread with `scheduler::current_thread()`, and
-set the first one with `scheduler::internal_set_current_thread()`. Do not
-use the variable behind them, in the core or in the ports: with several
-cores there will be one for each core.
+The ports do not use the variables of the scheduler, only these functions
+of `os::rtos::scheduler`; with several cores, there will be a set of
+variables for each core:
+
+- `current_thread()` - the current thread;
+- `internal_select_first_thread()` - called once, by
+  `port::scheduler::start()`, to select the thread to enter;
+- `internal_switch_threads()` - called by `switch_stacks()`, to select the
+  next thread;
+- `internal_is_any_thread_ready()` - called before waiting for an
+  interrupt;
+- `is_reschedule_pending()`, `internal_set_reschedule_pending()`, and
+  `internal_clear_reschedule_pending()` - the port clears the flag when it
+  performs the switch.
+
+The core requests a context switch only with
+`scheduler::internal_reschedule()`, never with
+`port::scheduler::reschedule()`. The first one has the tests common to all
+the ports (the scheduler is not started, or it is locked, or a handler runs
+in cooperative mode), and sets the pending flag; the second one only
+performs the switch. In a thread, with the interrupts enabled, the switch
+must be **synchronous**, and the context of the old thread must be completely
+saved, with its stack free, before the next thread is selected; the details
+are in the comments of `os-decls.h`. The core must not rely on the fact that
+on Cortex-M a request made in a critical section is delayed: where a function
+wakes up another thread, call `internal_reschedule()` after the section.
 
 A port that defines `OS_HAS_INTERRUPTS_STACK` also sets
 `interrupts::stack()`, when it starts the scheduler; `_start()` does not.

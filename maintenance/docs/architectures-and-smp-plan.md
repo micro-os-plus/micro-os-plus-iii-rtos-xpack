@@ -663,14 +663,14 @@ justify it.
 
 One structure for each core, in an array with `OS_INTEGER_RTOS_CPUS` elements:
 
-| Member                                     | Now                             |
-| ------------------------------------------ | ------------------------------- |
-| the current thread                         | `internal_current_thread_`      |
-| a switch is requested                      | `is_reschedule_pending`         |
-| the timestamp of the last switch           | `statistics::switch_timestamp_` |
-| the idle thread                            | `os_idle_thread`                |
-| the stack of the interrupts                | `interrupts::stack()`           |
-| the lock state, and the nesting (the port) | `lock_state`, `signal_nesting`  |
+| Member                                     | Now                               |
+| ------------------------------------------ | --------------------------------- |
+| the current thread                         | `internal_current_thread_`        |
+| a switch is requested                      | `internal_is_reschedule_pending_` |
+| the timestamp of the last switch           | `statistics::switch_timestamp_`   |
+| the idle thread                            | `os_idle_thread`                  |
+| the stack of the interrupts                | `interrupts::stack()`             |
+| the lock state, and the nesting (the port) | `lock_state`, `signal_nesting`    |
 
 **`current_thread()`** must be safe if the thread is moved to another core while
 it runs. Where the architecture has a register for it (`TPIDR_EL1`, `TPIDRPRW`,
@@ -895,30 +895,45 @@ their branches, need no further change in the core.
 
 ## Required by the new ports and by SMP
 
-| #   | Change                                                                                                                                                                                                                             | Needed by  | Cost with one core                                   |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------- |
-| 1   | `scheduler::current_thread()` instead of the variable. Done, #166                                                                                                                                                                  | SMP        | none; the QEMU images were compared                  |
-| 2   | Hide `ready_threads_list_`: `scheduler::internal_select_first_thread()`, for the start of the ports, and `scheduler::internal_is_any_thread_ready()`, for the idle thread. The ports no longer use `internal_set_current_thread()` | SMP, ports | none, inline                                         |
-| 3   | Hide `is_reschedule_pending` behind functions which set, clear, and read it. The ports and the SystemView package use them                                                                                                         | SMP, ports | none, inline                                         |
-| 4   | Move to the core the tests which each port repeats in `reschedule()`: the scheduler is not started, it is locked, or a handler runs in cooperative mode                                                                            | ports, SMP | **to be measured**; 31 calls in `src`, so not inline |
-| 5   | Write in the contract: `reschedule()` is synchronous in thread mode; the context is saved, and the stack is free, before the next thread is selected; the port functions which may run on each core                                | ports, SMP | none                                                 |
-| 6   | Document the meaning of the two critical sections with several cores, the order of the two locks, and what must not be assumed                                                                                                     | SMP        | none                                                 |
-| 7   | The corrections of the core for RV32, RV64, and AArch64, in "The state of the core"                                                                                                                                                | ports      | none                                                 |
+| #   | Change                                                                                                                                                                                                                                   | Needed by  | Cost with one core                                                          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| 1   | `scheduler::current_thread()` instead of the variable. Done, #166                                                                                                                                                                        | SMP        | none; the QEMU images were compared                                         |
+| 2   | Hide `ready_threads_list_`: `scheduler::internal_select_first_thread()`, for the start of the ports, and `scheduler::internal_is_any_thread_ready()`, for the idle thread. The ports no longer use `internal_set_current_thread()`. Done | SMP, ports | none, inline                                                                |
+| 3   | Hide `is_reschedule_pending` behind functions which set, clear, and read it. The ports and the SystemView package use them. Done                                                                                                         | SMP, ports | none, inline                                                                |
+| 4   | Move to the core the tests which each port repeats in `reschedule()`: the scheduler is not started, it is locked, or a handler runs in cooperative mode. Done                                                                            | ports, SMP | no RAM; +12 to +92 bytes of flash, with the new order in the message queues |
+| 5   | Write in the contract: `reschedule()` is synchronous in thread mode; the context is saved, and the stack is free, before the next thread is selected; the port functions which may run on each core. Done                                | ports, SMP | none                                                                        |
+| 6   | Document the meaning of the two critical sections with several cores, the order of the two locks, and what must not be assumed. Done                                                                                                     | SMP        | none                                                                        |
+| 7   | The corrections of the core for RV32, RV64, and AArch64, in "The state of the core"                                                                                                                                                      | ports      | none                                                                        |
 
 Changes 2 to 4 are incompatible for any port written by others, and change 3 for
 the instrumentation. The version 2 of the contract was not released, so it does
 not change.
 
-Change 4 is not strictly necessary. It is recommended because otherwise each of
-the new ports copies the same conditions, and SMP would change them in each
-port.
+Change 4 was not strictly necessary. It was made because otherwise each of the
+new ports copies the same conditions, and SMP would change them in each port.
+
+Changes 2 to 6 were made on 2026-12-20 (#177), as follows:
+
+- The core requests the switches only with `scheduler::internal_reschedule()`,
+  which is not inline; on the Cortex-M4F it has the same instructions as the
+  former `reschedule()` of the port. The `reschedule()` of the Cortex-M port is
+  now inline, and only sets PendSV.
+- Cost, for the release builds with GCC 15 of three test applications, on the
+  six QEMU platforms: between 12 and 92 bytes of flash, and no RAM.
+- `send()`, `receive()`, and their `timed_` variants, when they succeed after a
+  wait, also request the switch after the critical section.
+- The libucontext variant of the POSIX port is declared cooperative, as it
+  always was in practice. It is also an exception from the contract: a switch
+  requested by a thread in an interrupts critical section is performed at once.
+- The contract is in the comments of `os-decls.h`, and the meaning of the
+  critical sections in `os-core.cpp`. The latter assumes the recommended answer
+  to decision 1.
 
 ## The defects to correct
 
 All of them were corrected and committed on 2026-12-20, one commit for each.
-Except where mentioned, each has a test in the unit tests
-(`test-rtos.cpp`, "Context switches", and `test-memory.cpp`), which fails
-without the correction.
+Except where mentioned, each has a test in the unit tests (`test-rtos.cpp`,
+"Context switches", and `test-memory.cpp`), which fails without the correction.
 
 | Defect                                                                                                                     | Correction                                                                                                                                                             | Issue          |
 | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -953,10 +968,10 @@ The function `os_sysclock_steady_now()`, used in the manual but missing, was
 added to the C API, as in the C++ API (#60), and the old declaration
 `_wait_for_interrupt()` was removed.
 
-**The C API** was compared with the C++ API. The missing functions and
-constants were added, and the differences in types and members were corrected
-(the list is in `CHANGELOG.md`, #175 and #176). Not added: `thread::cancel()` (to decide), the
-optional `flags_clear()` of another thread, and, for the memory resources,
+**The C API** was compared with the C++ API. The missing functions and constants
+were added, and the differences in types and members were corrected (the list is
+in `CHANGELOG.md`, #175 and #176). Not added: `thread::cancel()` (to decide),
+the optional `flags_clear()` of another thread, and, for the memory resources,
 `max_size()`, `usable_size()`, `is_equal()`, the out of memory handler, and
 `set_default_resource()`. `mq_queue_addr` keeps its name, although it is
 `mq_queue_address` in C++. When a member is added to a C++ object, the C
@@ -965,15 +980,16 @@ sizes.
 
 **The message queues with more than 255 messages**
 (`OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS`) lost messages, and did not compile
-for Cortex-M with the warnings of the tests. They were corrected (#174); the unit
-test now uses this option, and the other tests use the default.
+for Cortex-M with the warnings of the tests. They were corrected (#174); the
+unit test now uses this option, and the other tests use the default.
 
 **The message queues** were in this list. With a wait, `send()` and `receive()`
 do not call `reschedule()` after they succeed, but `resume()` already requested
 the switch, and it is done at the end of the critical section. The order was
-correct on QEMU. The correction (`166054c1` in the fork) becomes necessary when
-`reschedule()` is synchronous in thread mode, so it must be made together with
-that change.
+correct on QEMU, so this was not a defect of the existing ports. They now call
+it (the subject of `166054c1` in the fork), and no longer rely on the request
+made by `resume()`. A unit test verifies the order; it fails with the old code
+only if the request is also removed from `resume()`.
 
 ## The features to decide
 
@@ -1036,8 +1052,9 @@ existing applications and ports:
 
 1. On `xpack-development`: commit the accessor and the corrections of the
    defects, and apply changes 2 to 6 to the core, to both ports, and to
-   SystemView.
-2. Run all the tests, and compare the images. Create the two branches.
+   SystemView. Done.
+2. Run all the tests, and compare the images. Done, except on GNU/Linux and on
+   the physical boards. Create the two branches.
 3. On `development-8.1`: develop the RV64 port up to stage 4, then RV32,
    AArch64, and AArch32. The corrections of the core that they need (change 7)
    are made on `xpack-development`, and merged forward.
@@ -1050,8 +1067,8 @@ existing applications and ports:
 1. **The meaning of `scheduler::lock()`** with several cores. Recommended:
    mutual exclusion between its users on all the cores, while the other threads
    continue to run.
-2. **The common part of `reschedule()` in the core** (change 4). Recommended, if
-   the measured cost is small.
+2. **The common part of `reschedule()` in the core** (change 4). Decided, and
+   done.
 3. **The SMP prototype before the final 8.0.0.** Recommended; it delays the
    release, but the alternative is to rely only on this analysis.
 4. **The SMP kernel is written again**, following this plan, and not derived
