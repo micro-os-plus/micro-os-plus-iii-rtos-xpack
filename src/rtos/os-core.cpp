@@ -522,7 +522,7 @@ namespace os
 
       void
       internal_link_node (internal::waiting_threads_list& list,
-                          internal::waiting_thread_node& node,
+                          internal::suspended_thread_node& node,
                           unsigned int cause)
       {
         using namespace os;
@@ -540,7 +540,7 @@ namespace os
       }
 
       bool
-      internal_unlink_node (internal::waiting_thread_node& node)
+      internal_unlink_node (internal::suspended_thread_node& node)
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
@@ -550,8 +550,9 @@ namespace os
         bool was_unlinked = node.unlinked ();
 
         // Remove the thread from the node waiting list,
-        // if not already removed.
-        node.thread_->waiting_node_ = nullptr;
+        // if not already removed. The thread still refers to the node, so
+        // if it is killed before it uses the object, another thread is
+        // resumed.
         node.unlink ();
 
         return was_unlinked;
@@ -560,7 +561,7 @@ namespace os
 
       void
       internal_link_node (internal::waiting_threads_list& list,
-                          internal::waiting_thread_node& node,
+                          internal::suspended_thread_node& node,
                           internal::clock_timestamps_list& timeout_list,
                           internal::timeout_thread_node& timeout_node,
                           unsigned int cause)
@@ -573,7 +574,7 @@ namespace os
       }
 
       bool
-      internal_unlink_node (internal::waiting_thread_node& node,
+      internal_unlink_node (internal::suspended_thread_node& node,
                             internal::timeout_thread_node& timeout_node)
       {
         // ----- Enter critical section ---------------------------------------
@@ -590,8 +591,9 @@ namespace os
         timeout_node.unlink ();
 
         // Remove the thread from the node waiting list,
-        // if not already removed.
-        node.thread_->waiting_node_ = nullptr;
+        // if not already removed. The thread still refers to the node, so
+        // if it is killed before it uses the object, another thread is
+        // resumed.
         node.unlink ();
 
         return was_unlinked;

@@ -41,6 +41,10 @@ and close existing issues and pull requests.
 - **Behaviour change:** a thread may end while it owns robust mutexes; they
   are released at once, not when the thread is destroyed. A recursive mutex of
   a terminated thread is released completely (#178).
+- `thread::kill()` passes on the wake-up received by the thread. Before, if a
+  thread resumed by `unlock()`, `post()`, `signal()`, or by a message queue or
+  a memory pool, was killed before it used the object, the other waiting
+  threads remained blocked (#179).
 - each thread has its own state of the C++ exceptions; a context switch in
   a `catch` block no longer mixes the exceptions of different threads. The
   thread objects are larger by three words (cross builds only) (#169).

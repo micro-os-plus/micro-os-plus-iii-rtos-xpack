@@ -148,6 +148,21 @@ namespace os
 
       // ======================================================================
 
+      // The node is constructed before it is linked, so the object which
+      // resumes the thread always finds it valid.
+      suspended_thread_node::suspended_thread_node (rtos::thread& th)
+          : waiting_thread_node{ th }, //
+            outer_ (th.waiting_node_)
+      {
+      }
+
+      suspended_thread_node::~suspended_thread_node ()
+      {
+        thread_->waiting_node_ = outer_;
+      }
+
+      // ======================================================================
+
       /**
        * @class waiting_threads_list
        *
@@ -192,7 +207,7 @@ namespace os
        * to itself.
        */
       void
-      waiting_threads_list::link (waiting_thread_node& node)
+      waiting_threads_list::link (suspended_thread_node& node)
       {
         thread::priority_t prio = node.thread_->priority ();
 
@@ -254,6 +269,8 @@ namespace os
                            after->thread_->priority (), prio);
 #endif
           }
+
+        node.list_ = this;
 
         insert_after (node, after);
       }
@@ -350,6 +367,14 @@ namespace os
               last->next (&local.head_);
 
               clear ();
+
+              // All are resumed, so if one of them is killed, no other one
+              // must be resumed instead; the object may not exist then.
+              for (utils::static_double_list_links* node = first;
+                   node != &local.head_; node = node->next ())
+                {
+                  static_cast<suspended_thread_node*> (node)->list_ = nullptr;
+                }
             }
           // ----- Exit critical section --------------------------------------
         }

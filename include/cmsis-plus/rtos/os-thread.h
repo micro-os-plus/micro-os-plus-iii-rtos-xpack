@@ -1411,22 +1411,22 @@ namespace os
 
       friend void
       scheduler::internal_link_node (internal::waiting_threads_list& list,
-                                     internal::waiting_thread_node& node,
+                                     internal::suspended_thread_node& node,
                                      unsigned int cause);
 
       friend bool
-      scheduler::internal_unlink_node (internal::waiting_thread_node& node);
+      scheduler::internal_unlink_node (internal::suspended_thread_node& node);
 
       friend void
       scheduler::internal_link_node (
           internal::waiting_threads_list& list,
-          internal::waiting_thread_node& node,
+          internal::suspended_thread_node& node,
           internal::clock_timestamps_list& timeout_list,
           internal::timeout_thread_node& timeout_node, unsigned int cause);
 
       friend bool
       scheduler::internal_unlink_node (
-          internal::waiting_thread_node& node,
+          internal::suspended_thread_node& node,
           internal::timeout_thread_node& timeout_node);
 
       friend void
@@ -1446,6 +1446,7 @@ namespace os
       friend class internal::ready_threads_list;
       friend class internal::thread_children_list;
       friend class internal::waiting_threads_list;
+      friend class internal::suspended_thread_node;
       friend class internal::clock_timestamps_list;
       friend class internal::terminated_threads_list;
 
@@ -1730,8 +1731,9 @@ namespace os
       // Thread waiting to join.
       thread* joiner_ = nullptr;
 
-      // Pointer to waiting node (stored on stack)
-      internal::waiting_thread_node* waiting_node_ = nullptr;
+      // Pointer to the waiting node (stored on stack), until the function
+      // which waits returns, not only while the thread is suspended.
+      internal::suspended_thread_node* waiting_node_ = nullptr;
 
       // Pointer to timeout node (stored on stack)
       internal::timeout_thread_node* clock_node_ = nullptr;

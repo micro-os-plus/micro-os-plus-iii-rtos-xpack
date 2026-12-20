@@ -1562,6 +1562,10 @@ namespace os
      *  complete (on one CPU this cannot happen, since idle destroys a
      *  thread under the scheduler lock).
      *
+     * @note If the thread waits for an object, or was just resumed by it
+     *  and did not use it yet, the object must still exist. A wake-up
+     *  received by the thread is passed to another waiting thread, if any.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t
@@ -1604,9 +1608,15 @@ namespace os
               ready_node_.unlink ();
 
               // If the thread is waiting on an event, remove it from the list.
-              if (waiting_node_ != nullptr)
+              for (auto* node = waiting_node_; node != nullptr;
+                   node = node->outer_)
                 {
-                  waiting_node_->unlink ();
+                  if (!node->unlinked ())
+                    {
+                      node->unlink ();
+                      // Not resumed, so it does not have to be replaced.
+                      node->list_ = nullptr;
+                    }
                 }
 
               // If the thread is waiting on a timeout, remove it from the
@@ -1640,6 +1650,20 @@ namespace os
             instrumentation::thread::kill_retval (this, result::ok);
             return result::ok;
           }
+
+        // If the thread was resumed by an object which resumes a single thread
+        // (for example by unlock() or post()), and did not use it yet, resume
+        // another one, otherwise the others may wait for ever. When it did,
+        // this is only a spurious wake-up. The nodes are on the stack of the
+        // thread, which still exists.
+        for (auto* node = waiting_node_; node != nullptr; node = node->outer_)
+          {
+            if (node->list_ != nullptr)
+              {
+                node->list_->resume_one ();
+              }
+          }
+        waiting_node_ = nullptr;
 
         // The must be no more children threads alive.
         assert (children_.empty ());

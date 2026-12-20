@@ -591,7 +591,7 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
 
       result_t res;
       {
@@ -627,7 +627,6 @@ namespace os
               // The thread did not block; undo internal_link_node(),
               // otherwise it would continue to run as `suspended` and
               // be lost at the next context switch.
-              crt_thread.waiting_node_ = nullptr;
               node.unlink ();
 
               crt_thread.internal_cancel_suspend_ ();
@@ -792,7 +791,7 @@ namespace os
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
-      internal::waiting_thread_node node{ crt_thread };
+      internal::suspended_thread_node node{ crt_thread };
 
       clock* clk = (clock_ != nullptr) ? clock_ : &sysclock;
       internal::clock_timestamps_list& clock_list = clk->steady_list ();
@@ -835,7 +834,6 @@ namespace os
               timeout_node.thread.clock_node_ = nullptr;
               timeout_node.unlink ();
 
-              crt_thread.waiting_node_ = nullptr;
               node.unlink ();
 
               crt_thread.internal_cancel_suspend_ ();
@@ -868,7 +866,6 @@ namespace os
 
         // Remove the thread from the condition variable waiting list,
         // if not already removed by signal() / broadcast().
-        crt_thread.waiting_node_ = nullptr;
         node.unlink ();
         // ----- Exit critical section ----------------------------------------
       }

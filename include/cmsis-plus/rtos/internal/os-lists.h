@@ -122,6 +122,83 @@ namespace os
 #pragma GCC diagnostic ignored "-Wpadded"
 #endif
 
+      class waiting_threads_list;
+
+      /**
+       * @brief Node used by a suspended thread to wait in the list of an
+       *  object.
+       * @details
+       * It is allocated on the stack of the thread, for the duration of the
+       * wait function. Since most objects resume a single thread, if that
+       * thread is killed before it uses the object, another one must be
+       * resumed; for this, the node knows its list. The thread refers to its
+       * node until the wait function returns.
+       *
+       * A wait may include another one (the condition variables also wait
+       * for the mutex), so the nodes of a thread are linked.
+       */
+      class suspended_thread_node : public waiting_thread_node
+      {
+      public:
+        /**
+         * @name Constructors & Destructor
+         * @{
+         */
+
+        /**
+         * @brief Construct a node with references to the thread.
+         * @param th Reference to the thread, the current one.
+         */
+        suspended_thread_node (thread& th);
+
+        /**
+         * @cond ignore
+         */
+
+        suspended_thread_node (const suspended_thread_node&) = delete;
+        suspended_thread_node (suspended_thread_node&&) = delete;
+        suspended_thread_node&
+        operator= (const suspended_thread_node&)
+            = delete;
+        suspended_thread_node&
+        operator= (suspended_thread_node&&)
+            = delete;
+
+        /**
+         * @endcond
+         */
+
+        /**
+         * @brief Destruct the node. Not called if the thread is killed.
+         */
+        ~suspended_thread_node ();
+
+        /**
+         * @}
+         */
+
+      public:
+        /**
+         * @name Public Member Variables
+         * @{
+         */
+
+        /**
+         * @brief Pointer to the list where the node was last linked, or
+         *  `nullptr` if no other thread must be resumed instead of this one.
+         */
+        waiting_threads_list* list_ = nullptr;
+
+        /**
+         * @brief Pointer to the node of the outer wait, or `nullptr`.
+         */
+        suspended_thread_node* outer_;
+
+        /**
+         * @}
+         */
+      };
+
       /**
        * @brief Double linked list node, with time stamp.
        */
@@ -637,7 +714,7 @@ namespace os
          *  Nothing.
          */
         void
-        link (waiting_thread_node& node);
+        link (suspended_thread_node& node);
 
         /**
          * @brief Get list head.
@@ -856,23 +933,23 @@ namespace os
 
       void
       internal_link_node (internal::waiting_threads_list& list,
-                          internal::waiting_thread_node& node,
+                          internal::suspended_thread_node& node,
                           unsigned int cause);
 
       // Return true if the node was already unlinked, by the object
       // that resumed the thread (for example post() or unlock()).
       bool
-      internal_unlink_node (internal::waiting_thread_node& node);
+      internal_unlink_node (internal::suspended_thread_node& node);
 
       void
       internal_link_node (internal::waiting_threads_list& list,
-                          internal::waiting_thread_node& node,
+                          internal::suspended_thread_node& node,
                           internal::clock_timestamps_list& timeout_list,
                           internal::timeout_thread_node& timeout_node,
                           unsigned int cause);
 
       bool
-      internal_unlink_node (internal::waiting_thread_node& node,
+      internal_unlink_node (internal::suspended_thread_node& node,
                             internal::timeout_thread_node& timeout_node);
 
       /**
