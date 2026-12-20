@@ -285,28 +285,33 @@ namespace os
 
 #else
 
-      period_ = period;
-
-      timer_node_.timestamp = clock_->steady_now () + period;
-
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
-        // If started, stop.
+        // If started, stop. Only then change the time stamp, since the list
+        // is ordered by it.
         timer_node_.unlink ();
 
+        period_ = period;
+        timer_node_.timestamp = clock_->steady_now () + period;
         clock_->steady_list ().link (timer_node_);
+
+        // Under the same lock, otherwise the timer may expire in between,
+        // and the `completed` state, set by internal_expire_(), be lost.
+        state_ = state::running;
         // ----- Exit critical section ----------------------------------------
       }
       res = result::ok;
 
 #endif
 
+#if defined(OS_USE_RTOS_PORT_TIMER)
       if (res == result::ok)
         {
           state_ = state::running;
         }
+#endif
 
       instrumentation::timer::start_retval (this, res);
       return res;
@@ -337,17 +342,19 @@ namespace os
       // Don't call this from interrupt handlers.
       os_assert_err (!interrupts::in_handler_mode (), EPERM);
 
+      result_t res;
+
+#if defined(OS_USE_RTOS_PORT_TIMER)
+
       if (state_ != state::running)
         {
           instrumentation::timer::stop_retval (this, EAGAIN);
           return EAGAIN;
         }
 
-      result_t res;
-
-#if defined(OS_USE_RTOS_PORT_TIMER)
-
       res = port::timer::stop (this);
+
+      state_ = state::stopped;
 
 #else
 
@@ -355,17 +362,23 @@ namespace os
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
-        // Under the same lock as the expiry (see internal_expire_()),
-        // which may have relinked a periodic timer.
-        timer_node_.unlink ();
-        state_ = state::stopped;
+        // Test and stop under the same lock as the expiry (see
+        // internal_expire_()), which may have relinked a periodic timer, or
+        // completed a one-shot one.
+        if (state_ == state::running)
+          {
+            timer_node_.unlink ();
+            state_ = state::stopped;
+            res = result::ok;
+          }
+        else
+          {
+            res = EAGAIN;
+          }
         // ----- Exit critical section ----------------------------------------
       }
-      res = result::ok;
 
 #endif
-
-      state_ = state::stopped;
 
       instrumentation::timer::stop_retval (this, res);
       return res;

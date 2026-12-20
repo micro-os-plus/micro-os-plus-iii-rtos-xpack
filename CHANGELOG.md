@@ -31,6 +31,9 @@ and close existing issues and pull requests.
   mutexes, if newlib was configured with retargetable locks; they can be
   excluded with `OS_EXCLUDE_LIBC_LOCKS` (#170).
 - `lifo_inclusive` and `lifo_allocated` with a name link again (#171).
+- `timer::start()` and `timer::stop()` change the state in the same critical
+  section as the list, so a timer that expires at the same time no longer
+  remains in a wrong state (#172).
 
 ## 2026-12-17
 
