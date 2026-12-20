@@ -93,7 +93,6 @@ malloc (size_t bytes)
     // ----- Begin of critical section --------------------------------------
     rtos::scheduler::critical_section scs;
 
-    errno = 0;
     mem = estd::pmr::get_default_resource ()->allocate (bytes);
     if (mem == nullptr)
       {
@@ -157,7 +156,6 @@ calloc (size_t nelem, size_t elbytes)
 {
   assert (!rtos::interrupts::in_handler_mode ());
 
-  errno = 0;
   if (nelem == 0 || elbytes == 0)
     {
       return nullptr;
@@ -275,7 +273,6 @@ realloc (void* ptr, size_t bytes)
     // ----- Begin of critical section ----------------------------------------
     rtos::scheduler::critical_section scs;
 
-    errno = 0;
     if (ptr == nullptr)
       {
         mem = estd::pmr::get_default_resource ()->allocate (bytes);

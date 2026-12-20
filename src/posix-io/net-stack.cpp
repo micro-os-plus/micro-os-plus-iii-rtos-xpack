@@ -95,8 +95,6 @@ namespace os
     class socket*
     net_stack::socket (int domain, int type, int protocol)
     {
-      errno = 0;
-
       return impl ().do_socket (domain, type, protocol);
     }
 #pragma GCC diagnostic pop

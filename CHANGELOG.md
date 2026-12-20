@@ -114,6 +114,10 @@ and close existing issues and pull requests.
 - **Behaviour change:** the option `OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS`, which
   did not compile since v6.3.14, is removed, together with the header
   `c-syscalls-aliases-newlib.h` (#191).
+- **Behaviour change:** the POSIX I/O functions, and `malloc()`, `calloc()`, and
+  `realloc()`, no longer set `errno` to zero; it is valid only after a failure.
+  Before calling `readdir()`, set `errno` to zero, if the end of the folder must
+  be distinguished from an error (#192).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

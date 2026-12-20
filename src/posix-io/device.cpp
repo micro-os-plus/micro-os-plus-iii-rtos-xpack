@@ -91,8 +91,6 @@ namespace os
                      this);
 #endif
 
-      errno = 0;
-
       int ret = 0;
       if (impl ().open_count_ == 0)
         {
@@ -131,8 +129,6 @@ namespace os
 #if defined(OS_TRACE_POSIX_IO_DEVICE)
       trace::printf ("device::%s() @%p\n", __func__, this);
 #endif
-
-      errno = 0;
 
       int ret = 0;
       if (impl ().open_count_ == 1)
@@ -183,8 +179,6 @@ namespace os
 
           return -1;
         }
-
-      errno = 0;
 
       int ret = impl ().do_vioctl (request, args);
 

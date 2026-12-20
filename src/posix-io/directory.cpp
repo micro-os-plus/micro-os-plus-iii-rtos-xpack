@@ -65,10 +65,9 @@ namespace os
 
       // assert(file_system_ != nullptr);
 
-      // POSIX requires not to change errno when end of directory is
-      // encountered. However, in this implementation, errno is
-      // always cleared when entering system calls.
-      errno = 0;
+      // POSIX requires not to change `errno` when the end of the folder is
+      // encountered, so the caller must clear it before the call, to
+      // distinguish the end from an error.
 
       // Execute the implementation specific code.
       return impl ().do_read ();
@@ -83,9 +82,6 @@ namespace os
 
       // assert(file_system_ != nullptr);
 
-      // POSIX does not mention what to do with errno.
-      errno = 0;
-
       // Execute the implementation specific code.
       impl ().do_rewind ();
     }
@@ -98,8 +94,6 @@ namespace os
 #endif
 
       // assert(file_system_ != nullptr);
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_close ();
       if (ret != 0)

@@ -491,8 +491,6 @@ namespace os
           return nullptr;
         }
 
-      errno = 0;
-
       os::posix::directory* dir;
 
       while (true)
@@ -600,8 +598,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       int ret;
       ret = impl ().do_vmkfs (options, args);
 
@@ -686,8 +682,6 @@ namespace os
               p = nullptr;
             }
         }
-
-      errno = 0;
 
       int ret = impl ().do_vmount (flags, args);
       if (ret < 0)
@@ -910,8 +904,6 @@ namespace os
           return nullptr;
         }
 
-      errno = 0;
-
       // Execute the file specific implementation code.
       // Allocation is done by the implementation, where
       // the size is known.
@@ -952,8 +944,6 @@ namespace os
           instrumentation::posix::file_system::opendir_retval (this, nullptr);
           return nullptr;
         }
-
-      errno = 0;
 
       // Execute the dir specific implementation code.
       // Allocation is done by the implementation, where
@@ -1000,8 +990,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       int ret = impl ().do_mkdir (path, mode);
 
       instrumentation::posix::file_system::mkdir_retval (this, ret);
@@ -1038,8 +1026,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       int ret = impl ().do_rmdir (path);
 
       instrumentation::posix::file_system::rmdir_retval (this, ret);
@@ -1061,8 +1047,6 @@ namespace os
           instrumentation::posix::file_system::sync_return (this);
           return;
         }
-
-      errno = 0;
 
       impl ().do_sync ();
 
@@ -1101,8 +1085,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_chmod (path, mode);
 
@@ -1140,8 +1122,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_stat (path, buf);
 
@@ -1178,8 +1158,6 @@ namespace os
           instrumentation::posix::file_system::truncate_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // Execute the implementation specific code.
       int ret = impl ().do_truncate (path, length);
@@ -1219,8 +1197,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_rename (existing, _new);
 
@@ -1257,8 +1233,6 @@ namespace os
           instrumentation::posix::file_system::unlink_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // Execute the implementation specific code.
       int ret = impl ().do_unlink (path);
@@ -1297,8 +1271,6 @@ namespace os
           instrumentation::posix::file_system::utime_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       /* struct */ utimbuf tmp;
       int ret;

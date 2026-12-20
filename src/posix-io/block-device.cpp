@@ -185,8 +185,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       switch (static_cast<unsigned int> (request))
         {
         case BLKSSZGET:
@@ -289,8 +287,6 @@ namespace os
       trace::printf ("block_device_impl::%s(%d, %d) @%p\n", __func__, offset,
                      whence, this);
 #endif
-
-      errno = 0;
 
       uint64_t position = 0;
       switch (whence)

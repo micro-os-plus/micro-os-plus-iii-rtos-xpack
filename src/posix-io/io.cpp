@@ -91,8 +91,6 @@ namespace os
           return nullptr;
         }
 
-      errno = 0;
-
       os::posix::io* io;
       const char* adjusted_path = path;
 
@@ -199,8 +197,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_close ();
 
@@ -238,7 +234,8 @@ namespace os
 
     // ------------------------------------------------------------------------
 
-    // All these wrappers are required to clear 'errno'.
+    // POSIX: No function shall set `errno` to zero, so the wrappers do not
+    // change it, except for errors.
 
     ssize_t
     io::read (void* buf, std::size_t nbyte)
@@ -272,8 +269,6 @@ namespace os
           instrumentation::posix::io::read_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // http://pubs.opengroup.org/onlinepubs/9699919799/functions/read.html
       // Before any action described below is taken, and if nbyte is zero,
@@ -334,8 +329,6 @@ namespace os
           instrumentation::posix::io::write_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // http://pubs.opengroup.org/onlinepubs/9699919799/functions/pwrite.html
       // Before any action described below is taken, and if nbyte is zero
@@ -427,8 +420,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       ssize_t ret = impl ().do_writev (iov, iovcnt);
       if (ret >= 0)
@@ -482,8 +473,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_vfcntl (cmd, args);
 
@@ -496,8 +485,6 @@ namespace os
     io::isatty (void)
     {
       instrumentation::posix::io::isatty (this);
-
-      errno = 0;
 
       // Execute the implementation specific code.
       int ret = impl ().do_isatty ();
@@ -540,8 +527,6 @@ namespace os
           return -1;
         }
 
-      errno = 0;
-
       // Execute the implementation specific code.
       int ret = impl ().do_fstat (buf);
 
@@ -565,8 +550,6 @@ namespace os
           instrumentation::posix::io::lseek_retval (this, -1);
           return -1;
         }
-
-      errno = 0;
 
       // Execute the implementation specific code.
       off_t ret = impl ().do_lseek (offset, whence);

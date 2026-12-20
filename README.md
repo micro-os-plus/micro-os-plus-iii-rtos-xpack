@@ -308,6 +308,11 @@ The incompatible changes, in reverse chronological order, are:
     replaces the functions of newlib that use the `_name()` system calls.
     If the macro is defined, remove it; the standard names are always
     defined
+  - the POSIX I/O functions, and `malloc()`, `calloc()`, and `realloc()`, no
+    longer set `errno` to zero, as POSIX requires. Test the returned value
+    first; `errno` is valid only after a failure. Before calling `readdir()`,
+    set `errno` to zero, if the end of the folder must be distinguished from
+    an error
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`
