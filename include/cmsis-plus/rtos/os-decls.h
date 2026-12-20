@@ -957,9 +957,6 @@ namespace os
         stack::element_t*
         switch_stacks (stack::element_t* sp);
 
-        void
-        _wait_for_interrupt (void);
-
         bool
         preemptive (void);
 
