@@ -592,8 +592,8 @@ extern "C"
     void* clock;
     void* allocator;
     void* allocted_stack_address;
-    size_t acquired_mutexes;
     size_t allocated_stack_size_elements;
+    size_t acquired_mutexes;
     os_thread_state_t state;
     os_thread_prio_t prio_assigned;
     os_thread_prio_t prio_inherited;
@@ -687,9 +687,9 @@ extern "C"
 
   typedef struct os_clock_node_s
   {
-    void* next;
+    void* vtbl;
     void* prev;
-    void* list;
+    void* next;
     os_clock_timestamp_t timestamp;
     void* timer;
   } os_internal_clock_timer_node_t;
@@ -841,7 +841,7 @@ extern "C"
    */
 
   // ==========================================================================
-  typedef int16_t os_mutex_count_t;
+  typedef uint16_t os_mutex_count_t;
   typedef uint8_t os_mutex_type_t;
   typedef uint8_t os_mutex_protocol_t;
   typedef uint8_t os_mutex_robustness_t;
@@ -1200,9 +1200,9 @@ extern "C"
 #if defined(OS_USE_RTOS_PORT_SEMAPHORE)
     os_semaphore_port_data_t port;
 #endif
+    os_semaphore_count_t max_count;
     os_semaphore_count_t initial_count;
     os_semaphore_count_t count;
-    os_semaphore_count_t max_count;
 
     /**
      * @endcond

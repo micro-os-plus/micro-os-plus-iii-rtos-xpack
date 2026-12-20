@@ -140,6 +140,8 @@ static_assert (sizeof (os_mutex_count_t) == sizeof (mutex::count_t),
                "adjust size of os_mutex_count_t");
 static_assert (alignof (os_mutex_count_t) == alignof (mutex::count_t),
                "adjust align of os_mutex_count_t");
+static_assert (static_cast<os_mutex_count_t> (-1) > 0,
+               "adjust sign of os_mutex_count_t");
 
 static_assert (sizeof (os_mutex_type_t) == sizeof (mutex::type_t),
                "adjust size of os_mutex_type_t");

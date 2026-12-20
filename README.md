@@ -296,6 +296,7 @@ The incompatible changes, in reverse chronological order, are:
     functions of newlib; an application that already defines them must
     remove its definitions (for the last ones, it can also define
     `OS_EXCLUDE_LIBC_LOCKS`, to keep them)
+  - `os_mutex_count_t` is unsigned, as in the C++ API
   - all the `OS_BOOL_RTOS_*` macros require a boolean value, `(true)` or
     `(false)`; before, any definition of
     `OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS`,

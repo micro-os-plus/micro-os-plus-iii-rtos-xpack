@@ -30,6 +30,8 @@ and close existing issues and pull requests.
 - the streams and the other common data of newlib are protected with
   mutexes, if newlib was configured with retargetable locks; they can be
   excluded with `OS_EXCLUDE_LIBC_LOCKS` (#170).
+- **Behaviour change:** the type `os_mutex_count_t` is unsigned, as in C++;
+  before, the default maximum count was read in C as -1 (#175).
 - **Behaviour change:** all the `OS_BOOL_RTOS_*` macros require a boolean
   value. `OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS` and
   `OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE` defined as `(false)` no
@@ -51,6 +53,8 @@ and close existing issues and pull requests.
   `os_memory_get_deallocations()` (#176).
 - the timer states, the maximum counts, and the limits of the memory pools
   and of the message queues are added to the C API (#176).
+- the members of `os_semaphore_t`, `os_thread_t`, and of the timer nodes are
+  in the same order as in the C++ objects (#175).
 - `lifo_inclusive` and `lifo_allocated` with a name link again (#171).
 - `timer::start()` and `timer::stop()` change the state in the same critical
   section as the list, so a timer that expires at the same time no longer
