@@ -1227,44 +1227,6 @@ namespace os
 
     /**
      * @details
-     * The `cancel()` function shall not return an error code of `EINTR`.
-     * If an implementation detects use of a thread ID after the end
-     * of its lifetime, it is recommended that the function should
-     * fail and report an `ESRCH` error.
-     * error number is returned.
-     *
-     * @todo Implement it properly (thread interruption is not yet
-     * fully implemented).
-     *
-     * @par POSIX compatibility
-     *  Inspired by
-     * [`pthread_cancel()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cancel.html)
-     *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
-     *
-     * @warning Cannot be invoked from Interrupt Service Routines.
-     */
-    result_t
-    thread::cancel (void)
-    {
-      instrumentation::thread::cancel (this);
-
-#if defined(OS_TRACE_RTOS_THREAD)
-      trace::printf ("%s() @%p %s\n", __func__, this, name ());
-#endif
-
-      // Don't call this from interrupt handlers.
-      os_assert_err (!interrupts::in_handler_mode (), EPERM);
-
-      // TODO: implement according to POSIX specs.
-      instrumentation::thread::cancel_retval (this, result::ok);
-      return result::ok;
-    }
-
-    /**
-     * @details
      * If the interrupt flag is true, threads waiting for
      * an event are notified immediately (actually as
      * soon as the thread priority allows it to run).
@@ -1661,6 +1623,10 @@ namespace os
      *  and did not use it yet, the object must still exist; this includes
      *  the thread which it joins. A wake-up received by the thread is passed
      *  to another waiting thread, if any.
+     *
+     * @note The C++ objects on the stack of the thread are not destructed. To
+     *  end a thread in an orderly way, ask it to return, for example with a
+     *  flag, or with `interrupt()`, then call `join()`.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

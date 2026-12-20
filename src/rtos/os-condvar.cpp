@@ -72,53 +72,14 @@ namespace os
      * priority). Thus, the scheduling policy determines which
      * thread(s) are awakened and allowed to proceed.
      *
-     * @par Cancellation and Condition Wait
+     * @par Interruption and Condition Wait
      *
-     * A condition wait, whether timed or not, is a cancellation
-     * point. That is, the functions `wait()`
-     * or `timed_wait()` are points where a pending
-     * (or concurrent) cancellation request is noticed. The reason
-     * for this is that an indefinite wait is possible at these
-     * points-whatever event is being waited for, even if the
-     * program is totally correct, might never occur; for example,
-     * some input data being awaited might never be sent. By
-     * making condition wait a cancellation point, the thread can
-     * be cancelled and perform its cancellation cleanup handler
-     * even though it may be stuck in some indefinite wait.
-     *
-     * A side-effect of acting on a cancellation request while a
-     * thread is blocked on a condition variable is to re-acquire
-     * the mutex before calling any of the cancellation cleanup
-     * handlers. This is done in order to ensure that the
-     * cancellation cleanup handler is executed in the same
-     * state as the critical code that lies both before and
-     * after the call to the condition wait function. This
-     * rule is also required when interfacing to POSIX threads
-     * from languages, such as Ada or C++, which may choose
-     * to map cancellation onto a language exception; this rule
-     * ensures that each exception handler guarding a critical
-     * section can always safely depend upon the fact that
-     * the associated mutex has already been locked regardless
-     * of exactly where within the critical section the
-     * exception was raised. Without this rule, there would
-     * not be a uniform rule that exception handlers could
-     * follow regarding the lock, and so coding would become
-     * very cumbersome.
-     *
-     * Therefore, since some statement has to be made regarding
-     * the state of the lock when a cancellation is delivered
-     * during a wait, a definition has been chosen that makes
-     * application coding most convenient and error free.
-     *
-     * When acting on a cancellation request while a thread
-     * is blocked on a condition variable, the implementation
-     * is required to ensure that the thread does not consume
-     * any condition signals directed at that condition variable
-     * if there are any other threads waiting on that condition
-     * variable. This rule is specified in order to avoid deadlock
-     * conditions that could occur if these two independent
-     * requests (one acting on a thread and the other acting on
-     * the condition variable) were not processed independently.
+     * Unlike in POSIX, a condition wait is not a cancellation point, since
+     * the threads cannot be cancelled. An indefinite wait can be ended with
+     * `thread::interrupt()`, which, for the functions `wait()` and
+     * `timed_wait()`, has the effect of a spurious wakeup: the mutex is
+     * locked again, and the thread must check its predicate, and
+     * `thread::interrupted()`.
      *
      * @par Performance of Mutexes and Condition Variables
      *
@@ -529,30 +490,9 @@ namespace os
      * condition variable and _mutex_ may be removed or replaced
      * between the time a thread is unblocked from a wait on the
      * condition variable and the time that it returns to the
-     * caller or begins cancellation cleanup, the unblocked
-     * thread shall always re-acquire the mutex specified in
-     * the condition wait operation call from which it is returning.
-     *
-     * A condition wait (whether timed or not) is a cancellation
-     * point. When the cancellability type of a thread is set to
-     * PTHREAD_CANCEL_DEFERRED, a side-effect of acting upon a
-     * cancellation request while in a condition wait is that
-     * the mutex is (in effect) re-acquired before calling the
-     * first cancellation cleanup handler. The effect is as if
-     * the thread were unblocked, allowed to execute up to the
-     * point of returning from the call to
-     * `wait()`, but at that point notices
-     * the cancellation request and instead of returning to the
-     * caller of
-     * `wait()`, starts the thread cancellation
-     * activities, which includes calling cancellation cleanup handlers.
-     *
-     * A thread that has been unblocked because it has been cancelled
-     * while blocked in a call to
-     * `wait()` shall not consume any condition
-     * signal that may be directed concurrently at the condition
-     * variable if there are other threads blocked on the condition
-     * variable.
+     * caller, the unblocked thread shall always re-acquire the mutex
+     * specified in the condition wait operation call from which it is
+     * returning.
      *
      * If `thread::interrupt()` is called for a thread which waits, the wait
      * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
@@ -708,30 +648,9 @@ namespace os
      * condition variable and _mutex_ may be removed or replaced
      * between the time a thread is unblocked from a wait on the
      * condition variable and the time that it returns to the
-     * caller or begins cancellation cleanup, the unblocked
-     * thread shall always re-acquire the mutex specified in
-     * the condition wait operation call from which it is returning.
-     *
-     * A condition wait (whether timed or not) is a cancellation
-     * point. When the cancellability type of a thread is set to
-     * PTHREAD_CANCEL_DEFERRED, a side-effect of acting upon a
-     * cancellation request while in a condition wait is that
-     * the mutex is (in effect) re-acquired before calling the
-     * first cancellation cleanup handler. The effect is as if
-     * the thread were unblocked, allowed to execute up to the
-     * point of returning from the call to
-     * `timed_wait()`, but at that point notices
-     * the cancellation request and instead of returning to the
-     * caller of `timed_wait()` or
-     * `wait()`, starts the thread cancellation
-     * activities, which includes calling cancellation cleanup handlers.
-     *
-     * A thread that has been unblocked because it has been cancelled
-     * while blocked in a call to `timed_wait()`
-     * shall not consume any condition
-     * signal that may be directed concurrently at the condition
-     * variable if there are other threads blocked on the condition
-     * variable.
+     * caller, the unblocked thread shall always re-acquire the mutex
+     * specified in the condition wait operation call from which it is
+     * returning.
      *
      * If `thread::interrupt()` is called for a thread which waits, the wait
      * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
@@ -748,9 +667,7 @@ namespace os
      *
      * The condition variable shall have a clock attribute which
      * specifies the clock that shall be used to measure the time
-     * specified by the _ticks_ argument. The
-     * `timed_wait()` function is also a
-     * cancellation point.
+     * specified by the _ticks_ argument.
      * The resolution of the timeout shall be the resolution of the
      * clock on which it is based (by default the SysTick clock for CMSIS).
      *

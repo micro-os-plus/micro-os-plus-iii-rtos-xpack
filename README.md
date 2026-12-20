@@ -319,6 +319,10 @@ The incompatible changes, in reverse chronological order, are:
     the `tc*()` functions, and `ENOTSOCK` instead of `EBADF` from the socket
     functions, if the descriptor is not a socket. `isatty()` returns 0, not
     -1, for an invalid descriptor
+  - `thread::cancel()` was removed; it did nothing, but returned
+    `result::ok`. To stop a thread, ask it to end with a flag, or with
+    `interrupt()`, and then call `join()`; `kill()` destroys it immediately,
+    without calling the C++ destructors
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

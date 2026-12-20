@@ -419,8 +419,7 @@ namespace os
      * be locked and shall remain locked until the `post()`
      * function is executed and returns successfully.
      *
-     * The function is interruptible by the delivery of an external
-     * event (signal, thread cancel, etc).
+     * The function can be interrupted with `thread::interrupt()`.
      *
      * @par POSIX compatibility
      *  Inspired by

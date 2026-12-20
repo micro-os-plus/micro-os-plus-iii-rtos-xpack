@@ -961,7 +961,7 @@ namespace os
      * If the specified message queue is full, `send()`
      * shall block
      * until space becomes available to enqueue the message, or
-     * until `send()` is cancelled/interrupted.
+     * until `send()` is interrupted.
      * If more than one
      * thread is waiting to send when space becomes available
      * in the message queue and the Priority Scheduling option is
@@ -1412,7 +1412,7 @@ namespace os
      *
      * If the message queue is empty, `receive()` shall block
      * until a message is enqueued on the message queue or until
-     * `receive()` is cancelled/interrupted. If more than one thread
+     * `receive()` is interrupted. If more than one thread
      * is waiting to receive a message when a message arrives at
      * an empty queue and the Priority Scheduling option is supported,
      * then the thread of highest priority that has been waiting the
@@ -1660,7 +1660,7 @@ namespace os
      *
      * If the message queue is empty, `timed_receive()` shall block
      * until a message is enqueued on the message queue or until
-     * `timed_receive()` is cancelled/interrupted. If more than one thread
+     * `timed_receive()` is interrupted. If more than one thread
      * is waiting to receive a message when a message arrives at
      * an empty queue and the Priority Scheduling option is supported,
      * then the thread of highest priority that has been waiting the

@@ -504,7 +504,7 @@ namespace os
      *
      * If the memory pool is empty, `alloc()` shall block
      * until a block is freed or until
-     * `alloc()` is cancelled/interrupted. If more than one thread
+     * `alloc()` is interrupted. If more than one thread
      * is waiting to allocate a block, when a block is freed
      * and the Priority Scheduling option is supported,
      * then the thread of highest priority that has been waiting the
@@ -668,7 +668,7 @@ namespace os
      *
      * If the memory pool is empty, `timed_alloc()` shall block
      * until a block is freed or until
-     * `timed_alloc()` is cancelled/interrupted. If more than one thread
+     * `timed_alloc()` is interrupted. If more than one thread
      * is waiting to allocate a block, when a block is freed
      * and the Priority Scheduling option is supported,
      * then the thread of highest priority that has been waiting the

@@ -273,16 +273,6 @@ namespace os::instrumentation
     }
 
     static void inline __attribute__ ((__always_inline__))
-    cancel (os::rtos::thread* thread)
-    {
-    }
-
-    static void inline __attribute__ ((__always_inline__))
-    cancel_retval (os::rtos::thread* thread, os::rtos::result_t res)
-    {
-    }
-
-    static void inline __attribute__ ((__always_inline__))
     interrupt (os::rtos::thread* thread)
     {
     }

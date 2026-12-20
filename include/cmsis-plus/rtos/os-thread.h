@@ -1150,16 +1150,6 @@ namespace os
        */
 
       /**
-       * @brief Cancel thread execution.
-       * @par Parameters
-       *  None.
-       * @retval result::ok The cancel request was sent to the thread.
-       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-       */
-      result_t
-      cancel (void);
-
-      /**
        * @brief Detach a thread.
        * @par Parameters
        *  None.
@@ -1224,16 +1214,9 @@ namespace os
 #if 0
       // ???
       result_t
-      set_cancel_state (int, int*);
-      result_t
-      set_cancel_type (int, int*);
-
-      result_t
       get_sched_param (int*, struct sched_param*);
       result_t
       set_sched_param (int, const struct sched_param*);
-
-      //void test_cancel(void);
 #endif
 
       // TODO: study how to integrate signals and POSIX cancellation.
@@ -2151,14 +2134,12 @@ namespace os
        * @details
        * Terminate the calling thread and make the value _value_ptr_
        * available to any successful join with the terminating thread.
-       * Any cancellation cleanup handlers that have been pushed and
-       * not yet popped shall be popped in the reverse order that
-       * they were pushed and then executed. After all cancellation
-       * cleanup handlers have been executed, if the thread has any
-       * thread-specific data, appropriate destructor functions
-       * shall be called in an unspecified order. Thread termination
+       * Unlike in POSIX, there are no cancellation cleanup handlers,
+       * and no thread-specific data. The C++ objects on the stack of
+       * the thread are not destructed. Thread termination
        * does not release any application visible process resources,
-       * including, but not limited to, mutexes and file descriptors,
+       * including, but not limited to, file descriptors and mutexes
+       * (except the robust ones),
        * nor does it perform any process-level cleanup actions,
        * including, but not limited to, calling any `atexit()` routines
        * that may exist.
@@ -2167,10 +2148,6 @@ namespace os
        * from the start routine that was used to create it.
        * The function's return value shall serve as the thread's
        * exit code.
-       * The behaviour of `internal_exit_()` is undefined if called from a
-       * cancellation cleanup handler or destructor function that
-       * was invoked as a result of either an implicit or explicit
-       * call to `exit()`.
        * After a thread has terminated, the result of access to
        * local (auto) variables of the thread is undefined.
        * Thus, references to local variables of the exiting
