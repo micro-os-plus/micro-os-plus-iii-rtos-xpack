@@ -90,6 +90,17 @@ and close existing issues and pull requests.
   registered yet; before, it always used a null pointer (#186).
 - the instrumentation gets the number of bytes written by `write()`; before, it
   always got 0 (#187).
+- **Behaviour change:** `rename()` fails with `EXDEV` if the two names are on
+  different file systems; before, it used a wrong name, possibly read from
+  outside the string (#188).
+- **Behaviour change:** if `umount()` fails, the file system remains mounted;
+  before, it could no longer be used, or unmounted (#188).
+- a path is below a mount point only if this ends at a separator, so
+  `/ramdisk/file` is no longer searched in the file system mounted at `/ram`;
+  with nested mount points, the longest one is used (#188).
+- `open()` returns a null pointer in C++ if there are no more file descriptors;
+  before, it returned a closed file, which was never deallocated (#188).
+- `file_system::mounted_path()` is defined; before, it was only declared (#188).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

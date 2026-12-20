@@ -799,6 +799,13 @@ namespace os
       return name_;
     }
 
+    // Null if not mounted.
+    inline const char*
+    file_system::mounted_path (void)
+    {
+      return mounted_path_;
+    }
+
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #elif defined(__GNUC__)
