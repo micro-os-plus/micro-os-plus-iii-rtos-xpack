@@ -616,16 +616,21 @@ namespace os
     void
     mutex::internal_init_ (void)
     {
+      thread* previous_owner = owner_;
+
       owner_ = nullptr;
       owner_links_.unlink ();
       count_ = 0;
       prio_ceiling_ = initial_prio_ceiling_;
-      boosted_prio_ = thread::priority::none;
       owner_dead_ = false;
       consistent_ = true;
       recoverable_ = true;
 
 #if !defined(OS_USE_RTOS_PORT_MUTEX)
+
+      // After reset(), the previous owner no longer inherits the priority
+      // of the waiting threads, or the ceiling.
+      internal_update_inherited_ (previous_owner);
 
       // Wake-up all threads, if any.
       // Need not be inside the critical section,
@@ -700,15 +705,13 @@ namespace os
               // blocked on any of these robust mutexes or not.
 
               // Boost priority.
-              boosted_prio_ = prio_ceiling_;
-              if (boosted_prio_ > owner_->priority_inherited ())
-                {
-                  // ----- Enter uncritical section ---------------------------
-                  scheduler::uncritical_section sucs;
-
-                  owner_->priority_inherited (boosted_prio_);
-                  // ----- Exit uncritical section ----------------------------
-                }
+              internal_update_inherited_ (th);
+            }
+          else if (protocol_ == protocol::inherit && !list_.empty ())
+            {
+              // Other threads already wait for this mutex; the new owner
+              // inherits their priority.
+              internal_update_inherited_ (th);
             }
 
 #if defined(OS_TRACE_RTOS_MUTEX)
@@ -781,94 +784,13 @@ namespace os
       else
         {
           // Try to lock when not owner (another thread requested the mutex).
-
-          // POSIX: When a thread makes a call to mutex::lock(), the mutex was
-          // initialised with the protocol attribute having the value
-          // mutex::protocol::inherit, when the calling thread is blocked
-          // because the mutex is owned by another thread, that owner thread
-          // shall inherit the priority level of the calling thread as long
-          // as it continues to own the mutex. The implementation shall
-          // update its execution priority to the maximum of its assigned
-          // priority and all its inherited priorities.
-          // Furthermore, if this owner thread itself becomes blocked on
-          // another mutex with the protocol attribute having the value
-          // mutex::protocol::inherit, the same priority inheritance effect
-          // shall be propagated to this other owner thread, in a recursive
-          // manner.
-          if (protocol_ == protocol::inherit)
-            {
-              thread::priority_t prio = th->priority ();
-              if ((boosted_prio_ == thread::priority::none)
-                  || (prio > boosted_prio_))
-                {
-                  boosted_prio_ = prio;
-                }
-
-              if (owner_links_.unlinked ())
-                {
-                  mutexes_list* th_list
-                      = reinterpret_cast<mutexes_list*> (&owner_->mutexes_);
-                  th_list->link (*this);
-                }
-
-              // Boost owner priority.
-              //
-              // The owner is captured HERE, while the kernel lock is still
-              // held, and the captured pointer -- not the member -- is the
-              // one dereferenced below.
-              //
-              // The reason is the uncritical section itself: it releases the
-              // kernel lock (`priority_inherited()` ends in a yield, which
-              // must not run scheduler-locked), and while it is open the
-              // owner can finish its own `unlock()` on another CPU.
-              // `internal_unlock_()` ends by setting `owner_` to nullptr, so
-              // re-reading the member after the section -- which is exactly
-              // what `owner_->priority_inherited(...)` compiles to -- then
-              // dereferences a null pointer.
-              //
-              // Every SMP port has this window. It was found on the POSIX
-              // host port, where `scheduler::unlock()`/`lock()` is two
-              // `pthread_sigmask()` system calls rather than a handful of
-              // instructions: that widens the window enough to turn a rare
-              // race into the common case (smp_test2 faulted in 21 runs out
-              // of 25 on four CPUs).
-              /* class */ thread* owner = owner_;
-
-              if ((owner != nullptr)
-                  && (boosted_prio_ > owner->priority_inherited ()))
-                {
-                  {
-                    // ----- Enter uncritical section -------------------------
-                    scheduler::uncritical_section sucs;
-
-                    // Still the owner? If it released the mutex while this
-                    // section was open there is nothing to inherit, and
-                    // boosting it anyway would leave behind an inherited
-                    // priority that no later unlock() would ever clear.
-                    if (owner_ == owner)
-                      {
-                        owner->priority_inherited (boosted_prio_);
-                      }
-                    // ----- Exit uncritical section --------------------------
-                  }
-
-                  // Released while the section was open? Then that unlock()
-                  // found no waiter to hand the mutex to, and blocking now
-                  // would wait for a wake-up that already happened. Decide
-                  // again, back under the lock.
-                  if (owner_ != owner)
-                    {
-                      return internal_try_lock_ (th);
-                    }
-                }
-
+          // With the inherit protocol, the owner inherits the priority of
+          // this thread only if it blocks, not when the function is called
+          // by try_lock(); see `internal_update_inherited_()`.
 #if defined(OS_TRACE_RTOS_MUTEX)
-              trace::printf ("%s() @%p %s boost %u by %p %s \n", __func__,
-                             this, name (), boosted_prio_, th, th->name ());
+          trace::printf ("%s() @%p %s EWOULDBLOCK by %p %s\n", __func__, this,
+                         name (), th, th->name ());
 #endif
-
-              return EWOULDBLOCK;
-            }
         }
 
       // Block anyway.
@@ -890,14 +812,101 @@ namespace os
 #endif
       for (auto&& mx : *thread_mutexes)
         {
-          if (mx.boosted_prio_ > max_prio)
+          thread::priority_t prio = thread::priority::none;
+          if (mx.protocol_ == protocol::protect)
             {
-              max_prio = mx.boosted_prio_;
+              prio = mx.prio_ceiling_;
+            }
+          else if (mx.protocol_ == protocol::inherit)
+            {
+              // ----- Enter critical section ---------------------------------
+              interrupts::critical_section ics;
+
+              // The list is ordered by priority.
+              if (!mx.list_.empty ())
+                {
+                  prio = mx.list_.head ()->thread_->priority ();
+                }
+              // ----- Exit critical section ----------------------------------
+            }
+
+          if (prio > max_prio)
+            {
+              max_prio = prio;
             }
         }
 #pragma GCC diagnostic pop
 
       return max_prio;
+    }
+
+    /*
+     * Must be called in a scheduler critical section, each time when the
+     * answer may be different: a thread starts or ends to wait for a mutex,
+     * a mutex is locked or unlocked, or the priority of a waiting thread
+     * changes.
+     *
+     * POSIX: When a thread makes a call to mutex::lock(), the mutex was
+     * initialised with the protocol attribute having the value
+     * mutex::protocol::inherit, when the calling thread is blocked
+     * because the mutex is owned by another thread, that owner thread
+     * shall inherit the priority level of the calling thread as long
+     * as it continues to own the mutex. The implementation shall
+     * update its execution priority to the maximum of its assigned
+     * priority and all its inherited priorities.
+     * Furthermore, if this owner thread itself becomes blocked on
+     * another mutex with the protocol attribute having the value
+     * mutex::protocol::inherit, the same priority inheritance effect
+     * shall be propagated to this other owner thread, in a recursive
+     * manner.
+     *
+     * The priority is always computed from the waiting lists, for both
+     * higher and lower values. The loop ends when a priority does not
+     * change. This also happens when the threads wait for each other in a
+     * circle (a deadlock), since along it the priorities change only in one
+     * direction.
+     */
+    void
+    mutex::internal_update_inherited_ (thread* th)
+    {
+      bool is_changed = false;
+
+      while (th != nullptr)
+        {
+          thread::priority_t prio = internal_owned_boost_ (th);
+          if (prio == th->prio_inherited_)
+            {
+              break;
+            }
+
+          instrumentation::thread::priority_inherited_set (th, prio);
+
+#if defined(OS_TRACE_RTOS_MUTEX)
+          trace::printf ("%s() %u @%p %s\n", __func__, prio, th, th->name ());
+#endif
+
+          thread::priority_t prio_before = th->priority ();
+          th->prio_inherited_ = prio;
+
+          thread* next = nullptr;
+          if (th->priority () != prio_before)
+            {
+              is_changed = true;
+              // If this thread also waits for a mutex, continue with the
+              // owner of that mutex.
+              next = th->internal_priority_changed_ ();
+            }
+
+          instrumentation::thread::priority_inherited_set_retval (th,
+                                                                  result::ok);
+          th = next;
+        }
+
+      if (is_changed)
+        {
+          // Delayed until the end of the critical section.
+          thread::internal_reschedule_if_higher_ ();
+        }
     }
 
     // Called by a waiter which leaves lock() or timed_lock() without
@@ -917,36 +926,11 @@ namespace os
           list_.resume_one ();
         }
 
-      // Read the owner once, under the lock; it may have released the
-      // mutex meanwhile.
-      thread* owner = owner_;
-      if (protocol_ == protocol::inherit && owner != nullptr)
+      if (protocol_ == protocol::inherit)
         {
-          // This thread no longer boosts the owner: the mutex boost is
-          // now the highest priority of the remaining waiters, if any.
-          thread::priority_t max_prio = thread::priority::none;
-
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Waggregate-return"
-#endif
-          for (auto&& th : list_)
-            {
-              thread::priority_t prio = th.priority ();
-              if (prio > max_prio)
-                {
-                  max_prio = prio;
-                }
-            }
-#pragma GCC diagnostic pop
-
-          boosted_prio_ = max_prio;
-
-          // The owner inherits the highest boost of all the mutexes it
-          // owns, as in unlock(); its assigned priority is not changed.
-          // Delayed until end of critical section.
-          owner->priority_inherited (internal_owned_boost_ (owner));
+          // The owner, if any, no longer inherits the priority of this
+          // thread, but that of the remaining waiting threads.
+          internal_update_inherited_ (owner_);
         }
       // ----- Exit critical section ------------------------------------------
     }
@@ -998,13 +982,13 @@ namespace os
             // not linked.
             owner_links_.unlink ();
 
-            if (boosted_prio_ != thread::priority::none)
+            if (th->prio_inherited_ != thread::priority::none)
               {
-                // If the owner thread acquired other mutexes too,
-                // inherit the maximum boosted priority.
-                // Delayed until end of critical section.
-                owner_->priority_inherited (internal_owned_boost_ (owner_));
-                boosted_prio_ = thread::priority::none;
+                // This mutex no longer counts; if the thread acquired other
+                // mutexes too, it keeps the highest priority given by them.
+                // The context switch is delayed until the end of the
+                // critical section.
+                internal_update_inherited_ (th);
               }
 
             // Finally release the mutex.
@@ -1195,6 +1179,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      if (protocol_ == protocol::inherit)
+        {
+          node.mutex_ = this;
+        }
 
       for (;;)
         {
@@ -1214,8 +1202,6 @@ namespace os
             // yet suspended could not wake it.
             if (crt_thread.interrupted ())
               {
-                // Undo the boost given to the owner by internal_try_lock_().
-                internal_leave_wait_ (false);
                 instrumentation::mutex::lock_retval (this, EINTR);
                 return EINTR;
               }
@@ -1230,6 +1216,13 @@ namespace os
               // state::suspended set in above link().
               // ----- Exit critical section ------------------------------
             }
+
+            if (protocol_ == protocol::inherit)
+              {
+                // This thread is now blocked, so the owner inherits its
+                // priority.
+                internal_update_inherited_ (owner_);
+              }
             // ----- Exit critical section ------------------------------------
           }
 
@@ -1441,6 +1434,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      if (protocol_ == protocol::inherit)
+        {
+          node.mutex_ = this;
+        }
 
       internal::clock_timestamps_list& clock_list = clock_->steady_list ();
       clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
@@ -1467,8 +1464,6 @@ namespace os
             // yet suspended could not wake it.
             if (crt_thread.interrupted ())
               {
-                // Undo the boost given to the owner by internal_try_lock_().
-                internal_leave_wait_ (false);
                 instrumentation::mutex::timed_lock_retval (this, EINTR);
                 return EINTR;
               }
@@ -1485,6 +1480,13 @@ namespace os
               // state::suspended set in above link().
               // ----- Exit critical section ------------------------------
             }
+
+            if (protocol_ == protocol::inherit)
+              {
+                // This thread is now blocked, so the owner inherits its
+                // priority.
+                internal_update_inherited_ (owner_);
+              }
             // ----- Exit critical section ------------------------------------
           }
 

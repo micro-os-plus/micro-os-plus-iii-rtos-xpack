@@ -626,11 +626,20 @@ namespace os
       /**
        * @brief Internal function used to compute the inherited priority.
        * @param th Pointer to the owner thread.
-       * @return The highest boosted priority of the mutexes owned by
-       *  the thread, or `thread::priority::none`.
+       * @return The highest priority given by the mutexes owned by the
+       *  thread, or `thread::priority::none`.
        */
       static thread::priority_t
       internal_owned_boost_ (thread* th);
+
+      /**
+       * @brief Internal function used to update the inherited priority.
+       * @param th Pointer to the owner thread; may be `nullptr`.
+       * @par Returns
+       *  Nothing.
+       */
+      static void
+      internal_update_inherited_ (thread* th);
 
       /**
        * @brief Internal function used when a waiter leaves without the mutex.
@@ -695,6 +704,8 @@ namespace os
       volatile thread::priority_t initial_prio_ceiling_
           = thread::priority::highest;
       volatile thread::priority_t prio_ceiling_ = thread::priority::highest;
+      // No longer used; the inherited priority is computed from the waiting
+      // lists. Kept only to preserve the layout, also known to the C API.
       volatile thread::priority_t boosted_prio_ = thread::priority::none;
 
       bool owner_dead_ = false;

@@ -39,6 +39,7 @@ namespace os
 {
   namespace rtos
   {
+    class mutex;
     class thread;
 
     namespace internal
@@ -193,6 +194,12 @@ namespace os
          * @brief Pointer to the node of the outer wait, or `nullptr`.
          */
         suspended_thread_node* outer_;
+
+        /**
+         * @brief Pointer to the mutex which the thread waits for, if its
+         *  owner inherits the priority of the thread, otherwise `nullptr`.
+         */
+        rtos::mutex* mutex_ = nullptr;
 
         /**
          * @}

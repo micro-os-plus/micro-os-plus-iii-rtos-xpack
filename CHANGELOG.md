@@ -45,6 +45,17 @@ and close existing issues and pull requests.
   thread resumed by `unlock()`, `post()`, `signal()`, or by a message queue or
   a memory pool, was killed before it used the object, the other waiting
   threads remained blocked (#179).
+- **Behaviour change:** the priority inheritance is propagated. If the owner of
+  a mutex waits for another mutex, the owner of the second one inherits the
+  priority too, and so on; before, only the first owner did (#180).
+- **Behaviour change:** when the priority of a waiting thread changes, by
+  `thread::priority()` or by inheritance, the thread is moved among the other
+  threads which wait for the same object; before, the order at the beginning of
+  the wait was kept (#180).
+- the owner of a mutex no longer keeps the priority of a thread which does not
+  wait for the mutex, after a failed `try_lock()`, or after `kill()`; a thread
+  which locks a mutex inherits the priority of those which already wait for
+  it (#180).
 - each thread has its own state of the C++ exceptions; a context switch in
   a `catch` block no longer mixes the exceptions of different threads. The
   thread objects are larger by three words (cross builds only) (#169).

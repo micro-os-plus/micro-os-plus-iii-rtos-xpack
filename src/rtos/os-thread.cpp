@@ -770,6 +770,10 @@ namespace os
      * of its lifetime, it is recommended that the function should
      * fail and report an `ESRCH` error.
      *
+     * The thread may be waiting for a synchronisation object; its place
+     * among the other waiting threads, and the priority inherited by the
+     * owner of the mutex which it waits for, are updated.
+     *
      * The `priority()` function shall not return an error
      * code of `EINTR`.
      *
@@ -805,11 +809,11 @@ namespace os
           return result::ok;
         }
 
-      prio_assigned_ = prio;
-
       result_t res = result::ok;
 
 #if defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+      prio_assigned_ = prio;
 
       // The port must perform a context switch.
       res = port::thread::priority (this, prio);
@@ -818,26 +822,24 @@ namespace os
 
       {
         // ----- Enter critical section ---------------------------------------
-        interrupts::critical_section ics;
+        scheduler::critical_section scs;
 
-        // Test and relink under one lock, and only a thread that is still
-        // linked in the ready list. On SMP another CPU may pick this thread
-        // between a test made outside the lock and the relink: link() would
-        // then put a thread being dispatched back in the ready list, marked
-        // ready, and a third CPU could run the same context at once.
-        if (state_ == state::ready && ready_node_.next () != nullptr)
+        priority_t prio_before = priority ();
+        prio_assigned_ = prio;
+
+        if (priority () != prio_before)
           {
-            // Remove from initial location and reinsert according
-            // to new priority.
-            ready_node_.unlink ();
-            scheduler::internal_ready_threads_list_.link (ready_node_);
+            // If the thread waits for a mutex, the owner inherits the new
+            // priority, and so on.
+            mutex::internal_update_inherited_ (internal_priority_changed_ ());
           }
+
+        // Mandatory, the priority might have been raised, the
+        // task must be scheduled to run.
+        // Delayed until the end of the critical section.
+        this_thread::yield ();
         // ----- Exit critical section ----------------------------------------
       }
-
-      // Mandatory, the priority might have been raised, the
-      // task must be scheduled to run.
-      this_thread::yield ();
 
 #endif
 
@@ -853,6 +855,11 @@ namespace os
      * If an implementation detects use of a thread ID after the end
      * of its lifetime, it is recommended that the function should
      * fail and report an `ESRCH` error.
+     *
+     * The mutexes compute the inherited priority themselves; a value set
+     * by the application is replaced when one of the mutexes owned by the
+     * thread is locked, unlocked, or when another thread starts or ends to
+     * wait for it.
      *
      * The `priority_inherited()` function shall not return an error
      * code of `EINTR`.
@@ -888,74 +895,152 @@ namespace os
           return result::ok;
         }
 
-      // The effective priority is the maximum between the inherited and the
-      // assigned priorities.
-      priority_t prio_before = priority ();
-      prio_inherited_ = prio;
-      priority_t prio_after = priority ();
-
-      if (prio_after == prio_before)
-        {
-          // Optimise, no need to reschedule.
-          instrumentation::thread::priority_inherited_set_retval (this,
-                                                                  result::ok);
-          return result::ok;
-        }
-
       result_t res = result::ok;
 
 #if defined(OS_USE_RTOS_PORT_SCHEDULER)
 
+      prio_inherited_ = prio;
+
       // The port must perform a context switch.
-      res = port::thread::priority (this, prio);
+      res = port::thread::priority (this, priority ());
 
 #else
 
-      // Mandatory if the priority was raised, the thread must be scheduled to
-      // run.
-      bool must_yield = true;
-
       {
         // ----- Enter critical section ---------------------------------------
-        interrupts::critical_section ics;
+        scheduler::critical_section scs;
 
-        // Test and relink under one lock, and only a thread that is still
-        // linked in the ready list. On SMP another CPU may pick this thread
-        // between a test made outside the lock and the relink: link() would
-        // then put a thread being dispatched back in the ready list, marked
-        // ready, and a third CPU could run the same context at once.
-        if (state_ == state::ready && ready_node_.next () != nullptr)
-          {
-            // Remove from initial location and reinsert according
-            // to new priority.
-            ready_node_.unlink ();
-            scheduler::internal_ready_threads_list_.link (ready_node_);
-          }
+        // The effective priority is the maximum between the inherited and
+        // the assigned priorities.
+        priority_t prio_before = priority ();
+        prio_inherited_ = prio;
+        priority_t prio_after = priority ();
 
-        if (prio_after < prio_before)
+        if (prio_after != prio_before)
           {
-            // The priority was lowered (usually of the current thread, when
-            // it unlocks a mutex). A thread with a higher priority, which
-            // became ready meanwhile, must run now. Those with the same
-            // priority wait for their turn, as before the boost.
-            must_yield = !scheduler::internal_ready_threads_list_.empty ()
-                         && (scheduler::internal_ready_threads_list_.head ()
-                                 ->thread_->priority ()
-                             > this_thread::_thread ()->priority ());
+            mutex::internal_update_inherited_ (internal_priority_changed_ ());
+
+            // The context switch is delayed until the end of the critical
+            // section.
+            if (prio_after > prio_before)
+              {
+                // Mandatory, the thread must be scheduled to run.
+                this_thread::yield ();
+              }
+            else
+              {
+                // A thread with a higher priority, which became ready
+                // meanwhile, must run now. Those with the same priority
+                // wait for their turn.
+                internal_reschedule_if_higher_ ();
+              }
           }
         // ----- Exit critical section ----------------------------------------
       }
-
-      if (must_yield)
-        {
-          this_thread::yield ();
-        }
 
 #endif
 
       instrumentation::thread::priority_inherited_set_retval (this, res);
       return res;
     }
+
+    /**
+     * @cond ignore
+     */
+
+    /**
+     * @details
+     * Must be called in a scheduler critical section.
+     *
+     * The lists are ordered by priority, so a thread which is ready, or which
+     * waits for an object, must be moved. A thread may be in both lists, for
+     * example when its wait ended with a timeout, but it did not run yet.
+     *
+     * Only a thread which is still linked in a list is moved. With several
+     * cores, another one may pick the thread between a test made outside the
+     * interrupts critical section and the link, and a thread which already
+     * runs would be marked as ready.
+     */
+    thread*
+    thread::internal_priority_changed_ (void)
+    {
+#if defined(OS_USE_RTOS_PORT_SCHEDULER)
+      // The port must perform a context switch.
+      port::thread::priority (this, priority ());
+#endif
+
+      // ----- Enter critical section -----------------------------------------
+      interrupts::critical_section ics;
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+      if (state_ == state::ready && ready_node_.next () != nullptr)
+        {
+          // Remove from initial location and reinsert according
+          // to new priority.
+          ready_node_.unlink ();
+          scheduler::internal_ready_threads_list_.link (ready_node_);
+        }
+#endif
+
+      internal::suspended_thread_node* node = waiting_node_;
+      if (node == nullptr || node->unlinked ())
+        {
+          return nullptr;
+        }
+
+      // When all the threads of a list are being resumed, the order no
+      // longer matters, and the list is not known.
+      if (node->list_ != nullptr)
+        {
+          node->unlink ();
+          node->list_->link (*node);
+        }
+
+      return (node->mutex_ != nullptr) ? node->mutex_->owner_ : nullptr;
+      // ----- Exit critical section ------------------------------------------
+    }
+
+    /**
+     * @details
+     * Used when the priority of the running thread is lowered, or that of
+     * another thread is raised; the threads with the same priority as the
+     * running one wait for their turn.
+     *
+     * When the running thread is already suspended, it requests the
+     * context switch itself.
+     */
+    void
+    thread::internal_reschedule_if_higher_ (void)
+    {
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+      thread* crt_thread = scheduler::current_thread ();
+      if (crt_thread == nullptr || crt_thread->state_ != state::running)
+        {
+          return;
+        }
+
+      bool is_higher;
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
+
+        is_higher = !scheduler::internal_ready_threads_list_.empty ()
+                    && (scheduler::internal_ready_threads_list_.head ()
+                            ->thread_->priority ()
+                        > crt_thread->priority ());
+        // ----- Exit critical section ----------------------------------------
+      }
+
+      if (is_higher)
+        {
+          scheduler::internal_reschedule ();
+        }
+#endif
+    }
+
+    /**
+     * @endcond
+     */
 
     /**
      * @details
@@ -1661,6 +1746,12 @@ namespace os
             if (node->list_ != nullptr)
               {
                 node->list_->resume_one ();
+              }
+
+            if (node->mutex_ != nullptr)
+              {
+                // The owner no longer inherits the priority of this thread.
+                mutex::internal_update_inherited_ (node->mutex_->owner_);
               }
           }
         waiting_node_ = nullptr;

@@ -1658,6 +1658,28 @@ namespace os
       internal_ready_joiner_ (void);
 
       /**
+       * @brief Move the thread in the lists where it is linked, after its
+       *  priority changed.
+       * @par Parameters
+       *  None.
+       * @return Pointer to the thread which inherits the priority of this
+       *  one, or `nullptr`.
+       */
+      thread*
+      internal_priority_changed_ (void);
+
+      /**
+       * @brief Request a context switch if a thread with a higher priority
+       *  than the running one is ready.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      static void
+      internal_reschedule_if_higher_ (void);
+
+      /**
        * @brief Release the mutexes owned by this thread, which terminates.
        * @par Parameters
        *  None.
