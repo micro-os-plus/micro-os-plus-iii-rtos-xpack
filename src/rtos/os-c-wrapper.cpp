@@ -619,6 +619,10 @@ os_irq_uncritical_exit (os_irq_state_t state)
 #if defined(OS_HAS_INTERRUPTS_STACK) || defined(__DOXYGEN__)
 
 /**
+ * @details
+ * The address and the size of the stack are set when the scheduler
+ * starts; before this, the size is 0 and the address is null.
+ *
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see

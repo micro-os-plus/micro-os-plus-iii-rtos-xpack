@@ -412,13 +412,6 @@ _start (void)
   os_run_init_array ();
   trace_printf ("Static objects constructed\n");
 
-#if defined(OS_HAS_INTERRUPTS_STACK)
-  os::rtos::interrupts::stack ()->set (
-      &_Heap_Limit,
-      static_cast<size_t> (reinterpret_cast<char*> (&__stack)
-                           - reinterpret_cast<char*> (&_Heap_Limit)));
-#endif /* defined(OS_HAS_INTERRUPTS_STACK) */
-
   // Call the main entry point, and save the exit code.
   int code = main (argc, argv);
 

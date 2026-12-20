@@ -115,6 +115,9 @@ set the first one with `scheduler::internal_set_current_thread()`. Do not
 use the variable behind them, in the core or in the ports: with several
 cores there will be one for each core.
 
+A port that defines `OS_HAS_INTERRUPTS_STACK` also sets
+`interrupts::stack()`, when it starts the scheduler; `_start()` does not.
+
 The state that the reset entry must guarantee is in the description of
 `_start()`, in `src/startup/startup.cpp`. `_start()`, and the code that it
 calls, use these linker symbols: `_sidata`, `_sdata`, `_edata`,

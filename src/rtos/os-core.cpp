@@ -696,6 +696,10 @@ namespace os
        * The interrupts stack can be manipulated in a way similar to
        * the thread stack.
        *
+       * The address and the size are set by the port when the
+       * scheduler starts. Before this, the size is 0 and the address
+       * is null, so the other functions of the stack must not be called.
+       *
        * @note This function is available only on platforms that
        *  support a separate interrupt stack (like Cortex-M).
        *

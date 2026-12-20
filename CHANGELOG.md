@@ -35,6 +35,9 @@ and close existing issues and pull requests.
   section as the list, so a timer that expires at the same time no longer
   remains in a wrong state (#172).
 - the RTT `trace::flush()` waits for the correct buffer, with a limit (#165).
+- the interrupt stack is set only by the port, when the scheduler starts
+  (#62); before this, `interrupts::stack()` has the size 0. Its size is
+  displayed by `port::scheduler::greeting()`.
 
 ## 2026-12-17
 

@@ -125,10 +125,6 @@ int
                  rtos::clock_systick::frequency_hz);
   trace::printf ("Default stack size: %u bytes\n",
                  thread::stack::default_size ());
-#if defined(OS_HAS_INTERRUPTS_STACK)
-  trace::printf ("Interrupts stack size: %u bytes\n",
-                 interrupts::stack ()->size ());
-#endif /* defined(OS_HAS_INTERRUPTS_STACK) */
 
 #if defined(__clang__)
   trace::printf ("Built with clang " __VERSION__);
@@ -215,10 +211,15 @@ void
                  st.size () - st.available (), st.size ());
 
 #if defined(OS_HAS_INTERRUPTS_STACK)
-  trace::printf ("Interrupts stack: %u/%u bytes used\n",
-                 rtos::interrupts::stack ()->size ()
-                     - rtos::interrupts::stack ()->available (),
-                 rtos::interrupts::stack ()->size ());
+  // Set by the port when it starts the scheduler, so there is nothing to
+  // show if the application terminates before.
+  if (rtos::interrupts::stack ()->size () != 0)
+    {
+      trace::printf ("Interrupts stack: %u/%u bytes used\n",
+                     rtos::interrupts::stack ()->size ()
+                         - rtos::interrupts::stack ()->available (),
+                     rtos::interrupts::stack ()->size ());
+    }
 #endif /* defined(OS_HAS_INTERRUPTS_STACK) */
 
   trace::printf ("\nHasta la Vista!\n");
