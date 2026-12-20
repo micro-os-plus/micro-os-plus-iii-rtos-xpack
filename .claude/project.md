@@ -110,6 +110,11 @@ hardware stack limit. `port::interrupts::enable()` and `disable()`
 are mandatory only for the cross builds; they act on all the interrupts,
 unlike the critical sections.
 
+The ports read the current thread with `scheduler::current_thread()`, and
+set the first one with `scheduler::internal_set_current_thread()`. Do not
+use the variable behind them, in the core or in the ports: with several
+cores there will be one for each core.
+
 The state that the reset entry must guarantee is in the description of
 `_start()`, in `src/startup/startup.cpp`. `_start()`, and the code that it
 calls, use these linker symbols: `_sidata`, `_sdata`, `_edata`,

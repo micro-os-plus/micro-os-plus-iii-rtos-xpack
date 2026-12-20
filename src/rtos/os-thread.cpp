@@ -582,7 +582,7 @@ namespace os
 
         if (!scheduler::started ())
           {
-            scheduler::current_thread_ = this;
+            scheduler::internal_set_current_thread (this);
           }
 
         // Add to ready list, but do not yield yet.
@@ -1965,18 +1965,7 @@ namespace os
       rtos::thread*
       _thread (void)
       {
-        rtos::thread* th;
-
-#if defined(OS_USE_RTOS_PORT_SCHEDULER)
-
-        th = port::this_thread::thread ();
-
-#else
-
-        th = scheduler::current_thread_;
-
-#endif
-        return th;
+        return scheduler::current_thread ();
       }
 
       /**

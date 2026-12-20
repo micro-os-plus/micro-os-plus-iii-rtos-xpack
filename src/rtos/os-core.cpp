@@ -136,7 +136,7 @@ namespace os
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wcast-align"
-      thread* volatile current_thread_
+      thread* volatile internal_current_thread_
           = reinterpret_cast<thread*> (&tiny_thread);
 #pragma GCC diagnostic pop
 
@@ -535,7 +535,7 @@ namespace os
         scheduler::statistics::cpu_cycles_ += delta;
 
         // Accumulate durations to old thread.
-        scheduler::current_thread_->statistics_.cpu_cycles_ += delta;
+        scheduler::current_thread ()->statistics_.cpu_cycles_ += delta;
 
         // Remember the timestamp for the next context switch.
         scheduler::statistics::switch_timestamp_ = now;
@@ -547,16 +547,16 @@ namespace os
         if (!locked ())
           {
             instrumentation::thread::suspended (
-                scheduler::current_thread_,
+                scheduler::current_thread (),
                 OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_SWITCH);
             // Normally the old running thread must be re-linked to ready.
-            scheduler::current_thread_->internal_relink_running_ ();
+            scheduler::current_thread ()->internal_relink_running_ ();
 
             // The top of the ready list gives the next thread to run.
-            scheduler::current_thread_
-                = scheduler::ready_threads_list_.unlink_head ();
+            scheduler::internal_set_current_thread (
+                scheduler::ready_threads_list_.unlink_head ());
 
-            instrumentation::thread::active (scheduler::current_thread_);
+            instrumentation::thread::active (scheduler::current_thread ());
           }
 
           // ***** Pointer switched to new thread! *****
@@ -572,9 +572,17 @@ namespace os
         scheduler::statistics::context_switches_++;
 
         // Increment new thread context switches.
-        scheduler::current_thread_->statistics_.context_switches_++;
+        scheduler::current_thread ()->statistics_.context_switches_++;
 
 #endif /* defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CONTEXT_SWITCHES) */
+      }
+
+#else
+
+      thread*
+      current_thread (void)
+      {
+        return port::this_thread::thread ();
       }
 
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */

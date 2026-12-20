@@ -57,7 +57,9 @@ namespace os
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
       extern bool is_preemptive_;
-      extern thread* volatile current_thread_;
+      // Do not use it directly; with several cores there is one for each
+      // core. Use `current_thread()` and `internal_set_current_thread()`.
+      extern thread* volatile internal_current_thread_;
       extern internal::ready_threads_list ready_threads_list_;
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
@@ -151,6 +153,26 @@ namespace os
       bool
       preemptive (bool state);
 
+      /**
+       * @brief Get the thread running on the current core.
+       * @par Parameters
+       *  None.
+       * @return Pointer to the current thread; in an interrupt handler,
+       *  pointer to the interrupted thread.
+       *
+       * @details
+       * The thread code should use `this_thread::thread()`, which returns
+       * a reference, and checks that it is not called from an interrupt
+       * handler. This function has no checks; it is intended for the
+       * interrupt handlers, the ports, and the instrumentation.
+       *
+       * The result is valid only after the scheduler was started. In a
+       * handler, the thread may no longer be the current one after the
+       * handler returns.
+       */
+      thread*
+      current_thread (void);
+
       // ----------------------------------------------------------------------
 
       /**
@@ -159,6 +181,14 @@ namespace os
 
       void
       internal_switch_threads (void);
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+      // Used by the core, and by the ports to enter the first thread.
+      // Call it with the interrupts disabled, or before the scheduler is
+      // started.
+      void
+      internal_set_current_thread (thread* th);
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       /**
        * @endcond
@@ -850,6 +880,39 @@ namespace os
         return port::scheduler::preemptive ();
 #endif
       }
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+      /**
+       * @details
+       * Return the variable set by the context switches. Before the
+       * scheduler is started, it refers to the last thread created, or,
+       * before the first one, to an internal object, which is not a
+       * thread.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      inline thread* __attribute__ ((always_inline))
+      current_thread (void)
+      {
+        return internal_current_thread_;
+      }
+
+      /**
+       * @cond ignore
+       */
+
+      inline void __attribute__ ((always_inline))
+      internal_set_current_thread (thread* th)
+      {
+        internal_current_thread_ = th;
+      }
+
+      /**
+       * @endcond
+       */
+
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       /**
        * @details

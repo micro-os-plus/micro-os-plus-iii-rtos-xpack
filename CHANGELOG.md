@@ -6,6 +6,12 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-20
+
+- **Behaviour change:** the variable `scheduler::current_thread_` is replaced
+  by the function `scheduler::current_thread()`; the ports must be updated
+  together with the RTOS (#166).
+
 ## 2026-12-17
 
 - 0a284488 README-MAINTAINER.md: use npm run npm-pack

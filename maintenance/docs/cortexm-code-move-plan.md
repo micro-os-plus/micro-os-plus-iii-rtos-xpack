@@ -240,8 +240,9 @@ compiling:
 - it is incremented only by incompatible changes, not by optional additions,
   such as those for SMP.
 
-The accessor for `current_thread_`, also planned before 8.0.0, changes the same
-contract, and must be included in version 2.
+The accessor for the current thread, also planned before 8.0.0, changes the same
+contract, and is included in version 2: `scheduler::current_thread()` and
+`scheduler::internal_set_current_thread()` replace `scheduler::current_thread_`.
 
 ## Semihosting remains in the core
 
@@ -616,8 +617,8 @@ Each port shows what is missing from the core in two stages:
   pre-releases were published with it.
 - The emulation of the semihosting calls is in the core, and is used by at least
   one port which is not Cortex-M.
-- The incompatible changes required by SMP are done, the accessor for
-  `current_thread_` among them, although SMP is added in 8.2.0.
+- The incompatible changes required by SMP are done, although SMP is added in
+  8.2.0. The accessor for the current thread is done.
 - After the last change of the core, the tests passed again for all the ports.
 
 ## Decisions

@@ -286,6 +286,10 @@ The incompatible changes, in reverse chronological order, are:
     `os_terminate()`
   - `call_host()`, in `<cmsis-plus/arm/semihosting.h>`, returns `intptr_t`
     instead of `int`
+  - `scheduler::current_thread_`, which was public, but not documented, was
+    replaced by the function `scheduler::current_thread()`, since with
+    several cores there will be a current thread for each core. In the
+    thread code, use `this_thread::thread()`
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`
