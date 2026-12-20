@@ -93,6 +93,11 @@ os_systick_handler (void)
 
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
 
+  // If the time slice of the running thread expired, it goes after the
+  // other ready threads of its priority (round-robin). In the
+  // cooperative mode there is no time slice; a thread runs until it
+  // waits or yields.
+  scheduler::internal_check_time_slice ();
   scheduler::internal_reschedule ();
 
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */

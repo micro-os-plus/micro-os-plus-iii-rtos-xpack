@@ -138,6 +138,16 @@ and close existing issues and pull requests.
 - when a thread which waits in `join()` is killed, the other thread no longer
   uses it when it ends; before, it could resume another thread, or change memory
   that was already reused (#194).
+- **Behaviour change:** the threads with the same priority run in the order
+  required by POSIX for `SCHED_FIFO` and `SCHED_RR`. Waking up a thread with
+  the same priority as the running one (for example with `post()`, `send()`,
+  `unlock()`, or by creating it) no longer switches to it; the running thread
+  continues until it waits, calls `yield()`, or its time slice of one tick
+  ends; a thread which starts during a tick period runs at least until the
+  end of the next one. A thread preempted by a thread with a higher priority continues
+  before the other threads of its priority. A ready thread whose priority is
+  lowered by `priority()` goes before the threads of its new priority. In the
+  cooperative mode, a thread runs until it waits or yields (#196).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

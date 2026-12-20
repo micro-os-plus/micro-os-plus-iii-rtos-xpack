@@ -106,6 +106,35 @@ namespace os
 
       bool is_preemptive_ = false;
 
+      /**
+       * @details
+       * Set by `this_thread::yield()`, and by the clock tick in the
+       * preemptive mode, when the time slice of the running thread
+       * expired; read and cleared by `internal_switch_threads()`.
+       * When set, the running thread is placed after the other ready
+       * threads of its priority, otherwise before them.
+       */
+      bool internal_is_rotation_requested_ = false;
+
+      namespace
+      {
+        /**
+         * @details
+         * The thread which was running at the beginning of the current
+         * tick period. The pointer is only compared, never used to access
+         * the thread, so it may refer to a thread which no longer exists.
+         */
+        thread* time_slice_thread_ = nullptr;
+
+        /**
+         * @details
+         * Set when the tick requests the rotation, so that the thread
+         * which is selected at the beginning of the tick period is
+         * recorded.
+         */
+        bool is_time_slice_rotation_ = false;
+      } // namespace
+
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wpadded"
@@ -619,6 +648,43 @@ namespace os
         instrumentation::thread::active (current_thread ());
       }
 
+      /**
+       * @details
+       * Called by the clock tick, in the preemptive mode only; in the
+       * cooperative mode there are no time slices.
+       *
+       * The time slice is one tick, measured from the beginning of a tick
+       * period, so a thread is moved after the other threads of its
+       * priority only if it was already running at the previous tick. A
+       * thread which started to run during the tick period, for example
+       * after another one waited, runs at least until the end of the next
+       * period, not only for the rest of the current one; otherwise a
+       * thread which just started might be moved at once. A preempted
+       * thread completes the slice that it started, unless a tick occurred
+       * meanwhile, when it receives a new one.
+       *
+       * @note Must be called from the interrupt handler of the clock.
+       */
+      void
+      internal_check_time_slice (void)
+      {
+        if (!is_preemptive_)
+          {
+            return;
+          }
+
+        thread* crt_thread = current_thread ();
+        if (crt_thread == time_slice_thread_)
+          {
+            internal_request_rotation ();
+            is_time_slice_rotation_ = true;
+          }
+        else
+          {
+            time_slice_thread_ = crt_thread;
+          }
+      }
+
       void
       internal_switch_threads (void)
       {
@@ -661,12 +727,24 @@ namespace os
             instrumentation::thread::suspended (
                 scheduler::current_thread (),
                 OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_SWITCH);
-            // Normally the old running thread must be re-linked to ready.
-            scheduler::current_thread ()->internal_relink_running_ ();
+            // Normally the old running thread must be re-linked to ready;
+            // the request to rotate it is consumed here.
+            bool is_rotation = internal_is_rotation_requested_;
+            internal_is_rotation_requested_ = false;
+            scheduler::current_thread ()->internal_relink_running_ (
+                is_rotation);
 
             // The top of the ready list gives the next thread to run.
             scheduler::internal_set_current_thread (
                 scheduler::internal_ready_threads_list_.unlink_head ());
+
+            if (is_rotation && is_time_slice_rotation_)
+              {
+                // It starts at the beginning of a tick period, so its time
+                // slice ends at the next tick.
+                time_slice_thread_ = scheduler::current_thread ();
+              }
+            is_time_slice_rotation_ = false;
 
             instrumentation::thread::active (scheduler::current_thread ());
           }

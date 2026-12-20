@@ -1643,13 +1643,14 @@ namespace os
       /**
        * @brief Move the thread in the lists where it is linked, after its
        *  priority changed.
-       * @par Parameters
-       *  None.
+       * @param [in] is_lowered `true` if the assigned priority was lowered
+       *  by `priority()`; a ready thread is then placed before the others
+       *  of its new priority.
        * @return Pointer to the thread which inherits the priority of this
        *  one, or `nullptr`.
        */
       thread*
-      internal_priority_changed_ (void);
+      internal_priority_changed_ (bool is_lowered = false);
 
       /**
        * @brief Request a context switch if a thread with a higher priority
@@ -1673,13 +1674,15 @@ namespace os
       internal_release_mutexes_ (void);
 
       /**
-       * @par Parameters
-       *  None.
+       * @brief Place the thread which leaves the processor in the list of
+       *  the ready threads, if it is still running.
+       * @param [in] is_rotation `true` to place it after the other threads
+       *  of its priority, `false` to place it before them.
        * @par Returns
        *  Nothing.
        */
       void
-      internal_relink_running_ (void);
+      internal_relink_running_ (bool is_rotation);
 
       /**
        * @par Parameters
@@ -2519,8 +2522,12 @@ namespace os
     // Runs during context switches, on the
     // scheduler timer interrupt context, for the thread being
     // switched out.
+    //
+    // As required by POSIX, a thread which yields, or whose time slice
+    // expired, goes after the other threads of its priority; a thread
+    // which is preempted goes before them, and continues first.
     inline void
-    thread::internal_relink_running_ (void)
+    thread::internal_relink_running_ (bool is_rotation)
     {
       if (state_ == state::running)
         {
@@ -2529,7 +2536,16 @@ namespace os
           internal::waiting_thread_node& crt_node = ready_node_;
           if (crt_node.next () == nullptr)
             {
-              rtos::scheduler::internal_ready_threads_list_.link (crt_node);
+              if (is_rotation)
+                {
+                  rtos::scheduler::internal_ready_threads_list_.link (
+                      crt_node);
+                }
+              else
+                {
+                  rtos::scheduler::internal_ready_threads_list_.link_head (
+                      crt_node);
+                }
               // Ready state set in above link().
             }
 

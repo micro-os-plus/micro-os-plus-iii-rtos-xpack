@@ -59,6 +59,9 @@ namespace os
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
       extern bool is_preemptive_;
       // Do not use it directly; with several cores there is one for each
+      // core. Use `internal_request_rotation()`.
+      extern bool internal_is_rotation_requested_;
+      // Do not use it directly; with several cores there is one for each
       // core. Use `current_thread()` and `internal_set_current_thread()`.
       extern thread* volatile internal_current_thread_;
       // Used only by the core. The ports use
@@ -237,6 +240,17 @@ namespace os
       // scheduler is started.
       void
       internal_set_current_thread (thread* th);
+
+      // Used only by the core, by `this_thread::yield()` and by the clock
+      // tick, to place the running thread after the others of its priority
+      // at the next context switch.
+      void
+      internal_request_rotation (void);
+
+      // Called by the clock tick, to end the time slice of the running
+      // thread (round-robin).
+      void
+      internal_check_time_slice (void);
 #endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
 
       /**
@@ -973,6 +987,22 @@ namespace os
       internal_is_any_thread_ready (void)
       {
         return !internal_ready_threads_list_.empty ();
+      }
+
+      /**
+       * @details
+       * POSIX places the running thread at the tail of the list of its
+       * priority only when it yields, or when its time slice expires; when
+       * it is preempted, it is placed at the head, and continues before the
+       * other threads of its priority. The request is consumed by the next
+       * context switch, in `internal_switch_threads()`.
+       *
+       * @note Can be invoked from Interrupt Service Routines.
+       */
+      inline void __attribute__ ((always_inline))
+      internal_request_rotation (void)
+      {
+        internal_is_rotation_requested_ = true;
       }
 
       /**

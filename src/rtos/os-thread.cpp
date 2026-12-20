@@ -591,8 +591,10 @@ namespace os
 #endif
         // ----- Exit critical section ----------------------------------------
       }
-      // For just in case the new thread has higher priority.
-      this_thread::yield ();
+      // For just in case the new thread has higher priority. Not
+      // `this_thread::yield()`, which would place the creator after the
+      // threads of its priority; the new one waits for its turn.
+      scheduler::internal_reschedule ();
     }
 
     /**
@@ -774,6 +776,11 @@ namespace os
      * among the other waiting threads, and the priority inherited by the
      * owner of the mutex which it waits for, are updated.
      *
+     * If the thread is ready or running, and its priority is raised, it
+     * is placed after the ready threads of its new priority; if its
+     * priority is lowered, it is placed before them, so a running thread
+     * continues if no thread with a higher priority is ready.
+     *
      * The `priority()` function shall not return an error
      * code of `EINTR`.
      *
@@ -831,13 +838,16 @@ namespace os
           {
             // If the thread waits for a mutex, the owner inherits the new
             // priority, and so on.
-            mutex::internal_update_inherited_ (internal_priority_changed_ ());
+            mutex::internal_update_inherited_ (
+                internal_priority_changed_ (priority () < prio_before));
           }
 
         // Mandatory, the priority might have been raised, the
         // task must be scheduled to run.
         // Delayed until the end of the critical section.
-        this_thread::yield ();
+        // Not `this_thread::yield()`, which would place the running thread
+        // after the threads of its priority.
+        scheduler::internal_reschedule ();
         // ----- Exit critical section ----------------------------------------
       }
 
@@ -925,7 +935,7 @@ namespace os
             if (prio_after > prio_before)
               {
                 // Mandatory, the thread must be scheduled to run.
-                this_thread::yield ();
+                scheduler::internal_reschedule ();
               }
             else
               {
@@ -962,9 +972,11 @@ namespace os
      * runs would be marked as ready.
      */
     thread*
-    thread::internal_priority_changed_ (void)
+    thread::internal_priority_changed_ (bool is_lowered)
     {
 #if defined(OS_USE_RTOS_PORT_SCHEDULER)
+      // The port orders its own lists.
+      (void)is_lowered;
       // The port must perform a context switch.
       port::thread::priority (this, priority ());
 #endif
@@ -976,9 +988,19 @@ namespace os
       if (state_ == state::ready && ready_node_.next () != nullptr)
         {
           // Remove from initial location and reinsert according
-          // to new priority.
+          // to new priority. As required by POSIX for
+          // `pthread_setschedprio()`, a thread whose priority was lowered
+          // goes before the threads of its new priority, otherwise after
+          // them.
           ready_node_.unlink ();
-          scheduler::internal_ready_threads_list_.link (ready_node_);
+          if (is_lowered)
+            {
+              scheduler::internal_ready_threads_list_.link_head (ready_node_);
+            }
+          else
+            {
+              scheduler::internal_ready_threads_list_.link (ready_node_);
+            }
         }
 #endif
 
@@ -2239,6 +2261,16 @@ namespace os
        * @details
        * Pass control to next thread that is in \b READY state.
        *
+       * The running thread is placed after the other ready threads of its
+       * priority, so they run before it; if there are none, it continues.
+       * The threads with a lower priority do not run.
+       *
+       * This is the only way, besides waiting, for a thread to give the
+       * processor to the threads of its priority before its time slice
+       * expires: a thread which wakes up another one with the same
+       * priority (for example with `semaphore::post()`) continues, as
+       * required by POSIX.
+       *
        * @warning Cannot be invoked from Interrupt Service Routines.
        */
       void
@@ -2273,6 +2305,9 @@ namespace os
         // lost. `!empty()` would be the correct test, but yield() is
         // not a hot path, so it reschedules unconditionally.
         {
+          // The running thread goes after the other threads of its
+          // priority; without the request it would continue first.
+          scheduler::internal_request_rotation ();
           scheduler::internal_reschedule ();
         }
 

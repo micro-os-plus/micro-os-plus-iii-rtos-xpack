@@ -630,6 +630,16 @@ namespace os
         link (waiting_thread_node& node);
 
         /**
+         * @brief Add a thread node to the list, before the other nodes
+         *  with the same priority.
+         * @param [in] node Reference to a list node.
+         * @par Returns
+         *  Nothing.
+         */
+        void
+        link_head (waiting_thread_node& node);
+
+        /**
          * @brief Get list head.
          * @par Parameters
          *  None.

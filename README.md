@@ -323,6 +323,12 @@ The incompatible changes, in reverse chronological order, are:
     `result::ok`. To stop a thread, ask it to end with a flag, or with
     `interrupt()`, and then call `join()`; `kill()` destroys it immediately,
     without calling the C++ destructors
+  - waking up a thread no longer switches to it if it has the same priority
+    as the running thread; the running thread continues until it waits,
+    calls `yield()`, or its time slice of one tick expires. A preempted
+    thread is resumed before the other threads with its priority, as POSIX
+    requires. If a thread must give way after `post()`, call
+    `this_thread::yield()`, or use different priorities
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

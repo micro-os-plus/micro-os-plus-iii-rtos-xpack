@@ -121,6 +121,48 @@ namespace os
 
       /**
        * @details
+       * Used for the running thread when it is preempted; POSIX requires it
+       * to continue before the other threads of its priority. `link()`
+       * places the threads which become ready after the others.
+       *
+       * The search starts at the head, so it passes only over the threads
+       * with a higher priority; usually there are none.
+       *
+       * Must be called in a critical section.
+       */
+      void
+      ready_threads_list::link_head (waiting_thread_node& node)
+      {
+        if (head_.prev () == nullptr)
+          {
+            // If this is the first time, initialise the list to empty.
+            clear ();
+          }
+
+        thread::priority_t prio = node.thread_->priority ();
+
+        // The list is circular; the search stops at the list head if all
+        // the nodes have a higher priority.
+        utils::static_double_list_links* after = &head_;
+        while (after->next () != &head_
+               && static_cast<waiting_thread_node*> (after->next ())
+                          ->thread_->priority ()
+                      > prio)
+          {
+            after = after->next ();
+          }
+
+#if defined(OS_TRACE_RTOS_LISTS)
+        trace::printf ("ready %s() +%u\n", __func__, prio);
+#endif
+
+        insert_after (node, after);
+
+        node.thread_->state_ = thread::state::ready;
+      }
+
+      /**
+       * @details
        * Must be called in a critical section.
        */
       thread*
