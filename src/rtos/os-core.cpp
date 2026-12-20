@@ -804,3 +804,67 @@ __errno (void)
  */
 
 // ----------------------------------------------------------------------------
+
+#if defined(OS_IS_CROSS_BUILD)
+
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wreserved-identifier"
+#endif
+
+// The C++ language support library keeps, for each thread, the stack of the
+// caught exceptions and the number of the uncaught ones. The embedded
+// libraries are configured without threads, so they have a single copy of
+// this state, and a context switch in a `catch` block, or while an exception
+// is propagated, would mix the exceptions of different threads: `throw;`
+// would throw again the exception of another thread, and the end of the
+// `catch` block would destroy it.
+
+// These definitions, specified by the Itanium C++ ABI, replace those in the
+// library, and return the state of the current thread. They are referred
+// only by the exception handling code, so the linker discards them when the
+// exceptions are not used.
+
+namespace __cxxabiv1
+{
+  struct __cxa_eh_globals;
+
+  extern "C"
+  {
+    __cxa_eh_globals*
+    __cxa_get_globals () noexcept;
+
+    __cxa_eh_globals*
+    __cxa_get_globals_fast () noexcept;
+
+    /**
+     * @details
+     * The structure is not public; it has at most three words, all zero
+     * initially.
+     */
+    __cxa_eh_globals*
+    __cxa_get_globals () noexcept
+    {
+      return static_cast<__cxa_eh_globals*> (
+          os::rtos::this_thread::internal_eh_globals ());
+    }
+
+    /**
+     * @details
+     * The variant used after `__cxa_get_globals()` was called at least once
+     * by the same thread. There is nothing to allocate, so there is no
+     * difference.
+     */
+    __cxa_eh_globals*
+    __cxa_get_globals_fast () noexcept
+    {
+      return __cxa_get_globals ();
+    }
+  }
+} // namespace __cxxabiv1
+
+#pragma GCC diagnostic pop
+
+#endif // defined(OS_IS_CROSS_BUILD)
+
+// ----------------------------------------------------------------------------

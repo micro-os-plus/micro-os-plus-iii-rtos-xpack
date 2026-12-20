@@ -227,6 +227,23 @@ namespace os
       __errno (void);
 #pragma GCC diagnostic pop
 
+#if defined(OS_IS_CROSS_BUILD)
+
+      /**
+       * @cond ignore
+       */
+
+      // The C++ exception state of the current thread, for the language
+      // support library; see `__cxa_get_globals()`.
+      void*
+      internal_eh_globals (void);
+
+      /**
+       * @endcond
+       */
+
+#endif // defined(OS_IS_CROSS_BUILD)
+
     } /* namespace this_thread */
 
     // Forward definitions required by thread friends.
@@ -1387,6 +1404,11 @@ namespace os
       friend int*
       this_thread::__errno (void);
 
+#if defined(OS_IS_CROSS_BUILD)
+      friend void*
+      this_thread::internal_eh_globals (void);
+#endif
+
       friend void
       scheduler::internal_link_node (internal::waiting_threads_list& list,
                                      internal::waiting_thread_node& node,
@@ -1751,6 +1773,14 @@ namespace os
       bool volatile interrupted_ = false;
 
       internal::event_flags event_flags_;
+
+#if defined(OS_IS_CROSS_BUILD)
+      // The storage for the `__cxa_eh_globals` structure of the C++ ABI:
+      // the stack of caught exceptions, the number of uncaught exceptions,
+      // and, only with the Arm EABI, the propagating exceptions. It must be
+      // zero when the thread starts.
+      void* eh_globals_[3] = { nullptr, nullptr, nullptr };
+#endif
 
 #if defined(OS_INCLUDE_RTOS_CUSTOM_THREAD_USER_STORAGE) || defined(__DOXYGEN__)
       os_thread_user_storage_t user_storage_;
@@ -2150,6 +2180,30 @@ namespace os
           }
         return &this_thread::thread ().errno_;
       }
+
+#if defined(OS_IS_CROSS_BUILD)
+
+      /**
+       * @details
+       * Before the scheduler starts, there is a single flow of execution,
+       * which uses a static storage.
+       *
+       * The exceptions thrown and caught in an interrupt handler use the
+       * storage of the interrupted thread; since they must not leave the
+       * handler, the storage is left as it was.
+       */
+      inline void*
+      internal_eh_globals (void)
+      {
+        if (!scheduler::started ())
+          {
+            static void* startup_eh_globals[3];
+            return startup_eh_globals;
+          }
+        return scheduler::current_thread ()->eh_globals_;
+      }
+
+#endif // defined(OS_IS_CROSS_BUILD)
 
     } /* namespace this_thread */
 
