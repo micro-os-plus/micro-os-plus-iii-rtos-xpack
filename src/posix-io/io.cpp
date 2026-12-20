@@ -589,10 +589,18 @@ namespace os
       return true;
     }
 
+    // POSIX: writev() shall always write a complete area before proceeding
+    // to the next. Therefore, stop after the first partial write, or after
+    // the first error; the error is returned only if nothing was written.
     ssize_t
     io_impl::do_writev (const /* struct */ iovec* iov, int iovcnt)
     {
       ssize_t total = 0;
+
+      // The implementations may use the offset, for example the block
+      // devices, so advance it after each buffer; it is restored at the end,
+      // since the caller adds the total.
+      const off_t saved_offset = offset_;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -601,14 +609,34 @@ namespace os
       const /* struct */ iovec* p = iov;
       for (int i = 0; i < iovcnt; ++i, ++p)
         {
+          if (p->iov_len == 0)
+            {
+              // Nothing to do, as for `write()`.
+              continue;
+            }
+
           ssize_t ret = do_write (p->iov_base, p->iov_len);
           if (ret < 0)
             {
-              return ret;
+              if (total == 0)
+                {
+                  total = ret;
+                }
+              break;
             }
+
           total += ret;
+          offset_ += ret;
+
+          if (static_cast<std::size_t> (ret) < p->iov_len)
+            {
+              // Partial write.
+              break;
+            }
         }
 #pragma GCC diagnostic pop
+
+      offset_ = saved_offset;
       return total;
     }
 

@@ -74,6 +74,13 @@ and close existing issues and pull requests.
   raised above the ceiling during the wait, the mutex is locked; before, the
   thread got `EINVAL`, and the next waiting thread remained blocked, with the
   mutex free (#184).
+- **Behaviour change:** `writev()` stops after the first buffer that was not
+  written completely, or that failed, and returns the number of bytes written;
+  the error is returned only if nothing was written. Before, it continued with
+  the next buffer after a partial write, so the data had gaps, and it returned
+  -1 even if some buffers were written (#185).
+- `writev()` on a block device writes the buffers one after the other; before,
+  each buffer was written over the previous one (#185).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in
