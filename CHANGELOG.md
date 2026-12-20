@@ -34,6 +34,7 @@ and close existing issues and pull requests.
 - `timer::start()` and `timer::stop()` change the state in the same critical
   section as the list, so a timer that expires at the same time no longer
   remains in a wrong state (#172).
+- the RTT `trace::flush()` waits for the correct buffer, with a limit (#165).
 
 ## 2026-12-17
 

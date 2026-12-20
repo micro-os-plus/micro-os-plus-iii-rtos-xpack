@@ -74,12 +74,42 @@ namespace os
       return ret;
     }
 
+    /**
+     * @details
+     * Wait for the debugger to read the buffer. If nothing is read for a
+     * while, there is probably no debugger, or it does not use RTT, so do
+     * not wait any longer, otherwise an application which runs without a
+     * debugger would hang. The limit is a number of tests, not a duration,
+     * since this function can be called with the interrupts disabled,
+     * when the clocks do not advance; it corresponds to some tenths
+     * of a second on the common microcontrollers, while a debugger reads
+     * the buffer every few milliseconds.
+     */
     void
     flush (void)
     {
-      // Busy wait until all data is sent.
-      while (SEGGER_RTT_HasData (0) != 0)
+      constexpr unsigned int max_tests = 1000000;
+
+      unsigned int previous = 0;
+      unsigned int tests = 0;
+      while (tests < max_tests)
         {
+          // The number of bytes not yet read, modulo the buffer size;
+          // any change means that the debugger is reading.
+          unsigned int remaining = SEGGER_RTT_HasDataUp (0);
+          if (remaining == 0)
+            {
+              break;
+            }
+          if (remaining != previous)
+            {
+              previous = remaining;
+              tests = 0;
+            }
+          else
+            {
+              ++tests;
+            }
         }
     }
 
