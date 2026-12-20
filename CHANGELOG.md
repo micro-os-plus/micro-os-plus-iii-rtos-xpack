@@ -27,6 +27,9 @@ and close existing issues and pull requests.
   thread objects are larger by three words (cross builds only) (#169).
 - local static objects can be used by several threads, if the application
   is compiled without `-fno-threadsafe-statics` (#64).
+- the streams and the other common data of newlib are protected with
+  mutexes, if newlib was configured with retargetable locks; they can be
+  excluded with `OS_EXCLUDE_LIBC_LOCKS` (#170).
 
 ## 2026-12-17
 

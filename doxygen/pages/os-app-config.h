@@ -82,6 +82,23 @@
 #define OS_EXCLUDE_DYNAMIC_MEMORY_ALLOCATIONS
 
 /**
+ * @brief Do not define the locks used by the C library.
+ *
+ * @details
+ * For the cross builds, if newlib was configured with retargetable locks,
+ * the RTOS defines the `__retarget_lock_*()` functions, so that several
+ * threads can use the same stream. Each open stream allocates a mutex;
+ * the other common data of the library use a single mutex.
+ *
+ * Define this macro if the application has its own definitions, or if
+ * the streams are used by a single thread.
+ *
+ * @par Default
+ *  Define the locks.
+ */
+#define OS_EXCLUDE_LIBC_LOCKS
+
+/**
  * @brief Ask for separate RTOS dynamic memory and define its size.
  *
  * @details

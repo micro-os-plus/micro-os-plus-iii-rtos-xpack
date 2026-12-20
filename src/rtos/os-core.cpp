@@ -17,7 +17,12 @@
 #include <cmsis-plus/diag/instrumentation.h>
 
 #if defined(OS_IS_CROSS_BUILD)
+#include <cerrno>
 #include <cstdlib>
+#include <new>
+#if __has_include(<sys/lock.h>)
+#include <sys/lock.h>
+#endif
 #endif // defined(OS_IS_CROSS_BUILD)
 
 // ----------------------------------------------------------------------------
@@ -1001,6 +1006,245 @@ namespace __cxxabiv1
 } // namespace __cxxabiv1
 
 #pragma GCC diagnostic pop
+
+// ----------------------------------------------------------------------------
+
+// The locks of newlib, which protect the streams, the list of open streams,
+// the environment, the time zone, and so on. The definitions in the library
+// do nothing, so, for example, two threads which print to the same stream
+// corrupt its buffer.
+//
+// All of them must be defined, since in the library they are in a single
+// object file. They are used only if newlib was configured with
+// `--enable-newlib-retargetable-locking`, as most toolchains are.
+// An application which already defines them must define
+// `OS_EXCLUDE_LIBC_LOCKS`.
+#if defined(_RETARGETABLE_LOCKING) && !defined(OS_EXCLUDE_LIBC_LOCKS)
+
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wreserved-identifier"
+#pragma clang diagnostic ignored "-Wreserved-macro-identifier"
+#pragma clang diagnostic ignored "-Wmissing-variable-declarations"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wredundant-decls"
+#endif
+
+/**
+ * @brief The lock type declared by newlib.
+ *
+ * @details
+ * The static locks, defined by name, have no mutex of their own, to save
+ * RAM; they all use the same one. They are held for a short time, and the
+ * library uses a recursive lock even if only a normal one is required.
+ */
+struct __lock
+{
+  os::rtos::mutex* mutex;
+};
+
+namespace
+{
+  // The lock of a stream, allocated when the stream is opened. Each has its
+  // own mutex, since it is held during the read and write operations, which
+  // can block.
+  struct stream_lock : __lock
+  {
+    stream_lock () : __lock{ &recursive_mutex }
+    {
+    }
+
+    os::rtos::mutex_recursive recursive_mutex{ "libc-file" };
+  };
+
+  /**
+   * @details
+   * The mutex is constructed when first used, so an application which does
+   * not use the locks does not pay for it. It is never destroyed, since the
+   * streams are used until the very end.
+   */
+  os::rtos::mutex&
+  lock_get_mutex (_LOCK_T lock)
+  {
+    using namespace os::rtos;
+
+    if (lock->mutex != nullptr)
+      {
+        return *lock->mutex;
+      }
+
+    alignas (mutex_recursive) static unsigned char
+        storage[sizeof (mutex_recursive)];
+    static mutex* shared;
+
+    // ----- Enter critical section -------------------------------------------
+    scheduler::critical_section scs;
+
+    if (shared == nullptr)
+      {
+        shared = new (storage) mutex_recursive{ "libc" };
+      }
+    return *shared;
+    // ----- Exit critical section --------------------------------------------
+  }
+
+  /**
+   * @details
+   * Before the scheduler starts there is nothing to protect from, and an
+   * interrupt handler cannot wait; as before, it must not use the streams
+   * used by the threads.
+   */
+  bool
+  lock_is_usable (_LOCK_T lock)
+  {
+    return lock != nullptr && os::rtos::scheduler::started ()
+           && !os::rtos::interrupts::in_handler_mode ();
+  }
+} // namespace
+
+extern "C"
+{
+  // The static locks. `__sinit` and `__sfp` are used by the old versions.
+  __lock __lock___sinit_recursive_mutex;
+  __lock __lock___sfp_recursive_mutex;
+  __lock __lock___atexit_recursive_mutex;
+  __lock __lock___at_quick_exit_mutex;
+  __lock __lock___malloc_recursive_mutex;
+  __lock __lock___env_recursive_mutex;
+  __lock __lock___tz_mutex;
+  __lock __lock___arc4random_mutex;
+  __lock __lock___dd_hash_mutex;
+
+  /**
+   * @details
+   * If there is no memory for a new lock, or if it cannot be allocated, use
+   * one of the static locks.
+   */
+  void
+  __retarget_lock_init_recursive (_LOCK_T* lock)
+  {
+    *lock = nullptr;
+#if !defined(OS_EXCLUDE_DYNAMIC_MEMORY_ALLOCATIONS)
+    if (!os::rtos::interrupts::in_handler_mode ())
+      {
+        *lock = new (std::nothrow) stream_lock;
+      }
+#endif
+    if (*lock == nullptr)
+      {
+        *lock = &__lock___sfp_recursive_mutex;
+      }
+  }
+
+  void
+  __retarget_lock_init (_LOCK_T* lock)
+  {
+    __retarget_lock_init_recursive (lock);
+  }
+
+  void
+  __retarget_lock_close_recursive (_LOCK_T lock)
+  {
+    // The static locks are not allocated.
+    if (lock != nullptr && lock->mutex != nullptr)
+      {
+        delete static_cast<stream_lock*> (lock);
+      }
+  }
+
+  void
+  __retarget_lock_close (_LOCK_T lock)
+  {
+    __retarget_lock_close_recursive (lock);
+  }
+
+  int
+  __retarget_lock_try_acquire_recursive (_LOCK_T lock)
+  {
+    if (!lock_is_usable (lock))
+      {
+        return 1;
+      }
+    return lock_get_mutex (lock).try_lock () == os::rtos::result::ok ? 1 : 0;
+  }
+
+  int
+  __retarget_lock_try_acquire (_LOCK_T lock)
+  {
+    return __retarget_lock_try_acquire_recursive (lock);
+  }
+
+  /**
+   * @details
+   * The library does not expect a failure. If the thread was interrupted,
+   * wait again, and keep the interruption for the next wait. With the
+   * scheduler locked it is not possible to wait; if another thread has the
+   * lock, continue without it.
+   */
+  void
+  __retarget_lock_acquire_recursive (_LOCK_T lock)
+  {
+    using namespace os::rtos;
+
+    if (!lock_is_usable (lock))
+      {
+        return;
+      }
+
+    mutex& mx = lock_get_mutex (lock);
+    if (scheduler::locked ())
+      {
+        mx.try_lock ();
+        return;
+      }
+
+    bool was_interrupted = false;
+    while (mx.lock () == EINTR)
+      {
+        this_thread::thread ().interrupt (false);
+        was_interrupted = true;
+      }
+    if (was_interrupted)
+      {
+        this_thread::thread ().interrupt (true);
+      }
+  }
+
+  void
+  __retarget_lock_acquire (_LOCK_T lock)
+  {
+    __retarget_lock_acquire_recursive (lock);
+  }
+
+  /**
+   * @details
+   * The lock may have not been acquired, see above.
+   */
+  void
+  __retarget_lock_release_recursive (_LOCK_T lock)
+  {
+    if (!lock_is_usable (lock))
+      {
+        return;
+      }
+
+    os::rtos::mutex& mx = lock_get_mutex (lock);
+    if (mx.owner () == &os::rtos::this_thread::thread ())
+      {
+        mx.unlock ();
+      }
+  }
+
+  void
+  __retarget_lock_release (_LOCK_T lock)
+  {
+    __retarget_lock_release_recursive (lock);
+  }
+}
+
+#pragma GCC diagnostic pop
+
+#endif // defined(_RETARGETABLE_LOCKING) && !defined(OS_EXCLUDE_LIBC_LOCKS)
 
 #endif // defined(OS_IS_CROSS_BUILD)
 
