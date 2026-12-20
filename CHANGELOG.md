@@ -111,6 +111,9 @@ and close existing issues and pull requests.
   fails with `ENOSPC`; before, both failed with `EINVAL`. `read_block()` and
   `write_block()` check the range correctly for very large block numbers
   (#190).
+- **Behaviour change:** the option `OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS`, which
+  did not compile since v6.3.14, is removed, together with the header
+  `c-syscalls-aliases-newlib.h` (#191).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

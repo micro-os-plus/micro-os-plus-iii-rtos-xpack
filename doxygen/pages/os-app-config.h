@@ -576,20 +576,6 @@
 #define OS_INTEGER_SEMIHOSTING_MAX_OPEN_FILES (20)
 
 /**
- * @brief Include definitions for the standard POSIX system calls.
- *
- * @todo update after POSIX I/O is updated.
- */
-#define OS_INCLUDE_STANDARD_POSIX_FUNCTIONS
-
-/**
- * @brief Include definitions for the newlib system calls.
- *
- * @todo update after POSIX I/O is updated.
- */
-#define OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS
-
-/**
  * @brief Disable setting MSP during startup.
  *
  * @details

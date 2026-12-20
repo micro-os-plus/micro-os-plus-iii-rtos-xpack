@@ -61,9 +61,8 @@
 // To facilitate testing on POSIX platforms, and also to allow
 // integration on custom platforms, all function names are prefixed
 // with '__posix_'.
-// For embedded environments it is possible to also add aliases to the
-// standard, non-prefixed names, by adding the following preprocessor
-// definition: OS_INCLUDE_STANDARD_POSIX_FUNCTIONS
+// For embedded environments with a hosted C library, aliases to the
+// standard, non-prefixed names, are also defined, at the end of the file.
 
 // Notes: Reentrancy and 'errno'.
 //
@@ -1319,22 +1318,9 @@ initialise_monitor_handles (void)
 // The aliases must be in the same compilation unit as the names
 // they alias.
 
-#if defined(OS_INCLUDE_NEWLIB_POSIX_FUNCTIONS)
-
-// For special embedded environment that use POSIX system calls
-// with the newlib reentrant code, redefine
-// some functions with _name(), others directly with name().
-
-#include <cmsis-plus/posix-io/c-syscalls-aliases-newlib.h>
-
-#else
-
-// For regular embedded environment that use POSIX system calls,
-// redefine **all** functions without the '__posix_' prefix.
+// Redefine **all** functions without the '__posix_' prefix.
 
 #include <cmsis-plus/posix-io/c-syscalls-aliases-standard.h>
-
-#endif
 
 #endif /* (__STDC_HOSTED__ != 0) */
 #endif /* defined(OS_USE_SEMIHOSTING_SYSCALLS) */
