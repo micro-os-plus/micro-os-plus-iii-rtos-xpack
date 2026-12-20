@@ -77,7 +77,8 @@ namespace os
        * queues are needed.
        * @ingroup cmsis-plus-rtos-mqueue
        */
-#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
+#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS) \
+    && (OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
       using size_t = uint16_t;
 #else
       using size_t = uint8_t;

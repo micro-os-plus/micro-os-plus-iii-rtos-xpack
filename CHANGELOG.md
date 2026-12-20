@@ -30,6 +30,11 @@ and close existing issues and pull requests.
 - the streams and the other common data of newlib are protected with
   mutexes, if newlib was configured with retargetable locks; they can be
   excluded with `OS_EXCLUDE_LIBC_LOCKS` (#170).
+- **Behaviour change:** all the `OS_BOOL_RTOS_*` macros require a boolean
+  value. `OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS` and
+  `OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE` defined as `(false)` no
+  longer enable the options; a definition without a value is an error
+  (#173).
 - `lifo_inclusive` and `lifo_allocated` with a name link again (#171).
 - `timer::start()` and `timer::stop()` change the state in the same critical
   section as the list, so a timer that expires at the same time no longer

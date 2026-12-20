@@ -190,7 +190,8 @@ os_idle (thread::func_args_t args __attribute__ ((unused)))
   // The thread was created with the default priority, and the
   // idle thread must run with th lowest possible priority.
 
-#if defined(OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE)
+#if defined(OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE) \
+    && (OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE)
   // The CMSIS RTOS validator creates threads with `priority::idle`,
   // so, to be sure that the system idle thread has the lowest priority,
   // go one step below the idle priority.

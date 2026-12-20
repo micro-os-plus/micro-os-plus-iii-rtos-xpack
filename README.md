@@ -296,6 +296,11 @@ The incompatible changes, in reverse chronological order, are:
     functions of newlib; an application that already defines them must
     remove its definitions (for the last ones, it can also define
     `OS_EXCLUDE_LIBC_LOCKS`, to keep them)
+  - all the `OS_BOOL_RTOS_*` macros require a boolean value, `(true)` or
+    `(false)`; before, any definition of
+    `OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS`,
+    `OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE`, or
+    `OS_BOOL_RTOS_PORT_CONTEXT_CREATE_ZERO_LR` enabled the option
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

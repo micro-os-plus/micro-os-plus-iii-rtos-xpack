@@ -1279,7 +1279,8 @@ extern "C"
    */
 
   // ==========================================================================
-#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
+#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS) \
+    && (OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
   typedef uint16_t os_mqueue_size_t;
 #else
 typedef uint8_t os_mqueue_size_t;

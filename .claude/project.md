@@ -404,6 +404,8 @@ unrelated code.
 - Keep the trace/instrumentation calls (`trace::printf`,
   `#if defined(OS_TRACE_RTOS_*)` blocks) when adding or changing RTOS
   functions.
+- The `OS_BOOL_*` macros require a boolean value, `(true)` or `(false)`;
+  test them with `#if defined(X) && (X)`, never only with `defined(X)`.
 - Guard new optional features with `OS_INCLUDE_*`/`OS_USE_*` macros and
   give them sensible defaults in the headers.
 - Portability: the code must remain portable to Cortex-M, AArch32,
