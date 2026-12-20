@@ -226,7 +226,7 @@ namespace os
        *  or the mutex type is `mutex::type::errorcheck` or the mutex
        *  is a robust mutex, and the current thread does not own the mutex.
        * @retval ENOTRECOVERABLE The state protected by the mutex is
-       *  not recoverable.
+       *  not recoverable, and the mutex is not locked.
        * @retval EOWNERDEAD The mutex is a robust mutex and the previous
        *  owning thread terminated while holding the mutex lock. The mutex
        *  lock shall be acquired by the calling thread and it is up to the
@@ -248,7 +248,7 @@ namespace os
        *  or the mutex type is `mutex::type::errorcheck` or the mutex
        *  is a robust mutex, and the current thread does not own the mutex.
        * @retval ENOTRECOVERABLE The state protected by the mutex is
-       *  not recoverable.
+       *  not recoverable, and the mutex is not locked.
        * @retval EOWNERDEAD The mutex is a robust mutex and the previous
        *  owning thread terminated while holding the mutex lock. The mutex
        *  lock shall be acquired by the calling thread and it is up to the

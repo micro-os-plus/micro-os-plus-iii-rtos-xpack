@@ -1272,7 +1272,10 @@ namespace os
      * blocking. A wait which can complete without blocking (for
      * example a semaphore with a token available) still succeeds.
      * The flag stays set until cleared with `interrupt (false)`.
-     * Condition variable waits and `join()` are not interrupted.
+     * Condition variable waits and `join()` do not return `EINTR`, and a
+     * pending flag does not prevent them from blocking; if the flag is set
+     * while a thread waits on a condition variable, the wait ends as for a
+     * spurious wakeup, with the mutex locked again.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

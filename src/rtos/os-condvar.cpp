@@ -554,6 +554,10 @@ namespace os
      * variable if there are other threads blocked on the condition
      * variable.
      *
+     * If `thread::interrupt()` is called for a thread which waits, the wait
+     * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
+     * flag remains set, and can be checked with `thread::interrupted()`.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      *
      * @par POSIX compatibility
@@ -644,7 +648,9 @@ namespace os
       // if not already removed by signal() / broadcast().
       scheduler::internal_unlink_node (node);
 
-      res = mutex.lock ();
+      // The mutex must be owned when this function returns, so an interrupt()
+      // does not end this wait.
+      res = mutex.internal_lock_ (true);
 
       instrumentation::condition_variable::wait_retval (this, res);
       return res;
@@ -726,6 +732,10 @@ namespace os
      * signal that may be directed concurrently at the condition
      * variable if there are other threads blocked on the condition
      * variable.
+     *
+     * If `thread::interrupt()` is called for a thread which waits, the wait
+     * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
+     * flag remains set, and can be checked with `thread::interrupted()`.
      *
      * The `timed_wait()` function shall be
      * equivalent to `wait()`, except that an
@@ -870,7 +880,9 @@ namespace os
         // ----- Exit critical section ----------------------------------------
       }
 
-      res = mutex.lock ();
+      // The mutex must be owned when this function returns, so an interrupt()
+      // does not end this wait.
+      res = mutex.internal_lock_ (true);
 
       if (res == result::ok && timed_out)
         {

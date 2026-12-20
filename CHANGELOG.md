@@ -56,6 +56,11 @@ and close existing issues and pull requests.
   wait for the mutex, after a failed `try_lock()`, or after `kill()`; a thread
   which locks a mutex inherits the priority of those which already wait for
   it (#180).
+- **Behaviour change:** `condition_variable::wait()` and `timed_wait()` always
+  return with the mutex locked, except for `ENOTRECOVERABLE`. Before, if
+  `thread::interrupt()` was called while the mutex was owned by another thread,
+  they returned `EINTR`, or, if the priority was raised above the ceiling of
+  the mutex, `EINVAL`, without the mutex (#182).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

@@ -588,6 +588,7 @@ namespace os
        */
 
     protected:
+      friend class condition_variable;
       friend class thread;
 
       /**
@@ -609,11 +610,22 @@ namespace os
 
       /**
        * @brief Internal function used to lock the mutex.
-       * @par th Pointer to thread.
+       * @param th Pointer to thread.
+       * @param is_relock The mutex is locked again after a wait on a condition
+       *  variable.
        * @retval result::ok The mutex was locked.
        */
       result_t
-      internal_try_lock_ (thread* th);
+      internal_try_lock_ (thread* th, bool is_relock = false);
+
+      /**
+       * @brief Internal function used to lock the mutex, possibly by waiting.
+       * @param is_relock The mutex is locked again after a wait on a condition
+       *  variable, which must not return without it.
+       * @retval result::ok The mutex was locked.
+       */
+      result_t
+      internal_lock_ (bool is_relock);
 
       /**
        * @brief Internal function used to unlock the mutex.

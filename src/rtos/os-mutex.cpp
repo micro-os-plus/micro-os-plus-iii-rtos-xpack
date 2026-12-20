@@ -658,7 +658,7 @@ namespace os
      * Should be called from a scheduler critical section.
      */
     result_t
-    mutex::internal_try_lock_ (/* class */ thread* th)
+    mutex::internal_try_lock_ (/* class */ thread* th, bool is_relock)
     {
       // Save the initial owner for later protocol tests.
       thread* saved_owner = owner_;
@@ -680,7 +680,10 @@ namespace os
           // priority thread. Checked before anything is taken: a refused
           // lock must not leave the mutex on the thread's list of owned
           // mutexes, nor counted in acquired_mutexes_.
-          if (protocol_ == protocol::protect
+          // POSIX: A wait on a condition variable which already began shall
+          // not fail with EINVAL, so a priority which was raised meanwhile
+          // is accepted.
+          if (protocol_ == protocol::protect && !is_relock
               && th->priority () > prio_ceiling_)
             {
               return EINVAL;
@@ -1143,7 +1146,26 @@ namespace os
     result_t
     mutex::lock (void)
     {
+      return internal_lock_ (false);
+    }
+
+    /**
+     * @cond ignore
+     */
+
+    // Called by lock(), and by the waits on condition variables, to lock the
+    // mutex again. POSIX: Upon successful return, the mutex shall be owned by
+    // the calling thread, and the wait shall not return EINTR. Therefore, in
+    // the second case, continue to wait if interrupt() is called; the only
+    // error returned without the mutex is ENOTRECOVERABLE.
+    result_t
+    mutex::internal_lock_ (bool is_relock)
+    {
       using namespace os;
+
+#if defined(OS_USE_RTOS_PORT_MUTEX)
+      (void)is_relock;
+#endif
 
       instrumentation::mutex::lock (this);
 
@@ -1179,7 +1201,7 @@ namespace os
         // ----- Enter critical section ---------------------------------------
         scheduler::critical_section scs;
 
-        res = internal_try_lock_ (&crt_thread);
+        res = internal_try_lock_ (&crt_thread, is_relock);
         if (res != EWOULDBLOCK)
           {
             instrumentation::mutex::lock_retval (this, res);
@@ -1203,7 +1225,7 @@ namespace os
             // ----- Enter critical section -----------------------------------
             scheduler::critical_section scs;
 
-            res = internal_try_lock_ (&crt_thread);
+            res = internal_try_lock_ (&crt_thread, is_relock);
             if (res != EWOULDBLOCK)
               {
                 instrumentation::mutex::lock_retval (this, res);
@@ -1213,7 +1235,7 @@ namespace os
             // A pending interrupt() ends the wait before blocking, since
             // an interrupt() which arrived while this thread was not
             // yet suspended could not wake it.
-            if (crt_thread.interrupted ())
+            if (!is_relock && crt_thread.interrupted ())
               {
                 instrumentation::mutex::lock_retval (this, EINTR);
                 return EINTR;
@@ -1246,7 +1268,9 @@ namespace os
           // waiter by removing it.
           bool woken_by_unlock = scheduler::internal_unlink_node (node);
 
-          if (crt_thread.interrupted ())
+          // When locked again after a wait on a condition variable, an
+          // interrupt() is only a spurious wake-up, and the flag remains set.
+          if (!is_relock && crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MUTEX)
               trace::printf ("%s() EINTR @%p %s\n", __func__, this, name ());
@@ -1264,6 +1288,10 @@ namespace os
 
 #endif
     }
+
+    /**
+     * @endcond
+     */
 
     /**
      * @details
