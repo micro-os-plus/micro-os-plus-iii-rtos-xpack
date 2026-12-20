@@ -214,16 +214,18 @@ __posix_lseek (int fildes, off_t offset, int whence)
       return -1;
     }
 
-  // Works only on files (Does not work on sockets, pipes or FIFOs...)
+  // Works only on files and block devices (does not work on sockets, pipes,
+  // FIFOs, or character devices).
   if ((io->get_type ()
-       & static_cast<posix::io::type_t> (posix::io::type::file))
+       & (static_cast<posix::io::type_t> (posix::io::type::file)
+          | static_cast<posix::io::type_t> (posix::io::type::block_device)))
       == 0)
     {
-      errno = ESPIPE; // Not a file.
+      errno = ESPIPE; // Not seekable.
       return -1;
     }
 
-  return (static_cast<posix::file*> (io))->lseek (offset, whence);
+  return io->lseek (offset, whence);
 }
 
 /**

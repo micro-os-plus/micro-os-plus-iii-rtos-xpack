@@ -101,6 +101,11 @@ and close existing issues and pull requests.
 - `open()` returns a null pointer in C++ if there are no more file descriptors;
   before, it returned a closed file, which was never deallocated (#188).
 - `file_system::mounted_path()` is defined; before, it was only declared (#188).
+- `lseek()` accepts block devices in C too, and supports `SEEK_END` for them; it
+  fails with `EOVERFLOW` if the offset does not fit `off_t` (#189).
+- `BLKGETSIZE64` returns the correct size for devices of 4 GB or more on 32-bit
+  platforms (#189).
+- `utime()` accepts a null pointer, which means the current time (#189).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

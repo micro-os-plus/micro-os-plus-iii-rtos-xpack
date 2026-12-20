@@ -25,6 +25,9 @@
 #include <cassert>
 #include <cerrno>
 #include <cstdarg>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 
 // ----------------------------------------------------------------------------
 
@@ -38,6 +41,34 @@ namespace os
 {
   namespace posix
   {
+    /**
+     * @cond ignore
+     */
+
+    namespace
+    {
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif
+
+      // On 32-bit platforms, the size may not fit `std::size_t`.
+      uint64_t
+      device_size_bytes (block_device::blknum_t num_blocks,
+                         std::size_t block_size_bytes)
+      {
+        return static_cast<uint64_t> (num_blocks)
+               * static_cast<uint64_t> (block_size_bytes);
+      }
+
+#pragma GCC diagnostic pop
+    } // namespace
+
+    /**
+     * @endcond
+     */
+
     // ========================================================================
 
     block_device::block_device (block_device_impl& impl, const char* name)
@@ -197,14 +228,8 @@ namespace os
                 return -1;
               }
 
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Wuseless-cast"
-#endif
-            *sz = (static_cast<uint64_t> (
-                impl ().num_blocks_ * impl ().block_logical_size_bytes_));
-#pragma GCC diagnostic pop
+            *sz = device_size_bytes (impl ().num_blocks_,
+                                     impl ().block_logical_size_bytes_);
 
             instrumentation::posix::block_device::vioctl_retval (this, 0);
             return 0;
@@ -241,6 +266,13 @@ namespace os
 
     // ------------------------------------------------------------------------
 
+    /**
+     * @details
+     * The offset may be set beyond the end of the device, and is not
+     * necessarily aligned to a block; `read()` and `write()` check it.
+     *
+     * If the function fails, the offset remains unchanged.
+     */
     off_t
     block_device_impl::do_lseek (off_t offset, int whence)
     {
@@ -250,34 +282,48 @@ namespace os
 #endif
 
       errno = 0;
-      off_t tmp = offset_;
 
+      uint64_t position = 0;
       switch (whence)
         {
         case SEEK_SET:
-          tmp = offset;
           break;
 
         case SEEK_CUR:
-          tmp += offset;
+          // Never negative.
+          position = static_cast<uint64_t> (offset_);
           break;
 
         case SEEK_END:
-          errno = EINVAL;
-          return -1;
+          position
+              = device_size_bytes (num_blocks_, block_logical_size_bytes_);
+          break;
 
         default:
           errno = EINVAL;
           return -1;
         }
 
-      if (tmp < 0)
+      // Adding a negative offset, converted to unsigned, subtracts it.
+      const uint64_t distance = static_cast<uint64_t> (offset);
+      if ((offset < 0) && (0 - distance > position))
         {
+          // POSIX: The resulting offset would be negative.
           errno = EINVAL;
           return -1;
         }
-      offset_ = tmp;
-      return tmp;
+
+      position += distance;
+      if (position
+          > static_cast<uint64_t> (std::numeric_limits<off_t>::max ()))
+        {
+          // POSIX: The resulting offset cannot be represented in `off_t`.
+          errno = EOVERFLOW;
+          return -1;
+        }
+
+      offset_ = static_cast<off_t> (position);
+      return offset_;
     }
 
     // ------------------------------------------------------------------------

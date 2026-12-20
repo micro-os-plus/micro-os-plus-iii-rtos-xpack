@@ -398,7 +398,8 @@ namespace os
       trace::printf ("%s(\"%s\", %p)\n", __func__, path, times);
 #endif
 
-      if ((path == nullptr) || (times == nullptr))
+      // If `times` is null, the current time is used.
+      if (path == nullptr)
         {
           errno = EFAULT;
           instrumentation::posix::utime_retval (-1);
@@ -1276,7 +1277,7 @@ namespace os
       trace::printf ("file_system::%s(\"%s\", %p)\n", __func__, path, times);
 #endif
 
-      if ((path == nullptr) || (times == nullptr))
+      if (path == nullptr)
         {
           errno = EFAULT;
           instrumentation::posix::file_system::utime_retval (this, -1);
