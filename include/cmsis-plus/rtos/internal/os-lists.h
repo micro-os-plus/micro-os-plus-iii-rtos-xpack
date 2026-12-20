@@ -202,6 +202,12 @@ namespace os
         rtos::mutex* mutex_ = nullptr;
 
         /**
+         * @brief Pointer to the thread which the thread joins, if any,
+         *  otherwise `nullptr`.
+         */
+        rtos::thread* joined_ = nullptr;
+
+        /**
          * @}
          */
       };

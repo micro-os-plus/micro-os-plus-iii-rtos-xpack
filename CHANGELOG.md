@@ -133,6 +133,9 @@ and close existing issues and pull requests.
   - `isatty()` returns 0, not -1, for an invalid descriptor, and no longer
     returns 1 for the negative ones
   - `readdir_r()`, which is not implemented, returns `ENOSYS`, not -1.
+- when a thread which waits in `join()` is killed, the other thread no longer
+  uses it when it ends; before, it could resume another thread, or change memory
+  that was already reused (#194).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

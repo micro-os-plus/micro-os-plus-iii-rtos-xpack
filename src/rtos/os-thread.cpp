@@ -1121,8 +1121,8 @@ namespace os
      * waiting for the idle thread. The results of
      * multiple simultaneous calls to `join()` specifying the
      * same target thread are undefined. If the thread calling
-     * `join()` is cancelled, then the target thread shall not be
-     * detached.
+     * `join()` is killed, the target thread is not affected, and can be
+     * joined by another thread.
      *
      * @par POSIX compatibility
      *  Inspired by
@@ -1159,6 +1159,11 @@ namespace os
       assert (this != this_thread::_thread ());
 
       thread* crt_thread = this_thread::_thread ();
+
+      // It is not linked in a list; if the current thread is killed, it tells
+      // kill() to remove it from the target thread.
+      internal::suspended_thread_node node{ *crt_thread };
+
       for (;;)
         {
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
@@ -1191,6 +1196,8 @@ namespace os
               }
 #endif
             joiner_ = crt_thread;
+            node.joined_ = this;
+            crt_thread->waiting_node_ = &node;
 
             // Remove this thread from the ready list, if there.
             port::this_thread::prepare_suspend ();
@@ -1651,8 +1658,9 @@ namespace os
      *  thread under the scheduler lock).
      *
      * @note If the thread waits for an object, or was just resumed by it
-     *  and did not use it yet, the object must still exist. A wake-up
-     *  received by the thread is passed to another waiting thread, if any.
+     *  and did not use it yet, the object must still exist; this includes
+     *  the thread which it joins. A wake-up received by the thread is passed
+     *  to another waiting thread, if any.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1704,6 +1712,14 @@ namespace os
                       node->unlink ();
                       // Not resumed, so it does not have to be replaced.
                       node->list_ = nullptr;
+                    }
+
+                  // If the thread waits in join(), the other one must not
+                  // resume it when it ends, since it may no longer exist.
+                  if (node->joined_ != nullptr
+                      && node->joined_->joiner_ == this)
+                    {
+                      node->joined_->joiner_ = nullptr;
                     }
                 }
 
