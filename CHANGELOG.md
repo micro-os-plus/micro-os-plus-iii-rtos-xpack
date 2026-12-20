@@ -56,6 +56,8 @@ and close existing issues and pull requests.
   wait for the mutex, after a failed `try_lock()`, or after `kill()`; a thread
   which locks a mutex inherits the priority of those which already wait for
   it (#180).
+- a thread whose mutex was released with `mutex::reset()` may end; before, an
+  assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in
   a `catch` block no longer mixes the exceptions of different threads. The
   thread objects are larger by three words (cross builds only) (#169).

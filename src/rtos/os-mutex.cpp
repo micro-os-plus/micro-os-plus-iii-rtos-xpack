@@ -628,9 +628,22 @@ namespace os
 
 #if !defined(OS_USE_RTOS_PORT_MUTEX)
 
-      // After reset(), the previous owner no longer inherits the priority
-      // of the waiting threads, or the ceiling.
-      internal_update_inherited_ (previous_owner);
+      if (previous_owner != nullptr)
+        {
+          // After reset(), the previous owner no longer owns this mutex,
+          // and does not inherit the priority of the waiting threads, or
+          // the ceiling.
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wdeprecated-volatile"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wvolatile"
+#endif
+          --(previous_owner->acquired_mutexes_);
+#pragma GCC diagnostic pop
+
+          internal_update_inherited_ (previous_owner);
+        }
 
       // Wake-up all threads, if any.
       // Need not be inside the critical section,
