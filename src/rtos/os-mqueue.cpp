@@ -57,6 +57,86 @@ namespace os
       {
         return (msg_size_bytes + (sizeof (void*) - 1)) & ~(sizeof (void*) - 1);
       }
+
+      /**
+       * @brief The request of a thread which waits to send or to receive.
+       *
+       * @details
+       * It is on the stack of the waiting thread, and its node points
+       * to it, so that the thread which completes the operation finds the
+       * message, or the buffer. A sender fills in `send_msg`, `nbytes`, and
+       * `mprio`; a receiver fills in `receive_msg`, `nbytes`, and
+       * `mprio_out`, and `send()` stores the priority of the message in
+       * `mprio`.
+       */
+#pragma GCC diagnostic push
+#if defined(__GNUC__) // Both GCC and Clang, since Clang defines it too.
+#pragma GCC diagnostic ignored "-Wpadded"
+#endif // defined(__GNUC__)
+      struct mq_request
+      {
+        /**
+         * @brief The message of a waiting sender.
+         */
+        const void* send_msg;
+
+        /**
+         * @brief The buffer of a waiting receiver.
+         */
+        void* receive_msg;
+
+        /**
+         * @brief The size of the message, or of the buffer, in bytes.
+         */
+        std::size_t nbytes;
+
+        /**
+         * @brief Where a waiting receiver expects the priority, or nullptr.
+         */
+        message_queue::priority_t* mprio_out;
+
+        /**
+         * @brief The priority of the message.
+         */
+        message_queue::priority_t mprio;
+      };
+#pragma GCC diagnostic pop
+
+      /**
+       * @brief Send again the message given to a receiver which was killed.
+       * @param [in] node The node of the killed receiver.
+       * @par Returns
+       *  Nothing.
+       *
+       * @details
+       * Called by `thread::kill()`. The message, still in the buffer on the
+       * stack of the receiver, is sent with `try_send()`, so it goes after
+       * the messages of the same priority; if the queue is full, it is
+       * lost.
+       */
+      void
+      release_received (internal::suspended_thread_node& node)
+      {
+        auto* req = static_cast<mq_request*> (node.granted_data_);
+        static_cast<message_queue*> (node.object_)
+            ->try_send (req->receive_msg, req->nbytes, req->mprio);
+      }
+
+      /**
+       * @brief Get the request of the first waiting thread.
+       * @param [in] list A list of waiting threads, which is not empty.
+       * @return The request of the thread at the head of the list.
+       *
+       * @details
+       * Called in a critical section; the node remains in the list.
+       */
+      mq_request*
+      head_request (internal::waiting_threads_list& list)
+      {
+        auto* node = static_cast<internal::suspended_thread_node*> (
+            const_cast<internal::waiting_thread_node*> (list.head ()));
+        return static_cast<mq_request*> (node->granted_data_);
+      }
     } // namespace
 
 #endif // !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
@@ -742,6 +822,32 @@ namespace os
     message_queue::internal_try_send_ (const void* msg, std::size_t nbytes,
                                        priority_t mprio)
     {
+      if (!receive_list_.empty ())
+        {
+          // A thread waits to receive, so the queue is empty; copy the
+          // message directly into its buffer.
+          mq_request* req = head_request (receive_list_);
+          std::size_t n = (nbytes < req->nbytes) ? nbytes : req->nbytes;
+          std::memcpy (req->receive_msg, msg, n);
+          if (n < req->nbytes)
+            {
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
+#endif
+              std::memset (static_cast<char*> (req->receive_msg) + n, 0x00,
+                           req->nbytes - n);
+#pragma GCC diagnostic pop
+            }
+          req->mprio = mprio;
+          if (req->mprio_out != nullptr)
+            {
+              *req->mprio_out = mprio;
+            }
+          receive_list_.grant_head (req)->resume ();
+          return true;
+        }
+
       if (first_free_ == nullptr)
         {
           // No available space to send the message.
@@ -838,9 +944,6 @@ namespace os
       // One more message added to the queue.
       ++count_;
 
-      // Wake-up one thread, if any.
-      receive_list_.resume_one ();
-
       return true;
     }
 
@@ -928,8 +1031,14 @@ namespace os
       // Now this block is the first one.
       first_free_ = src;
 
-      // Wake-up one thread, if any.
-      send_list_.resume_one ();
+      // If a thread waits to send, the queue was full; send its message
+      // into the free block, so that another thread cannot take it.
+      if (!send_list_.empty ())
+        {
+          mq_request* req = head_request (send_list_);
+          internal_try_send_ (req->send_msg, req->nbytes, req->mprio);
+          send_list_.grant_head (req)->resume ();
+        }
 
       return true;
     }
@@ -969,6 +1078,13 @@ namespace os
      * been waiting the longest shall be unblocked to send its
      * message. Otherwise, it is unspecified which waiting thread
      * is unblocked.
+     *
+     * The message of the unblocked thread is added to the queue by the
+     * `receive()` which made room for it (direct hand-off), so another
+     * thread, even with a higher priority, cannot take that room before
+     * it; the function returns `result::ok` even if the thread was
+     * interrupted before it ran again. If the thread is killed after that,
+     * the message remains in the queue.
      *
      * @par POSIX compatibility
      *  Inspired by
@@ -1033,6 +1149,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // receive() may send the message on behalf of this thread.
+      mq_request req{ msg, nullptr, nbytes, nullptr, mprio };
+      node.object_ = this;
+      node.granted_data_ = &req;
 
       for (;;)
         {
@@ -1073,16 +1193,21 @@ namespace os
 
           // Remove the thread from the message queue send waiting list,
           // if not already removed by receive().
-          bool woken = scheduler::internal_unlink_node (node);
+          scheduler::internal_unlink_node (node);
 
+          // receive() sent the message on behalf of this thread, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::message_queue::send_retval (this, result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by receive(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
-              // receive() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  send_list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%d,%d) EINTR @%p %s\n", __func__, msg,
                              nbytes, mprio, this, name ());
@@ -1204,8 +1329,11 @@ namespace os
      * room in the queue shall be terminated when the specified timeout
      * expires.
      *
-     * If the operation is possible when the thread runs again, the function
-     * succeeds, even if the deadline passed meanwhile.
+     * If `receive()` added the message to the queue on behalf of the
+     * thread, or if the operation is possible when the thread runs again,
+     * the function succeeds, even if the deadline passed meanwhile. A
+     * message added by `receive()` remains in the queue even if the thread
+     * was interrupted before it ran again.
      *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+timeout).
@@ -1292,6 +1420,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // receive() may send the message on behalf of this thread.
+      mq_request req{ msg, nullptr, nbytes, nullptr, mprio };
+      node.object_ = this;
+      node.granted_data_ = &req;
 
       internal::clock_timestamps_list& clock_list = clock_->steady_list ();
 
@@ -1361,16 +1493,22 @@ namespace os
           // Remove the thread from the message queue send waiting list,
           // if not already removed by receive() and from the clock timeout
           // list, if not already removed by the timer.
-          bool woken = scheduler::internal_unlink_node (node, timeout_node);
+          scheduler::internal_unlink_node (node, timeout_node);
 
+          // receive() sent the message on behalf of this thread, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::message_queue::timed_send_retval (this,
+                                                                 result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by receive(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
-              // receive() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  send_list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u,%u) EINTR @%p %s\n", __func__, msg,
                              nbytes, mprio, timeout, this, name ());
@@ -1418,6 +1556,14 @@ namespace os
      * then the thread of highest priority that has been waiting the
      * longest shall be selected to receive the message. Otherwise,
      * it is unspecified which waiting thread receives the message.
+     *
+     * The message is copied directly into the buffer of the waiting
+     * thread by `send()` (direct hand-off), so another thread, even with a
+     * higher priority, cannot take it before it; the function returns
+     * `result::ok` even if the thread was interrupted before it ran again.
+     * If the thread is killed before it returns, the message is sent
+     * again, after the messages of the same priority; if the queue is
+     * full by then, the message is lost.
      *
      * @par POSIX compatibility
      *  Inspired by
@@ -1484,6 +1630,12 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // send() may copy a message directly into the buffer; if this thread
+      // is killed before it returns, the message is sent again.
+      mq_request req{ nullptr, msg, nbytes, mprio, 0 };
+      node.release_ = release_received;
+      node.object_ = this;
+      node.granted_data_ = &req;
 
       for (;;)
         {
@@ -1526,16 +1678,22 @@ namespace os
 
           // Remove the thread from the message queue receive waiting list,
           // if not already removed by send().
-          bool woken = scheduler::internal_unlink_node (node);
+          scheduler::internal_unlink_node (node);
 
+          // send() copied a message into the buffer, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::message_queue::receive_retval (this,
+                                                              result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by send(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
-              // send() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  receive_list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u) EINTR @%p %s\n", __func__, msg, nbytes,
                              this, name ());
@@ -1673,8 +1831,10 @@ namespace os
      * queue to satisfy the receive, the wait for such a message shall
      * be terminated when the specified timeout expires.
      *
-     * If the operation is possible when the thread runs again, the function
-     * succeeds, even if the deadline passed meanwhile.
+     * If `send()` copied a message into the buffer, or if a message is
+     * available when the thread runs again, the function succeeds, even if
+     * the deadline passed meanwhile. A message copied by `send()` is kept
+     * even if the thread was interrupted before it ran again.
      *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
@@ -1763,6 +1923,12 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // send() may copy a message directly into the buffer; if this thread
+      // is killed before it returns, the message is sent again.
+      mq_request req{ nullptr, msg, nbytes, mprio, 0 };
+      node.release_ = release_received;
+      node.object_ = this;
+      node.granted_data_ = &req;
 
       internal::clock_timestamps_list& clock_list = clock_->steady_list ();
       clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
@@ -1830,16 +1996,22 @@ namespace os
           // Remove the thread from the semaphore waiting list,
           // if not already removed by send()and from the clock
           // timeout list, if not already removed by the timer.
-          bool woken = scheduler::internal_unlink_node (node, timeout_node);
+          scheduler::internal_unlink_node (node, timeout_node);
 
+          // send() copied a message into the buffer, so the operation
+          // succeeded, even if the thread was interrupted, or the deadline
+          // passed meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::message_queue::timed_receive_retval (
+                  this, result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by send(), so there is no wake-up to
+          // pass on.
           if (crt_thread.interrupted ())
             {
-              // send() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  receive_list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u) EINTR @%p %s\n", __func__, msg,
                              nbytes, timeout, this, name ());

@@ -157,6 +157,16 @@ and close existing issues and pull requests.
   freed again. A binary semaphore used as a lock by threads which release
   and take it again in a loop now passes between them at each `post()`, with
   a context switch each time; use a mutex for locking (#197).
+- **Behaviour change:** when a thread waits to receive from a message queue,
+  `send()` copies the message directly into its buffer; when a thread waits to
+  send to a full queue, `receive()` puts its message into the queue. Another
+  thread, even with a higher priority, can no longer take the message, or the
+  free place, with `try_receive()` or `try_send()` before the waiting thread
+  runs. The waiting thread succeeds even if its timeout expired or it was
+  interrupted meanwhile. If a receiver is killed after it was given a message,
+  the message is sent again, after the messages of the same priority; it is
+  lost if the queue is full. If a sender is killed after its message was put
+  into the queue, the message remains there (#198).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

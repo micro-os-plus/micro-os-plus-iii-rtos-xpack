@@ -335,6 +335,14 @@ The incompatible changes, in reverse chronological order, are:
     thread runs. A binary semaphore used as a lock by threads which release
     and take it again in a loop now passes between them at each `post()`,
     with a context switch each time; use a mutex for locking
+  - when a thread waits to receive from a message queue, `send()` copies the
+    message directly into its buffer; when a thread waits to send to a full
+    queue, `receive()` puts its message into the queue. Another thread can no
+    longer take the message, or the free place, before the waiting thread
+    runs. If a receiver is killed after it was given a message, the message
+    is sent again, after the messages of the same priority, and it is lost
+    if the queue is full; if a sender is killed after its message was put
+    into the queue, the message remains there
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`
