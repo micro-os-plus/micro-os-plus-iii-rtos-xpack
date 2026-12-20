@@ -30,6 +30,7 @@ and close existing issues and pull requests.
 - the streams and the other common data of newlib are protected with
   mutexes, if newlib was configured with retargetable locks; they can be
   excluded with `OS_EXCLUDE_LIBC_LOCKS` (#170).
+- `lifo_inclusive` and `lifo_allocated` with a name link again (#171).
 
 ## 2026-12-17
 

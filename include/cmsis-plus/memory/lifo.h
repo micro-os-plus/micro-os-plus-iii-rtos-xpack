@@ -218,7 +218,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~lifo_inclusive ();
+      virtual ~lifo_inclusive () override;
 
       /**
        * @}
@@ -325,7 +325,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~lifo_allocated ();
+      virtual ~lifo_allocated () override;
 
       /**
        * @}
@@ -364,6 +364,14 @@ namespace os
   {
 
     // ========================================================================
+
+    /**
+     * @details
+     * The arena is set later, by the derived class.
+     */
+    inline lifo::lifo (const char* name) : first_fit_top{ name }
+    {
+    }
 
     inline lifo::lifo (void* addr, std::size_t bytes)
         : first_fit_top{ nullptr, addr, bytes }

@@ -337,7 +337,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~first_fit_top_inclusive ();
+      virtual ~first_fit_top_inclusive () override;
 
       /**
        * @}
@@ -446,7 +446,7 @@ namespace os
       /**
        * @brief Destruct the memory resource object instance.
        */
-      virtual ~first_fit_top_allocated ();
+      virtual ~first_fit_top_allocated () override;
 
       /**
        * @}
