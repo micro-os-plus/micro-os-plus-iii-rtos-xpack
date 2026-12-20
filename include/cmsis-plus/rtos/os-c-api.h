@@ -926,10 +926,19 @@ extern "C"
    * @brief Tell the current time since startup.
    * @par Parameters
    *  None.
-   * @return The number of SysTick input clocks since startup.
+   * @return The number of SysTick ticks since startup.
    */
   os_clock_timestamp_t
   os_sysclock_now (void);
+
+  /**
+   * @brief Tell the current steady time since startup.
+   * @par Parameters
+   *  None.
+   * @return The number of SysTick ticks since startup, never adjusted.
+   */
+  os_clock_timestamp_t
+  os_sysclock_steady_now (void);
 
   /**
    * @brief Sleep for a relative duration.

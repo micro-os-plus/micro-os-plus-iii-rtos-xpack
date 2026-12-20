@@ -1444,6 +1444,18 @@ os_sysclock_now (void)
 }
 
 /**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::clock::steady_now()
+ */
+os_clock_timestamp_t
+os_sysclock_steady_now (void)
+{
+  return (os_clock_timestamp_t)sysclock.steady_now ();
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see

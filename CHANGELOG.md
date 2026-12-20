@@ -38,6 +38,8 @@ and close existing issues and pull requests.
 - the queues with more than 255 messages, available with the option
   `OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS`, no longer lose messages; before,
   the index 255 was taken for an empty queue (#174).
+- `os_sysclock_steady_now()` is added to the C API, as in the C++ API; it was
+  used in the manual, but did not exist (#60).
 - `lifo_inclusive` and `lifo_allocated` with a name link again (#171).
 - `timer::start()` and `timer::stop()` change the state in the same critical
   section as the list, so a timer that expires at the same time no longer
