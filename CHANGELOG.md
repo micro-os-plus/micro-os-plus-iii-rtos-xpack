@@ -81,6 +81,11 @@ and close existing issues and pull requests.
   -1 even if some buffers were written (#185).
 - `writev()` on a block device writes the buffers one after the other; before,
   each buffer was written over the previous one (#185).
+- `accept()` returns -1 (a null pointer in C++) if the connection fails, or if
+  there are no more file descriptors; before, it used a null pointer, or
+  returned a closed socket (#186).
+- `socket()` fails with `EAFNOSUPPORT`, since the network stacks cannot be
+  registered yet; before, it always used a null pointer (#186).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

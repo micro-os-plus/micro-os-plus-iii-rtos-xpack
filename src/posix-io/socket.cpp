@@ -65,7 +65,11 @@ namespace os
         {
           return nullptr;
         }
-      new_socket->alloc_file_descriptor ();
+      if (new_socket->alloc_file_descriptor () == nullptr)
+        {
+          // No more file descriptors; the new socket was already closed.
+          return nullptr;
+        }
       return new_socket;
     }
 

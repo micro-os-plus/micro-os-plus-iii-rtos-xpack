@@ -600,7 +600,7 @@ __posix_socket (int domain, int type, int protocol)
   auto* const sock = posix::socket (domain, type, protocol);
   if (sock == nullptr)
     {
-      errno = EBADF;
+      // The error was set by the above call.
       return -1;
     }
   return sock->file_descriptor ();
@@ -626,6 +626,11 @@ __posix_accept (int socket, /* struct */ sockaddr* address,
       return -1;
     }
   auto* const new_socket = io->accept (address, address_len);
+  if (new_socket == nullptr)
+    {
+      // The error was set by the above call.
+      return -1;
+    }
   return new_socket->file_descriptor ();
 }
 
