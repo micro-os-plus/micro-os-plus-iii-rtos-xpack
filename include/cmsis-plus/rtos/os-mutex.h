@@ -422,10 +422,10 @@ namespace os
        *  attribute having the value `mutex::protocol::protect` and the
        *  calling thread's priority is higher than the mutex's
        *  current priority ceiling.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the calling
-       *  thread and it is up to the new owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck` and
        *  the current thread already owns the mutex.
        */
@@ -446,10 +446,10 @@ namespace os
        *  attribute having the value `mutex::protocol::protect` and the
        *  calling thread's priority is higher than the mutex's
        *  current priority ceiling.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the calling
-       *  thread and it is up to the new owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck` and
        *  the current thread already owns the mutex.
        * @retval EWOULDBLOCK The mutex could not be acquired because it was
@@ -474,11 +474,10 @@ namespace os
        *  and the current thread already owns the mutex.
        * @retval EINVAL The process or thread would have blocked, and
        *  the timeout parameter is invalid.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the
-       *  calling thread and it is up to the new owner to make the
-       *  state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        */
       result_t
       timed_lock (clock::duration_t timeout);
@@ -522,10 +521,10 @@ namespace os
        *  attribute having the value `mutex::protocol::protect` and the
        *  calling thread's priority is higher than the mutex's
        *  current priority ceiling.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the process
-       *  containing the previous owning thread terminated while holding
-       *  the mutex lock. The mutex lock shall be acquired by the calling
-       *  thread and it is up to the new owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck` and
        *  the current thread already owns the mutex.
        */
@@ -642,8 +641,15 @@ namespace os
       void
       internal_leave_wait_ (bool woken_by_unlock);
 
+      /**
+       * @brief Internal function used to release the mutex of a thread
+       *  which terminates.
+       * @param th Pointer to the owner thread.
+       * @par Returns
+       *  Nothing.
+       */
       void
-      internal_mark_owner_dead_ (void);
+      internal_release_dead_owner_ (thread* th);
 
       /**
        * @endcond

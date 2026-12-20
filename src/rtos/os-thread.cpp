@@ -1283,6 +1283,25 @@ namespace os
       // Don't call this from interrupt handlers.
       assert (!interrupts::in_handler_mode ());
 
+#if !defined(NDEBUG)
+      // Only the robust mutexes tell the next owner that this thread ended;
+      // to end while owning any other one is an error.
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Waggregate-return"
+#endif
+      for (auto&& mx : reinterpret_cast<mutexes_list&> (mutexes_))
+        {
+          assert (mx.robustness () == mutex::robustness::robust);
+        }
+#pragma GCC diagnostic pop
+#endif /* !defined(NDEBUG) */
+
+      // Release the mutexes now, not when the thread is destroyed, which may
+      // be much later; the waiting threads must not depend on the idle thread.
+      internal_release_mutexes_ ();
+
       {
         // ----- Enter critical section ---------------------------------------
         scheduler::critical_section scs;
@@ -1448,6 +1467,26 @@ namespace os
         }
     }
 
+    /**
+     * @details
+     * The next owner of each robust mutex is told, with `EOWNERDEAD`, that
+     * the state protected by the mutex may be inconsistent. The other mutexes
+     * are only unlocked.
+     */
+    void
+    thread::internal_release_mutexes_ (void)
+    {
+      // ----- Enter critical section -----------------------------------------
+      scheduler::critical_section scs;
+
+      mutexes_list& mx_list = reinterpret_cast<mutexes_list&> (mutexes_);
+      while (not mx_list.empty ())
+        {
+          mx_list.unlink_head ()->internal_release_dead_owner_ (this);
+        }
+      // ----- Exit critical section ------------------------------------------
+    }
+
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #elif defined(__GNUC__)
@@ -1483,22 +1522,8 @@ namespace os
           allocated_stack_address_ = nullptr;
         }
 
-      {
-        // ----- Enter critical section ---------------------------------------
-        scheduler::critical_section scs;
-
-        mutexes_list& mx_list = reinterpret_cast<mutexes_list&> (mutexes_);
-        while (not mx_list.empty ())
-          {
-            auto* mx = mx_list.unlink_head ();
-
-            mx->internal_mark_owner_dead_ ();
-
-            // Unlock the mutex as owned by the thread itself.
-            mx->internal_unlock_ (this);
-          }
-        // ----- Exit critical section ----------------------------------------
-      }
+      // Ineffective if the thread ended itself.
+      internal_release_mutexes_ ();
 
       {
         // ----- Enter critical section ---------------------------------------

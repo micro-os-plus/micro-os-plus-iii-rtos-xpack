@@ -1657,6 +1657,16 @@ namespace os
       internal_ready_joiner_ (void);
 
       /**
+       * @brief Release the mutexes owned by this thread, which terminates.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_release_mutexes_ (void);
+
+      /**
        * @par Parameters
        *  None.
        * @par Returns

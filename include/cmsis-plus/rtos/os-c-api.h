@@ -1447,10 +1447,10 @@ extern "C"
    *  attribute having the value `os_mutex_protocol_protect` and the
    *  calling thread's priority is higher than the mutex's
    *  current priority ceiling.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the process
-   *  containing the previous owning thread terminated while holding
-   *  the mutex lock. The mutex lock shall be acquired by the calling
-   *  thread and it is up to the new owner to make the state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    * @retval EDEADLK The mutex type is `os_mutex_type_errorcheck` and
    *  the current thread already owns the mutex.
    */
@@ -1470,10 +1470,10 @@ extern "C"
    *  attribute having the value `os_mutex_protocol_protect` and the
    *  calling thread's priority is higher than the mutex's
    *  current priority ceiling.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the process
-   *  containing the previous owning thread terminated while holding
-   *  the mutex lock. The mutex lock shall be acquired by the calling
-   *  thread and it is up to the new owner to make the state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    * @retval EDEADLK The mutex type is `os_mutex_type_errorcheck` and
    *  the current thread already owns the mutex.
    * @retval EWOULDBLOCK The mutex could not be acquired because it was
@@ -1498,11 +1498,10 @@ extern "C"
    *  and the current thread already owns the mutex.
    * @retval EINVAL The process or thread would have blocked, and
    *  the timeout parameter is invalid.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the process
-   *  containing the previous owning thread terminated while holding
-   *  the mutex lock. The mutex lock shall be acquired by the
-   *  calling thread and it is up to the new owner to make the
-   *  state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    */
   os_result_t
   os_mutex_timed_lock (os_mutex_t* mutex, os_clock_duration_t timeout);
@@ -1750,11 +1749,10 @@ extern "C"
    *  is a robust mutex, and the current thread does not own the mutex.
    * @retval ENOTRECOVERABLE The state protected by the mutex is
    *  not recoverable.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the
-   *  process containing the previous owning thread terminated
-   *  while holding the mutex lock. The mutex lock shall be
-   *  acquired by the calling thread and it is up to the new
-   *  owner to make the state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    * @par Errors
    *  The function shall not fail with an error code of `EINTR`.
    */
@@ -1772,11 +1770,10 @@ extern "C"
    *  is a robust mutex, and the current thread does not own the mutex.
    * @retval ENOTRECOVERABLE The state protected by the mutex is
    *  not recoverable.
-   * @retval EOWNERDEAD The mutex is a robust mutex and the
-   *  process containing the previous owning thread terminated
-   *  while holding the mutex lock. The mutex lock shall be
-   *  acquired by the calling thread and it is up to the new
-   *  owner to make the state consistent.
+   * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+   *  owning thread terminated while holding the mutex lock. The mutex
+   *  lock shall be acquired by the calling thread and it is up to the
+   *  new owner to make the state consistent.
    * @retval ETIMEDOUT The timeout expired before the condition
    *  variable was signalled.
    * @par Errors

@@ -259,12 +259,18 @@ namespace os
      *  is terminated while holding the mutex lock. This can
      *  lead to deadlocks if no other thread can unlock the mutex.
      *  This is the default value.
+     *  In the current implementation, if such a thread is killed, the
+     *  mutex is unlocked, but the next owner is not notified. To
+     *  return from the thread function, or to call `this_thread::exit()`,
+     *  while owning the mutex is an error, which triggers an assertion
+     *  when `NDEBUG` is not defined.
      *
      * - `mutex::robustness::robust`
      *
      *   If the owning thread of a robust
-     *   mutex terminates while holding the mutex lock, the next
-     *   thread that acquires the mutex may be notified about the
+     *   mutex terminates while holding the mutex lock, by any method,
+     *   the mutex is released at once, and the next
+     *   thread that acquires the mutex is notified about the
      *   termination by the return value `EOWNERDEAD`. The notified
      *   thread can then attempt to mark the state protected by
      *   the mutex as consistent again by a call to
@@ -274,7 +280,8 @@ namespace os
      *   other threads. If the mutex is unlocked without a
      *   call to `mutex::consistent()`, it shall be in a
      *   permanently unusable state and all attempts to lock
-     *   the mutex shall fail with the error `ENOTRECOVERABLE`.
+     *   the mutex, including those already waiting, shall fail
+     *   with the error `ENOTRECOVERABLE`.
      *   The only permissible operations on such a mutex are
      *   `mutex::reset()` and the mutex destruction.
      *
@@ -641,6 +648,16 @@ namespace os
       // First lock.
       if (owner_ == nullptr)
         {
+          // POSIX: If a robust mutex was unlocked without making its state
+          // consistent, all attempts to lock it shall fail with the error
+          // ENOTRECOVERABLE. Tested here, and not only when entering
+          // lock(), since this also applies to the threads which were
+          // already waiting. Such a mutex never has an owner.
+          if (!recoverable_)
+            {
+              return ENOTRECOVERABLE;
+            }
+
           // Prio ceiling must be at least the priority of the highest
           // priority thread. Checked before anything is taken: a refused
           // lock must not leave the mutex on the thread's list of owned
@@ -990,9 +1007,6 @@ namespace os
                 boosted_prio_ = thread::priority::none;
               }
 
-            // Delayed until end of critical section.
-            list_.resume_one ();
-
             // Finally release the mutex.
             owner_ = nullptr;
             count_ = 0;
@@ -1013,9 +1027,18 @@ namespace os
                 if (!consistent_)
                   {
                     recoverable_ = false;
+
+                    // There will be no other unlock(), so all the waiting
+                    // threads must be told, not only the first one.
+                    // Delayed until end of critical section.
+                    list_.resume_all ();
+
                     return ENOTRECOVERABLE;
                   }
               }
+
+            // Delayed until end of critical section.
+            list_.resume_one ();
 
             return result::ok;
           }
@@ -1044,12 +1067,23 @@ namespace os
 
     // Called from thread termination, in a critical section.
     void
-    mutex::internal_mark_owner_dead_ (void)
+    mutex::internal_release_dead_owner_ (thread* th)
     {
-      // May return error if not the rightful owner.
       // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("%s() @%p %s\n", __func__, this, name ());
 
+      // A recursive mutex is released completely, regardless how many times
+      // it was locked.
+      count_ = 1;
+
+      // The thread did not abandon the state with unlock(), so the mutex must
+      // remain recoverable, even if the previous owner also terminated, and
+      // this one did not call consistent() yet.
+      owner_dead_ = false;
+      internal_unlock_ (th);
+
+      // A waiting thread may already be ready, but it cannot run, and cannot
+      // see the mutex, before the end of the critical section.
       if (robustness_ == mutex::robustness::robust)
         {
           // If the owning thread of a robust mutex terminates

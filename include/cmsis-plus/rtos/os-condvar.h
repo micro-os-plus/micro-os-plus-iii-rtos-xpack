@@ -227,11 +227,10 @@ namespace os
        *  is a robust mutex, and the current thread does not own the mutex.
        * @retval ENOTRECOVERABLE The state protected by the mutex is
        *  not recoverable.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the
-       *  process containing the previous owning thread terminated
-       *  while holding the mutex lock. The mutex lock shall be
-       *  acquired by the calling thread and it is up to the new
-       *  owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @par Errors
        *  The function shall not fail with an error code of `EINTR`.
        */
@@ -250,11 +249,10 @@ namespace os
        *  is a robust mutex, and the current thread does not own the mutex.
        * @retval ENOTRECOVERABLE The state protected by the mutex is
        *  not recoverable.
-       * @retval EOWNERDEAD The mutex is a robust mutex and the
-       *  process containing the previous owning thread terminated
-       *  while holding the mutex lock. The mutex lock shall be
-       *  acquired by the calling thread and it is up to the new
-       *  owner to make the state consistent.
+       * @retval EOWNERDEAD The mutex is a robust mutex and the previous
+       *  owning thread terminated while holding the mutex lock. The mutex
+       *  lock shall be acquired by the calling thread and it is up to the
+       *  new owner to make the state consistent.
        * @retval ETIMEDOUT The timeout expired before the condition
        *  variable was signalled.
        * @par Errors
