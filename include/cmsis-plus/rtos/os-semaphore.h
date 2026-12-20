@@ -459,6 +459,15 @@ namespace os
       internal_try_wait_ (void);
 
       /**
+       * @brief Return the token given to a thread which was killed.
+       * @param [in] node The node of the killed thread.
+       * @par Returns
+       *  Nothing.
+       */
+      static void
+      internal_release_grant_ (internal::suspended_thread_node& node);
+
+      /**
        * @endcond
        */
 

@@ -1744,13 +1744,24 @@ namespace os
           }
 
         // If the thread was resumed by an object which resumes a single thread
-        // (for example by unlock() or post()), and did not use it yet, resume
-        // another one, otherwise the others may wait for ever. When it did,
-        // this is only a spurious wake-up. The nodes are on the stack of the
-        // thread, which still exists.
+        // (for example by a mutex unlock() or a message queue send()), and
+        // did not use it yet, resume another one, otherwise the others may
+        // wait for ever. When it did, this is only a spurious wake-up. The
+        // nodes are on the stack of the thread, which still exists.
+        //
+        // If a token or a block was given to it (by a semaphore post() or a
+        // memory pool free()), return it, so that it goes to another thread,
+        // or back to the object.
         for (auto* node = waiting_node_; node != nullptr; node = node->outer_)
           {
-            if (node->list_ != nullptr)
+            if (node->is_granted_)
+              {
+                if (node->release_ != nullptr)
+                  {
+                    node->release_ (*node);
+                  }
+              }
+            else if (node->list_ != nullptr)
               {
                 node->list_->resume_one ();
               }

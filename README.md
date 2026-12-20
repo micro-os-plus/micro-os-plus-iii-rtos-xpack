@@ -329,6 +329,12 @@ The incompatible changes, in reverse chronological order, are:
     thread is resumed before the other threads with its priority, as POSIX
     requires. If a thread must give way after `post()`, call
     `this_thread::yield()`, or use different priorities
+  - when a thread waits for a semaphore or a memory pool, `post()` and
+    `free()` give the token or the block directly to it; another thread,
+    even with a higher priority, can no longer take it before the waiting
+    thread runs. A binary semaphore used as a lock by threads which release
+    and take it again in a loop now passes between them at each `post()`,
+    with a context switch each time; use a mutex for locking
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

@@ -208,6 +208,33 @@ namespace os
         rtos::thread* joined_ = nullptr;
 
         /**
+         * @brief Function which returns what an object gave to the thread,
+         *  if the thread is killed before it uses it, otherwise `nullptr`.
+         * @details
+         * Set by the objects which give themselves directly to a waiting
+         * thread (the semaphores and the memory pools); `kill()` calls it.
+         */
+        void (*release_) (suspended_thread_node& node) = nullptr;
+
+        /**
+         * @brief Pointer to the object for which the thread waits, used by
+         *  `release_`.
+         */
+        void* object_ = nullptr;
+
+        /**
+         * @brief What the object gave to the thread, for example a memory
+         *  block, or `nullptr`.
+         */
+        void* granted_data_ = nullptr;
+
+        /**
+         * @brief `true` if the object was given to the thread, which then
+         *  returns without trying again.
+         */
+        bool is_granted_ = false;
+
+        /**
          * @}
          */
       };
@@ -757,6 +784,17 @@ namespace os
          */
         bool
         resume_one (void);
+
+        /**
+         * @brief Give the object to the first thread (the oldest with the
+         *  highest priority), and unlink it.
+         * @param [in] data What the object gives to the thread, for
+         *  example a memory block, or `nullptr`.
+         * @return Pointer to the thread, which must be resumed after the
+         *  critical section, or `nullptr` if the list is empty.
+         */
+        rtos::thread*
+        grant_head (void* data);
 
         /**
          * @brief Wake-up all threads in the list.

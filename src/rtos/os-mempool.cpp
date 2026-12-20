@@ -494,6 +494,18 @@ namespace os
     }
 
     /**
+     * @details
+     * Called by `kill()`, for a thread which received a block from
+     * `free()`, but was killed before it returned.
+     */
+    void
+    memory_pool::internal_release_grant_ (
+        internal::suspended_thread_node& node)
+    {
+      static_cast<memory_pool*> (node.object_)->free (node.granted_data_);
+    }
+
+    /**
      * @endcond
      */
 
@@ -510,6 +522,9 @@ namespace os
      * then the thread of highest priority that has been waiting the
      * longest shall be selected to allocate the block. Otherwise,
      * it is unspecified which waiting thread allocates the block.
+     *
+     * The block is given directly to the waiting thread by `free()`, and
+     * is kept even if the thread was interrupted before it ran again.
      *
      * This function uses a critical section to protect against simultaneous
      * access from other threads or interrupts.
@@ -557,6 +572,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // free() may give a block directly to this thread; if it is killed
+      // before it returns, the block is freed again.
+      node.release_ = internal_release_grant_;
+      node.object_ = this;
 
       for (;;)
         {
@@ -596,16 +615,24 @@ namespace os
 
           // Remove the thread from the memory pool waiting list,
           // if not already removed by free().
-          bool woken = scheduler::internal_unlink_node (node);
+          scheduler::internal_unlink_node (node);
 
+          // The block was given to this thread, so it is already allocated,
+          // even if the thread was interrupted meanwhile.
+          if (node.is_granted_)
+            {
+              p = node.granted_data_;
+#if defined(OS_TRACE_RTOS_MEMPOOL)
+              trace::printf ("%s()=%p @%p %s\n", __func__, p, this, name ());
+#endif
+              instrumentation::memory_pool::alloc_retval (this, p);
+              return p;
+            }
+
+          // The thread was not resumed by free(), which gives the block, so
+          // there is no wake-up to pass on.
           if (this_thread::thread ().interrupted ())
             {
-              // free() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_MEMPOOL)
               trace::printf ("%s() INTR @%p %s\n", __func__, this, name ());
 #endif
@@ -681,8 +708,10 @@ namespace os
      * such a block shall
      * be terminated when the specified timeout expires.
      *
-     * If a block is available when the thread runs again, the function
-     * succeeds, even if the deadline passed meanwhile.
+     * If `free()` gave a block to the thread, or if a block is available
+     * when the thread runs again, the function succeeds, even if the
+     * deadline passed meanwhile. A block given by `free()` is kept even if
+     * the thread was interrupted before it ran again.
      *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
@@ -752,6 +781,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // free() may give a block directly to this thread; if it is killed
+      // before it returns, the block is freed again.
+      node.release_ = internal_release_grant_;
+      node.object_ = this;
 
       internal::clock_timestamps_list& clock_list = clock_->steady_list ();
       clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
@@ -816,16 +849,25 @@ namespace os
           // Remove the thread from the memory pool waiting list,
           // if not already removed by free() and from the clock
           // timeout list, if not already removed by the timer.
-          bool woken = scheduler::internal_unlink_node (node, timeout_node);
+          scheduler::internal_unlink_node (node, timeout_node);
 
+          // The block was given to this thread, so it is already allocated,
+          // even if the deadline passed, or the thread was interrupted
+          // meanwhile.
+          if (node.is_granted_)
+            {
+              p = node.granted_data_;
+#if defined(OS_TRACE_RTOS_MEMPOOL)
+              trace::printf ("%s()=%p @%p %s\n", __func__, p, this, name ());
+#endif
+              instrumentation::memory_pool::timed_alloc_retval (this, p);
+              return p;
+            }
+
+          // The thread was not resumed by free(), which gives the block, so
+          // there is no wake-up to pass on.
           if (this_thread::thread ().interrupted ())
             {
-              // free() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_MEMPOOL)
               trace::printf ("%s() INTR @%p %s\n", __func__, this, name ());
 #endif
@@ -844,6 +886,14 @@ namespace os
      * @details
      * Return a memory block previously allocated by `alloc()`
      * back to the memory pool.
+     *
+     * If threads wait for a block, the block is not returned to the
+     * pool, but is given directly to the highest priority waiting
+     * thread; if more threads have that priority, to the one which has
+     * been waiting the longest (direct hand-off). Another thread, even
+     * with a higher priority, cannot take it before that thread, for
+     * example with `try_alloc()`. If that thread is killed before it
+     * returns, the block is freed again.
      *
      * It uses a critical section to protect simultaneous access from
      * other threads or interrupts.
@@ -880,19 +930,25 @@ namespace os
         }
 #pragma GCC diagnostic pop
 
+      thread* granted;
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
-        // Perform a push_front() on the single linked LIFO list,
-        // i.e. add the block to the beginning of the list.
+        // If a thread waits, give it the block directly; it remains
+        // allocated.
+        granted = list_.grant_head (block);
+        if (granted == nullptr)
+          {
+            // Perform a push_front() on the single linked LIFO list,
+            // i.e. add the block to the beginning of the list.
 
-        // Link previous list to this block; may be null, but it does
-        // not matter.
-        *(static_cast<void**> (block)) = first_;
+            // Link previous list to this block; may be null, but it does
+            // not matter.
+            *(static_cast<void**> (block)) = first_;
 
-        // Now this block is the first one.
-        first_ = block;
+            // Now this block is the first one.
+            first_ = block;
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -900,14 +956,16 @@ namespace os
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wvolatile"
 #endif
-        --count_;
+            --count_;
 #pragma GCC diagnostic pop
-
+          }
         // ----- Exit critical section ----------------------------------------
       }
 
-      // Wake-up one thread, if any.
-      list_.resume_one ();
+      if (granted != nullptr)
+        {
+          granted->resume ();
+        }
 
       instrumentation::memory_pool::free_retval (this, result::ok);
       return result::ok;

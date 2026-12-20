@@ -300,6 +300,17 @@ namespace os
     }
 
     /**
+     * @details
+     * Called by `kill()`, for a thread which received the token from
+     * `post()`, but was killed before it returned.
+     */
+    void
+    semaphore::internal_release_grant_ (internal::suspended_thread_node& node)
+    {
+      static_cast<semaphore*> (node.object_)->post ();
+    }
+
+    /**
      * @endcond
      */
 
@@ -307,29 +318,25 @@ namespace os
      * @details
      * Perform a post operation on the semaphore, informing
      * the waiting consumers that one more resource is available.
-     * The semaphore count is incremented, up to max_value.
      *
-     * If the semaphore count resulting from this operation is
-     * positive, then no threads were blocked waiting for the
-     * semaphore to become unlocked.
+     * If no thread waits for the semaphore, the count is incremented,
+     * up to `max_value`; when it is already `max_value`, the function
+     * fails with `EAGAIN`.
      *
-     * If the count of the semaphore resulting from this operation
-     * is zero, then one of the threads blocked waiting for the
-     * semaphore shall be allowed to return successfully from its
-     * call to `wait()`.
+     * If threads wait for the semaphore, the count remains zero, and
+     * the token is given directly to the highest priority waiting
+     * thread; if more threads have that priority, to the one which
+     * has been waiting the longest. That thread returns successfully
+     * from its call to `wait()`, `timed_wait()`, or `try_wait()`
+     * (direct hand-off). Another thread, even with a higher priority,
+     * cannot take the token before it, for example with `try_wait()`.
+     * If the thread is killed before it returns, the token is posted
+     * again.
      *
-     * If the Process Scheduling option is supported, the thread
-     * to be unblocked shall be chosen in a manner appropriate to
-     * the scheduling policies and parameters in effect for the
-     * blocked threads. In the case of the schedulers SCHED_FIFO
-     * and SCHED_RR, the highest priority waiting thread shall
-     * be unblocked, and if there is more than one highest
-     * priority thread blocked waiting for the semaphore, then
-     * the highest priority thread that has been waiting the
-     * longest shall be unblocked. If the Process Scheduling
-     * option is not defined, the choice of a thread to unblock
-     * is unspecified. If the scheduling policy is SCHED_SPORADIC,
-     * the semantics are as per SCHED_FIFO.
+     * As a consequence, a binary semaphore used as a lock by threads
+     * which release it and take it again in a loop passes between them
+     * at each `post()`, with a context switch each time; use a mutex
+     * for locking.
      *
      * @par POSIX compatibility
      *  Inspired by
@@ -365,18 +372,25 @@ namespace os
       // Don't call this from high priority interrupts.
       assert (port::interrupts::is_priority_valid ());
 
+      thread* granted;
       {
         // ----- Enter critical section ---------------------------------------
         interrupts::critical_section ics;
 
-        if (count_ >= this->max_value_)
+        // If a thread waits, give it the token directly; the count remains
+        // zero.
+        granted = list_.grant_head (nullptr);
+        if (granted == nullptr)
           {
+            if (count_ >= this->max_value_)
+              {
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
-            trace::printf ("%s() @%p %s EAGAIN\n", __func__, this, name ());
+                trace::printf ("%s() @%p %s EAGAIN\n", __func__, this,
+                               name ());
 #endif
-            instrumentation::semaphore::post_retval (this, EAGAIN);
-            return EAGAIN;
-          }
+                instrumentation::semaphore::post_retval (this, EAGAIN);
+                return EAGAIN;
+              }
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -384,8 +398,9 @@ namespace os
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wvolatile"
 #endif
-        ++count_;
+            ++count_;
 #pragma GCC diagnostic pop
+          }
 
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
         trace::printf ("%s() @%p %s count %u\n", __func__, this, name (),
@@ -394,8 +409,10 @@ namespace os
         // ----- Exit critical section ----------------------------------------
       }
 
-      // Wake-up one thread.
-      list_.resume_one ();
+      if (granted != nullptr)
+        {
+          granted->resume ();
+        }
 
       instrumentation::semaphore::post_retval (this, result::ok);
       return result::ok;
@@ -420,6 +437,9 @@ namespace os
      * function is executed and returns successfully.
      *
      * The function can be interrupted with `thread::interrupt()`.
+     * If `post()` gave the token to the thread before the interrupt
+     * was observed, the token is kept and the function returns
+     * `result::ok`.
      *
      * @par POSIX compatibility
      *  Inspired by
@@ -477,6 +497,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // post() may give the token directly to this thread; if it is killed
+      // before it returns, the token is posted again.
+      node.release_ = internal_release_grant_;
+      node.object_ = this;
 
       for (;;)
         {
@@ -511,16 +535,20 @@ namespace os
 
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post().
-          bool woken = scheduler::internal_unlink_node (node);
+          scheduler::internal_unlink_node (node);
 
+          // The token was given to this thread, so it is already taken,
+          // even if the thread was interrupted meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::semaphore::wait_retval (this, result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by post(), which gives the token, so
+          // there is no wake-up to pass on.
           if (crt_thread.interrupted ())
             {
-              // post() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
               trace::printf ("%s() EINTR @%p %s\n", __func__, this, name ());
 #endif
@@ -609,8 +637,10 @@ namespace os
      * function, this wait shall be terminated when the specified
      * timeout expires.
      *
-     * If the semaphore has a token when the thread runs again, the function
-     * succeeds, even if the deadline passed meanwhile.
+     * If `post()` gave the token to the thread, or if the semaphore has a
+     * token when the thread runs again, the function succeeds, even if the
+     * deadline passed meanwhile. A token given by `post()` is kept even if
+     * the thread was interrupted before it ran again.
      *
      * The timeout shall expire after the number of time units (that
      * is when the value of that clock equals or exceeds (now()+duration).
@@ -695,6 +725,10 @@ namespace os
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
+      // post() may give the token directly to this thread; if it is killed
+      // before it returns, the token is posted again.
+      node.release_ = internal_release_grant_;
+      node.object_ = this;
 
       internal::clock_timestamps_list& clock_list = clock_->steady_list ();
       clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
@@ -762,16 +796,21 @@ namespace os
           // Remove the thread from the semaphore waiting list,
           // if not already removed by post() and from the clock
           // timeout list, if not already removed by the timer.
-          bool woken = scheduler::internal_unlink_node (node, timeout_node);
+          scheduler::internal_unlink_node (node, timeout_node);
 
+          // The token was given to this thread, so it is already taken,
+          // even if the deadline passed, or the thread was interrupted
+          // meanwhile.
+          if (node.is_granted_)
+            {
+              instrumentation::semaphore::timed_wait_retval (this, result::ok);
+              return result::ok;
+            }
+
+          // The thread was not resumed by post(), which gives the token, so
+          // there is no wake-up to pass on.
           if (crt_thread.interrupted ())
             {
-              // post() wakes a single waiter; if it was this
-              // thread, which leaves now, pass the wake-up on.
-              if (woken)
-                {
-                  list_.resume_one ();
-                }
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
 #pragma GCC diagnostic push
 #if defined(__clang__)

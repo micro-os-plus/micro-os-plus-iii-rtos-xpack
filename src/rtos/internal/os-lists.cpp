@@ -361,6 +361,37 @@ namespace os
 
       /**
        * @details
+       * As required by POSIX for `sem_post()`, the object is given
+       * directly to the waiting thread, which returns without trying
+       * again; another thread, even with a higher priority, cannot take it
+       * before the waiting thread runs. If the thread is killed before it
+       * runs, `kill()` returns the object with the function stored in the
+       * node.
+       *
+       * Must be called in an interrupts critical section; the thread is
+       * resumed after it.
+       */
+      rtos::thread*
+      waiting_threads_list::grant_head (void* data)
+      {
+        if (empty ())
+          {
+            return nullptr;
+          }
+
+        auto* node = static_cast<suspended_thread_node*> (
+            const_cast<waiting_thread_node*> (head ()));
+        node->unlink ();
+        // It was not only resumed, so kill() must not resume another one.
+        node->list_ = nullptr;
+        node->granted_data_ = data;
+        node->is_granted_ = true;
+
+        return node->thread_;
+      }
+
+      /**
+       * @details
        * Wake up only the threads which are in the list when the function
        * is called, each of them once.
        *

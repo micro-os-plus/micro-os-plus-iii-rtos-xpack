@@ -148,6 +148,15 @@ and close existing issues and pull requests.
   before the other threads of its priority. A ready thread whose priority is
   lowered by `priority()` goes before the threads of its new priority. In the
   cooperative mode, a thread runs until it waits or yields (#196).
+- **Behaviour change:** when a thread waits for a semaphore or a memory pool,
+  `post()` and `free()` give the token or the block directly to it; another
+  thread, even with a higher priority, can no longer take it with
+  `try_wait()` or `try_alloc()` before the waiting thread runs. The waiting
+  thread receives it even if its timeout expired or it was interrupted
+  meanwhile; if it is killed, the token is posted again, and the block is
+  freed again. A binary semaphore used as a lock by threads which release
+  and take it again in a loop now passes between them at each `post()`, with
+  a context switch each time; use a mutex for locking (#197).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in
