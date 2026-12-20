@@ -888,9 +888,13 @@ namespace os
           return result::ok;
         }
 
+      // The effective priority is the maximum between the inherited and the
+      // assigned priorities.
+      priority_t prio_before = priority ();
       prio_inherited_ = prio;
+      priority_t prio_after = priority ();
 
-      if (prio_inherited_ < prio_assigned_)
+      if (prio_after == prio_before)
         {
           // Optimise, no need to reschedule.
           instrumentation::thread::priority_inherited_set_retval (this,
@@ -906,6 +910,10 @@ namespace os
       res = port::thread::priority (this, prio);
 
 #else
+
+      // Mandatory if the priority was raised, the thread must be scheduled to
+      // run.
+      bool must_yield = true;
 
       {
         // ----- Enter critical section ---------------------------------------
@@ -923,12 +931,25 @@ namespace os
             ready_node_.unlink ();
             scheduler::ready_threads_list_.link (ready_node_);
           }
+
+        if (prio_after < prio_before)
+          {
+            // The priority was lowered (usually of the current thread, when
+            // it unlocks a mutex). A thread with a higher priority, which
+            // became ready meanwhile, must run now. Those with the same
+            // priority wait for their turn, as before the boost.
+            must_yield = !scheduler::ready_threads_list_.empty ()
+                         && (scheduler::ready_threads_list_.head ()
+                                 ->thread_->priority ()
+                             > this_thread::_thread ()->priority ());
+          }
         // ----- Exit critical section ----------------------------------------
       }
 
-      // Mandatory, the priority might have been raised, the
-      // task must be scheduled to run.
-      this_thread::yield ();
+      if (must_yield)
+        {
+          this_thread::yield ();
+        }
 
 #endif
 

@@ -11,6 +11,9 @@ and close existing issues and pull requests.
 - **Behaviour change:** the variable `scheduler::current_thread_` is replaced
   by the function `scheduler::current_thread()`; the ports must be updated
   together with the RTOS (#166).
+- **Behaviour change:** `mutex::unlock()` switches at once to a ready thread
+  with a higher priority, when the priority inherited by the caller is
+  removed; before, the switch was delayed up to the next tick (#168).
 - **Behaviour change:** when several threads wait for the same event flags,
   condition variable, or for an object which is reset, all become ready
   before the first one runs. Before, `event_flags::raise()` did not return
