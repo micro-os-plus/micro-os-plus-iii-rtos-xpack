@@ -658,10 +658,29 @@ namespace os
      * Should be called from a scheduler critical section.
      */
     result_t
-    mutex::internal_try_lock_ (/* class */ thread* th, bool is_relock)
+    mutex::internal_try_lock_ (/* class */ thread* th, bool ignore_ceiling)
     {
       // Save the initial owner for later protocol tests.
       thread* saved_owner = owner_;
+
+      // Prio ceiling must be at least the priority of the highest
+      // priority thread. Checked before anything is taken: a refused
+      // lock must not leave the mutex on the thread's list of owned
+      // mutexes, nor counted in acquired_mutexes_.
+      // POSIX: The error depends only on the priority of the calling thread,
+      // so this is checked when the function is called, even if another
+      // thread owns the mutex. It is not checked again after a wait: a
+      // priority which was raised meanwhile is accepted, since a thread
+      // refused after it was woken by unlock() would leave the other waiting
+      // threads blocked, with the mutex free.
+      if (protocol_ == protocol::protect && !ignore_ceiling
+          && saved_owner != th && th->priority () > prio_ceiling_)
+        {
+#if defined(OS_TRACE_RTOS_MUTEX)
+          trace::printf ("%s() EINVAL @%p %s \n", __func__, this, name ());
+#endif
+          return EINVAL;
+        }
 
       // First lock.
       if (owner_ == nullptr)
@@ -674,19 +693,6 @@ namespace os
           if (!recoverable_)
             {
               return ENOTRECOVERABLE;
-            }
-
-          // Prio ceiling must be at least the priority of the highest
-          // priority thread. Checked before anything is taken: a refused
-          // lock must not leave the mutex on the thread's list of owned
-          // mutexes, nor counted in acquired_mutexes_.
-          // POSIX: A wait on a condition variable which already began shall
-          // not fail with EINVAL, so a priority which was raised meanwhile
-          // is accepted.
-          if (protocol_ == protocol::protect && !is_relock
-              && th->priority () > prio_ceiling_)
-            {
-              return EINVAL;
             }
 
           // If the mutex has no owner, own it.
@@ -1225,7 +1231,8 @@ namespace os
             // ----- Enter critical section -----------------------------------
             scheduler::critical_section scs;
 
-            res = internal_try_lock_ (&crt_thread, is_relock);
+            // The ceiling was checked above, do not check it again.
+            res = internal_try_lock_ (&crt_thread, true);
             if (res != EWOULDBLOCK)
               {
                 instrumentation::mutex::lock_retval (this, res);
@@ -1502,7 +1509,8 @@ namespace os
             // ----- Enter critical section -----------------------------------
             scheduler::critical_section scs;
 
-            res = internal_try_lock_ (&crt_thread);
+            // The ceiling was checked above, do not check it again.
+            res = internal_try_lock_ (&crt_thread, true);
             if (res != EWOULDBLOCK)
               {
                 instrumentation::mutex::timed_lock_retval (this, res);

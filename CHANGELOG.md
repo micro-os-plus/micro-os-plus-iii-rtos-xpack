@@ -66,6 +66,14 @@ and close existing issues and pull requests.
   meanwhile; before, they returned `ETIMEDOUT`, or `nullptr` for the memory
   pools. This applies to the mutexes, the semaphores, the message queues, the
   memory pools, the event flags, and the thread flags (#183).
+- **Behaviour change:** the functions that lock a mutex with the `protect`
+  protocol check the priority of the calling thread only when they are called,
+  and return `EINVAL` at once if it is above the ceiling, even if another
+  thread owns the mutex; before, `lock()` and `timed_lock()` waited for the
+  mutex first, and `try_lock()` returned `EWOULDBLOCK`. If the priority is
+  raised above the ceiling during the wait, the mutex is locked; before, the
+  thread got `EINVAL`, and the next waiting thread remained blocked, with the
+  mutex free (#184).
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

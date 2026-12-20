@@ -472,8 +472,10 @@ namespace os
        *  maximum number of recursive locks for mutex has been exceeded.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck`
        *  and the current thread already owns the mutex.
-       * @retval EINVAL The process or thread would have blocked, and
-       *  the timeout parameter is invalid.
+       * @retval EINVAL The mutex was created with the protocol
+       *  attribute having the value `mutex::protocol::protect` and the
+       *  calling thread's priority is higher than the mutex's
+       *  current priority ceiling.
        * @retval EOWNERDEAD The mutex is a robust mutex and the previous
        *  owning thread terminated while holding the mutex lock. The mutex
        *  lock shall be acquired by the calling thread and it is up to the
@@ -611,12 +613,13 @@ namespace os
       /**
        * @brief Internal function used to lock the mutex.
        * @param th Pointer to thread.
-       * @param is_relock The mutex is locked again after a wait on a condition
-       *  variable.
+       * @param ignore_ceiling Do not check the priority of the thread; used
+       *  after a wait, and when the mutex is locked again after a wait on a
+       *  condition variable.
        * @retval result::ok The mutex was locked.
        */
       result_t
-      internal_try_lock_ (thread* th, bool is_relock = false);
+      internal_try_lock_ (thread* th, bool ignore_ceiling = false);
 
       /**
        * @brief Internal function used to lock the mutex, possibly by waiting.

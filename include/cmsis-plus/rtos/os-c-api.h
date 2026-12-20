@@ -1496,8 +1496,10 @@ extern "C"
    *  maximum number of recursive locks for mutex has been exceeded.
    * @retval EDEADLK The mutex type is `os_mutex_type_errorcheck`
    *  and the current thread already owns the mutex.
-   * @retval EINVAL The process or thread would have blocked, and
-   *  the timeout parameter is invalid.
+   * @retval EINVAL The mutex was created with the protocol
+   *  attribute having the value `os_mutex_protocol_protect` and the
+   *  calling thread's priority is higher than the mutex's
+   *  current priority ceiling.
    * @retval EOWNERDEAD The mutex is a robust mutex and the previous
    *  owning thread terminated while holding the mutex lock. The mutex
    *  lock shall be acquired by the calling thread and it is up to the
