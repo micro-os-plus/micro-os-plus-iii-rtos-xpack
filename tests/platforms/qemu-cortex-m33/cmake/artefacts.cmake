@@ -106,3 +106,38 @@ if (XPACK_ENABLE_CMSIS_OS_VALIDATOR_TEST)
 endif ()
 
 # -----------------------------------------------------------------------------
+
+if (XPACK_ENABLE_BLINKY_TEST)
+  add_cross_test_executable (blinky-test)
+  target_link_cross_tests_libraries (blinky-test test::blinky)
+
+  target_compile_definitions (
+    blinky-test PRIVATE OS_USE_TRACE_SEMIHOSTING_STDOUT
+  )
+
+  xpack_display_target_lists (blinky-test)
+  message (VERBOSE "A> blinky-test")
+
+  # QEMU reports the LED changes only in its log. The arguments are changed
+  # only for this test, which must remain the last one.
+  list (APPEND XPACK_QEMU_EXTRA_ARGS -trace led_change_intensity)
+
+  # 10 ticks, 10 cycles.
+  add_qemu_test (NAME "blinky-test" COMMAND blinky-test 10 10)
+
+  # The expected changes are: on, by the reset of QEMU; off and on, by
+  # `power_up()`; 10 cycles; off, by `power_down()`.
+  add_test (
+    NAME "blinky-test-led"
+    COMMAND
+      ${CMAKE_COMMAND} -D LOG_FILE=blinky-test-qemu.log -D LED_NAME=USERLED0 -D
+      EXPECTED_CHANGES=14 -P
+      "${CMAKE_SOURCE_DIR}/cmake/check-led-changes.cmake"
+  )
+  set_tests_properties ("blinky-test-led" PROPERTIES DEPENDS "blinky-test")
+  message (VERBOSE "T> blinky-test-led")
+
+  message (VERBOSE "") # Separator for readability
+endif ()
+
+# -----------------------------------------------------------------------------
