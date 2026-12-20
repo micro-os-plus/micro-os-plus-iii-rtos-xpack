@@ -652,18 +652,18 @@ namespace os
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-      // The array of prev indexes follows immediately after the content array.
-      prev_array_ = reinterpret_cast<index_t*> (
-          static_cast<char*> (queue_addr_)
-          + msgs * message_stride_bytes (msg_size_bytes));
+      // The array of prev indexes follows immediately after the content
+      // array; the size of the content is a multiple of a pointer, so the
+      // indexes are aligned.
+      index_t* indexes = static_cast<index_t*> (
+          static_cast<void*> (static_cast<char*> (queue_addr_)
+                              + msgs * message_stride_bytes (msg_size_bytes)));
+      prev_array_ = indexes;
       // The array of next indexes follows immediately the prev array.
-      next_array_ = reinterpret_cast<index_t*> (
-          reinterpret_cast<char*> (const_cast<index_t*> (prev_array_))
-          + msgs * sizeof (index_t));
+      next_array_ = indexes + msgs;
       // The array of priorities follows immediately the next array.
-      prio_array_ = reinterpret_cast<priority_t*> (
-          reinterpret_cast<char*> (const_cast<index_t*> (next_array_))
-          + msgs * sizeof (index_t));
+      prio_array_
+          = static_cast<priority_t*> (static_cast<void*> (indexes + 2 * msgs));
 #pragma GCC diagnostic pop
 
 #if !defined(NDEBUG)
@@ -1390,7 +1390,8 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1544,7 +1545,8 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected
@@ -1631,7 +1633,8 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
-     * If the value of _nbytes_ is greater than `message_queue::max_size`,
+     * If the value of _nbytes_ is greater than
+     * `message_queue::max_msg_size`,
      * the result is implementation-defined.
      *
      * If the argument _mprio_ is not nullptr, the priority of the selected

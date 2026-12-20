@@ -1301,6 +1301,24 @@ typedef uint8_t os_mqueue_size_t;
    */
   typedef uint8_t os_mqueue_prio_t;
 
+  /**
+   * @brief The limits of the message queues, and the default priority.
+   *
+   * @see os::rtos::message_queue
+   */
+  enum
+  {
+#if defined(OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS) \
+    && (OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS)
+    os_mqueue_max_size = 0xFFFF,
+#else
+  os_mqueue_max_size = 0xFF,
+#endif
+    os_mqueue_max_msg_size = 0xFFFF,
+    os_mqueue_default_priority = 0,
+    os_mqueue_max_priority = 0xFF //
+  };
+
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wpadded"

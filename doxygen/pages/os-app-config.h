@@ -424,13 +424,14 @@
  *
  * @details
  * For embedded applications the message queues are
- * optimised for small messages, up to 256 bytes.
+ * optimised for a small number of messages, up to 255.
  *
- * If larger messages are needed, this option extends the
- * message size to 65536 bytes.
+ * If longer queues are needed, this option extends the
+ * number of messages to 65535. The size of a message is
+ * limited to 65535 bytes in both cases.
  *
  * @par Default
- *  False (short messages).
+ *  False (short queues).
  */
 #define OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS  (false)
 

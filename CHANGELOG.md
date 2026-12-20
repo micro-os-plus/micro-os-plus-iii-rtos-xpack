@@ -35,6 +35,9 @@ and close existing issues and pull requests.
   `OS_BOOL_RTOS_THREAD_IDLE_PRIORITY_BELOW_IDLE` defined as `(false)` no
   longer enable the options; a definition without a value is an error
   (#173).
+- the queues with more than 255 messages, available with the option
+  `OS_BOOL_RTOS_MESSAGE_QUEUE_SIZE_16BITS`, no longer lose messages; before,
+  the index 255 was taken for an empty queue (#174).
 - `lifo_inclusive` and `lifo_allocated` with a name link again (#171).
 - `timer::start()` and `timer::stop()` change the state in the same critical
   section as the list, so a timer that expires at the same time no longer

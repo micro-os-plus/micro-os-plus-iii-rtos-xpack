@@ -270,6 +270,15 @@ static_assert (os_mutex_type_recursive == mutex::type::recursive,
 static_assert (os_mutex_type_default == mutex::type::default_,
                "adjust os_mutex_type_default");
 
+static_assert (os_mqueue_max_size == message_queue::max_size,
+               "adjust os_mqueue_max_size");
+static_assert (os_mqueue_max_msg_size == message_queue::max_msg_size,
+               "adjust os_mqueue_max_msg_size");
+static_assert (os_mqueue_default_priority == message_queue::default_priority,
+               "adjust os_mqueue_default_priority");
+static_assert (os_mqueue_max_priority == message_queue::max_priority,
+               "adjust os_mqueue_max_priority");
+
 #pragma GCC diagnostic pop
 
 // ----------------------------------------------------------------------------

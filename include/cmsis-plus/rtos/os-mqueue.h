@@ -88,7 +88,8 @@ namespace os
        * @brief Maximum queue size.
        * @ingroup cmsis-plus-rtos-mqueue
        */
-      static constexpr message_queue::size_t max_size = 0xFF;
+      static constexpr message_queue::size_t max_size
+          = static_cast<message_queue::size_t> (0 - 1);
 
       /**
        * @brief Type of message size storage.
