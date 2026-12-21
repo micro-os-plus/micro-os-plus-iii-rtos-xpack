@@ -172,6 +172,9 @@ and close existing issues and pull requests.
   closed with its own `close()`, and not used afterwards; the drivers receive
   `do_vopen()` only at the first `open()` of a device, and `do_close()` only
   after the last `close()`.
+- the documentation of the `timed_*()` functions notes that their timeouts are
+  relative, so a `_for` suffix would be more consistent, and that the POSIX
+  functions with similar names use absolute times.
 - a thread whose mutex was released with `mutex::reset()` may end; before, an
   assertion failed (#181).
 - each thread has its own state of the C++ exceptions; a context switch in

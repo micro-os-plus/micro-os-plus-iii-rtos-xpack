@@ -732,6 +732,9 @@ namespace os
      * access from other threads or interrupts.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `alloc_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
      */
     void*
     memory_pool::timed_alloc (clock::duration_t timeout)

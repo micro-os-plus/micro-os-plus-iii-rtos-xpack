@@ -673,6 +673,10 @@ namespace os
      *
      * @warning Applications using these functions may be subject to priority
      * inversion.
+     *
+     * @note The timeout is relative, so the name `wait_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `sem_timedwait()`, whose name is similar, has an absolute time.
      */
     result_t
     semaphore::timed_wait (clock::duration_t timeout)

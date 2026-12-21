@@ -1362,6 +1362,10 @@ namespace os
      * clock for CMSIS).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `send_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++. `mq_timedsend()`,
+     * whose name is similar, has an absolute time.
      */
     result_t
     message_queue::timed_send (const void* msg, std::size_t nbytes,
@@ -1865,6 +1869,10 @@ namespace os
      * clock for CMSIS).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `receive_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `mq_timedreceive()`, whose name is similar, has an absolute time.
      */
     result_t
     message_queue::timed_receive (void* msg, std::size_t nbytes,

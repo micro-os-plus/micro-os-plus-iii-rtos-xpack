@@ -680,6 +680,10 @@ namespace os
      * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
      *  ([IEEE Std 1003.1, 2013
      * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     *
+     * @note The timeout is relative, so the name `wait_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `pthread_cond_timedwait()`, whose name is similar, has an absolute time.
      */
     result_t
     condition_variable::timed_wait (mutex& mutex, clock::duration_t timeout)

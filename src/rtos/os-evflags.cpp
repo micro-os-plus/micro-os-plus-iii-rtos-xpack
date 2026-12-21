@@ -460,6 +460,9 @@ namespace os
      * returned are automatically cleared.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `wait_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
      */
     result_t
     event_flags::timed_wait (flags::mask_t mask, clock::duration_t timeout,

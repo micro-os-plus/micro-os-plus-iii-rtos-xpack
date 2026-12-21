@@ -414,6 +414,10 @@ extern "C"
    * @retval EINVAL The mask is outside of the permitted range.
    * @retval EINTR The operation was interrupted.
    * @retval ENOTRECOVERABLE Wait failed.
+   *
+   * @note The timeout is relative, so the name
+   * `os_this_thread_flags_wait_for()` would be more consistent with
+   * `os_clock_sleep_for()`.
    */
   os_result_t
   os_this_thread_flags_timed_wait (os_flags_mask_t mask,
@@ -1504,6 +1508,10 @@ extern "C"
    *  owning thread terminated while holding the mutex lock. The mutex
    *  lock shall be acquired by the calling thread and it is up to the
    *  new owner to make the state consistent.
+   *
+   * @note The timeout is relative, so the name `os_mutex_lock_for()` would be
+   * more consistent with `os_clock_sleep_for()`. `pthread_mutex_timedlock()`,
+   * whose name is similar, has an absolute time.
    */
   os_result_t
   os_mutex_timed_lock (os_mutex_t* mutex, os_clock_duration_t timeout);
@@ -1785,6 +1793,10 @@ extern "C"
    *  as `os_ok`, even if re-acquiring the mutex takes until after
    *  the deadline. In all cases the mutex is re-acquired before
    *  returning.
+   *
+   * @note The timeout is relative, so the name `os_condvar_wait_for()` would
+   * be more consistent with `os_clock_sleep_for()`.
+   * `pthread_cond_timedwait()`, whose name is similar, has an absolute time.
    */
   os_result_t
   os_condvar_timed_wait (os_condvar_t* condvar, os_mutex_t* mutex,
@@ -2026,6 +2038,10 @@ extern "C"
    * @retval ENOTRECOVERABLE Semaphore wait failed (extension to POSIX).
    * @retval EDEADLK A deadlock condition was detected.
    * @retval EINTR The operation was interrupted.
+   *
+   * @note The timeout is relative, so the name `os_semaphore_wait_for()` would
+   * be more consistent with `os_clock_sleep_for()`. `sem_timedwait()`, whose
+   * name is similar, has an absolute time.
    */
   os_result_t
   os_semaphore_timed_wait (os_semaphore_t* semaphore,
@@ -2199,6 +2215,9 @@ extern "C"
    * @param [in] mempool Pointer to memory pool object instance.
    * @param [in] timeout Timeout to wait, in clock units (ticks or seconds).
    * @return Pointer to memory block, or `NULL` if timeout.
+   *
+   * @note The timeout is relative, so the name `os_mempool_alloc_for()` would
+   * be more consistent with `os_clock_sleep_for()`.
    */
   void*
   os_mempool_timed_alloc (os_mempool_t* mempool, os_clock_duration_t timeout);
@@ -2443,6 +2462,10 @@ extern "C"
    * @retval ENOTRECOVERABLE The message could not be enqueue
    *  (extension to POSIX).
    * @retval EINTR The operation was interrupted.
+   *
+   * @note The timeout is relative, so the name `os_mqueue_send_for()` would be
+   * more consistent with `os_clock_sleep_for()`. `mq_timedsend()`, whose name
+   * is similar, has an absolute time.
    */
   os_result_t
   os_mqueue_timed_send (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
@@ -2514,6 +2537,10 @@ extern "C"
    * @retval EINTR The operation was interrupted.
    * @retval ETIMEDOUT No message arrived on the queue before the
    *  specified timeout expired.
+   *
+   * @note The timeout is relative, so the name `os_mqueue_receive_for()` would
+   * be more consistent with `os_clock_sleep_for()`. `mq_timedreceive()`, whose
+   * name is similar, has an absolute time.
    */
   os_result_t
   os_mqueue_timed_receive (os_mqueue_t* mqueue, void* msg, size_t nbytes,
@@ -2731,6 +2758,9 @@ extern "C"
    * @retval EINVAL The mask is outside of the permitted range.
    * @retval EINTR The operation was interrupted.
    * @retval ENOTRECOVERABLE Wait failed.
+   *
+   * @note The timeout is relative, so the name `os_evflags_wait_for()` would
+   * be more consistent with `os_clock_sleep_for()`.
    */
   os_result_t
   os_evflags_timed_wait (os_evflags_t* evflags, os_flags_mask_t mask,

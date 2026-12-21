@@ -1427,6 +1427,11 @@ namespace os
      * clock for Cortex-M).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
+     *
+     * @note The timeout is relative, so the name `lock_for()` would be more
+     * consistent with `clock::sleep_for()` and with ISO C++.
+     * `pthread_mutex_timedlock()`, whose name is similar, has an absolute
+     * time.
      */
     result_t
     mutex::timed_lock (clock::duration_t timeout)
