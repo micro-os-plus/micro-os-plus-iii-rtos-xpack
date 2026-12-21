@@ -185,6 +185,52 @@ namespace os
                         = flags::mode::all | flags::mode::clear);
 
       /**
+       * @brief Wait for thread event flags, until an absolute time.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  thread, as returned by its `now()`.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The expected condition did not occur before the
+       *  deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        flags::mask_t* oflags = nullptr,
+                        flags::mode_t mode
+                        = flags::mode::all | flags::mode::clear);
+
+      /**
+       * @brief Wait for thread event flags, until an absolute time of a
+       *  given clock.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The expected condition did not occur before the
+       *  deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        clock& clk, flags::mask_t* oflags = nullptr,
+                        flags::mode_t mode
+                        = flags::mode::all | flags::mode::clear);
+
+      /**
        * @brief Clear thread event flags.
        * @param [in] mask The OR-ed flags to clear; must not be zero.
        * @param [out] oflags Optional pointer where to store the
@@ -1379,6 +1425,18 @@ namespace os
                                      flags::mode_t mode);
 
       friend result_t
+      this_thread::flags_wait_until (flags::mask_t mask,
+                                     clock::timestamp_t timestamp,
+                                     flags::mask_t* oflags,
+                                     flags::mode_t mode);
+
+      friend result_t
+      this_thread::flags_wait_until (flags::mask_t mask,
+                                     clock::timestamp_t timestamp, clock& clk,
+                                     flags::mask_t* oflags,
+                                     flags::mode_t mode);
+
+      friend result_t
       this_thread::flags_clear (flags::mask_t mask, flags::mask_t* oflags);
 
       friend flags::mask_t
@@ -1565,6 +1623,45 @@ namespace os
       internal_flags_timed_wait_ (flags::mask_t mask,
                                   clock::duration_t timeout,
                                   flags::mask_t* oflags, flags::mode_t mode);
+
+      /**
+       * @brief Internal wait for event flags, until an absolute time of
+       *  the clock of the thread.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] timestamp The deadline, as returned by `now()`.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval ETIMEDOUT The expected condition did not occur before
+       *  the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      internal_flags_wait_until_ (flags::mask_t mask,
+                                  clock::timestamp_t timestamp,
+                                  flags::mask_t* oflags, flags::mode_t mode);
+
+      /**
+       * @brief Common part of the waits for event flags with a timeout.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  may be zero.
+       * @param [in] clk The clock of the deadline.
+       * @param [in] timestamp The deadline.
+       * @param [in] is_absolute True if the deadline is compared with
+       *  `now()`, false if with `steady_now()`.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  are expected, and if the flags should be cleared.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_flags_wait_ (flags::mask_t mask, clock& clk,
+                            clock::timestamp_t timestamp, bool is_absolute,
+                            flags::mask_t* oflags, flags::mode_t mode);
 
       /**
        * @brief Internal wait for event flags.
@@ -2117,6 +2214,39 @@ namespace os
       {
         return this_thread::thread ().internal_flags_timed_wait_ (
             mask, timeout, oflags, mode);
+      }
+
+      /**
+       * @details
+       * Same as `flags_timed_wait()`, but the deadline is an absolute time.
+       * A deadline which already passed fails with `ETIMEDOUT` without
+       * waiting; the function never fails with a timeout if the flags are
+       * already raised.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines.
+       */
+      inline result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        flags::mask_t* oflags, flags::mode_t mode)
+      {
+        return this_thread::thread ().internal_flags_wait_until_ (
+            mask, timestamp, oflags, mode);
+      }
+
+      /**
+       * @details
+       * Same as `flags_wait_until()`, with the deadline in units of the
+       * given clock. On an adjustable clock, such as `rtclock`, the
+       * deadline follows the changes of the offset.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines.
+       */
+      inline result_t
+      flags_wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                        clock& clk, flags::mask_t* oflags, flags::mode_t mode)
+      {
+        return this_thread::thread ().internal_flags_wait_ (
+            mask, clk, timestamp, true, oflags, mode);
       }
 
       /**

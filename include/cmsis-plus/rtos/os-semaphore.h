@@ -397,6 +397,36 @@ namespace os
       timed_wait (clock::duration_t timeout);
 
       /**
+       * @brief Wait to lock the semaphore until an absolute time.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  semaphore, as returned by its `now()`.
+       * @retval result::ok The calling process successfully
+       *  performed the semaphore lock operation.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The semaphore could not be locked before
+       *  the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      wait_until (clock::timestamp_t timestamp);
+
+      /**
+       * @brief Wait to lock the semaphore until an absolute time of a
+       *  given clock.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @retval result::ok The calling process successfully
+       *  performed the semaphore lock operation.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The semaphore could not be locked before
+       *  the deadline.
+       * @retval EINTR The operation was interrupted.
+       */
+      result_t
+      wait_until (clock::timestamp_t timestamp, clock& clk);
+
+      /**
        * @brief Get the semaphore count value.
        * @par Parameters
        *  None.
@@ -457,6 +487,18 @@ namespace os
 
       bool
       internal_try_wait_ (void);
+
+      /**
+       * @brief Wait for the semaphore, until a deadline.
+       * @param [in] clk The clock of the deadline.
+       * @param [in] timestamp The deadline.
+       * @param [in] is_absolute True if the deadline is compared with
+       *  `now()`, false if with `steady_now()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_wait_ (clock& clk, clock::timestamp_t timestamp,
+                            bool is_absolute);
 
       /**
        * @brief Return the token given to a thread which was killed.

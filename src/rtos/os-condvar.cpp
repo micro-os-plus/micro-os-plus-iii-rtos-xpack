@@ -717,16 +717,98 @@ namespace os
 
 #else
 
+      clock* clk = (clock_ != nullptr) ? clock_ : &sysclock;
+      result_t res = internal_timed_wait_ (
+          mutex, *clk, clk->steady_now () + timeout, false);
+      instrumentation::condition_variable::timed_wait_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the condition
+     * variable. It is the same as `wait_until (mutex, timestamp, clock)`,
+     * with that clock.
+     */
+    result_t
+    condition_variable::wait_until (mutex& mutex, clock::timestamp_t timestamp)
+    {
+      return wait_until (mutex, timestamp,
+                         (clock_ != nullptr) ? *clock_ : sysclock);
+    }
+
+    /**
+     * @details
+     * Same as `timed_wait()`, but the deadline is an absolute time. The
+     * mutex is released and locked again in any case; if the deadline
+     * already passed, the function does not wait, and returns `ETIMEDOUT`
+     * with the mutex locked. On an adjustable clock, such as `rtclock`, the
+     * deadline follows the changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`pthread_cond_clockwait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_clockwait.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    condition_variable::wait_until (mutex& mutex, clock::timestamp_t timestamp,
+                                    clock& clk)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+#if defined(OS_USE_RTOS_PORT_CONDITION_VARIABLE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      return port::condition_variable::timed_wait (this, &mutex, timeout);
+
+#else
+
+      return internal_timed_wait_ (mutex, clk, timestamp, true);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_CONDITION_VARIABLE)
+
+    /**
+     * @details
+     * The common part of `timed_wait()` and `wait_until()`.
+     */
+    result_t
+    condition_variable::internal_timed_wait_ (mutex& mutex, clock& clk,
+                                              clock::timestamp_t timestamp,
+                                              bool is_absolute)
+    {
       thread& crt_thread = this_thread::thread ();
+
+      if (is_absolute && clk.now () >= timestamp)
+        {
+          // The deadline already passed; do not wait, but release and
+          // lock the mutex again, as after a wait.
+          result_t res = mutex.unlock ();
+          if (res != result::ok)
+            {
+              return res;
+            }
+          res = mutex.internal_lock_ (true);
+          return (res == result::ok) ? result_t{ ETIMEDOUT } : res;
+        }
 
       // Prepare a list node pointing to the current thread.
       // Do not worry for being on stack, it is temporarily linked to the
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
 
-      clock* clk = (clock_ != nullptr) ? clock_ : &sysclock;
-      internal::clock_timestamps_list& clock_list = clk->steady_list ();
-      clock::timestamp_t timeout_timestamp = clk->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
@@ -770,7 +852,6 @@ namespace os
               crt_thread.internal_cancel_suspend_ ();
               // ----- Exit critical section ----------------------------------
             }
-            instrumentation::condition_variable::timed_wait_retval (this, res);
             return res;
           }
         // ----- Exit critical section ----------------------------------------
@@ -810,11 +891,10 @@ namespace os
           res = ETIMEDOUT;
         }
 
-      instrumentation::condition_variable::timed_wait_retval (this, res);
       return res;
+    }
 
 #endif
-    }
 
     // ------------------------------------------------------------------------
 

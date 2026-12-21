@@ -777,6 +777,29 @@ os_this_thread_flags_timed_wait (os_flags_mask_t mask,
 
 /**
  * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::this_thread::flags_wait_until()
+ */
+os_result_t
+os_this_thread_flags_wait_until (os_flags_mask_t mask,
+                                 os_clock_timestamp_t timestamp,
+                                 os_clock_t* clock, os_flags_mask_t* oflags,
+                                 os_flags_mode_t mode)
+{
+  return (os_result_t)(clock == nullptr
+                           ? this_thread::flags_wait_until (mask, timestamp,
+                                                            oflags, mode)
+                           : this_thread::flags_wait_until (
+                                 mask, timestamp,
+                                 reinterpret_cast<rtos::clock&> (*clock),
+                                 oflags, mode));
+}
+
+/**
+ * @details
  * The mask must not be zero; when `NDEBUG` is not defined a zero mask
  * triggers an assertion, and when `NDEBUG` is defined the function
  * returns `EINVAL`.
@@ -2084,6 +2107,28 @@ os_mutex_timed_lock (os_mutex_t* mutex, os_clock_duration_t timeout)
 }
 
 /**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::mutex::lock_until()
+ */
+os_result_t
+os_mutex_lock_until (os_mutex_t* mutex, os_clock_timestamp_t timestamp,
+                     os_clock_t* clock)
+{
+  assert (mutex != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<rtos::mutex&> (*mutex))
+                                 .lock_until (timestamp)
+                           : (reinterpret_cast<rtos::mutex&> (*mutex))
+                                 .lock_until (
+                                     timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock)));
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -2367,6 +2412,32 @@ os_condvar_timed_wait (os_condvar_t* condvar, os_mutex_t* mutex,
   assert (condvar != nullptr);
   return (os_result_t)(reinterpret_cast<condition_variable&> (*condvar))
       .timed_wait (reinterpret_cast<rtos::mutex&> (*mutex), timeout);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::condition_variable::wait_until()
+ */
+os_result_t
+os_condvar_wait_until (os_condvar_t* condvar, os_mutex_t* mutex,
+                       os_clock_timestamp_t timestamp, os_clock_t* clock)
+{
+  assert (condvar != nullptr);
+  assert (mutex != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<condition_variable&> (*condvar))
+                                 .wait_until (
+                                     reinterpret_cast<rtos::mutex&> (*mutex),
+                                     timestamp)
+                           : (reinterpret_cast<condition_variable&> (*condvar))
+                                 .wait_until (
+                                     reinterpret_cast<rtos::mutex&> (*mutex),
+                                     timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock)));
 }
 
 // ----------------------------------------------------------------------------
@@ -2668,6 +2739,28 @@ os_semaphore_timed_wait (os_semaphore_t* semaphore,
 }
 
 /**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::semaphore::wait_until()
+ */
+os_result_t
+os_semaphore_wait_until (os_semaphore_t* semaphore,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock)
+{
+  assert (semaphore != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<rtos::semaphore&> (*semaphore))
+                                 .wait_until (timestamp)
+                           : (reinterpret_cast<rtos::semaphore&> (*semaphore))
+                                 .wait_until (
+                                     timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock)));
+}
+
+/**
  * @note Can be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -2872,6 +2965,27 @@ os_mempool_timed_alloc (os_mempool_t* mempool, os_clock_duration_t timeout)
 {
   assert (mempool != nullptr);
   return (reinterpret_cast<memory_pool&> (*mempool)).timed_alloc (timeout);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::memory_pool::alloc_until()
+ */
+void*
+os_mempool_alloc_until (os_mempool_t* mempool, os_clock_timestamp_t timestamp,
+                        os_clock_t* clock)
+{
+  assert (mempool != nullptr);
+  return (
+      clock == nullptr
+          ? (reinterpret_cast<memory_pool&> (*mempool)).alloc_until (timestamp)
+          : (reinterpret_cast<memory_pool&> (*mempool))
+                .alloc_until (timestamp,
+                              reinterpret_cast<rtos::clock&> (*clock)));
 }
 
 /**
@@ -3133,6 +3247,30 @@ os_mqueue_timed_send (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
 }
 
 /**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::message_queue::send_until()
+ */
+os_result_t
+os_mqueue_send_until (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
+                      os_clock_timestamp_t timestamp, os_clock_t* clock,
+                      os_mqueue_prio_t mprio)
+{
+  assert (mqueue != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<message_queue&> (*mqueue))
+                                 .send_until (msg, nbytes, timestamp, mprio)
+                           : (reinterpret_cast<message_queue&> (*mqueue))
+                                 .send_until (
+                                     msg, nbytes, timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock),
+                                     mprio));
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
@@ -3175,6 +3313,30 @@ os_mqueue_timed_receive (os_mqueue_t* mqueue, void* msg, size_t nbytes,
   assert (mqueue != nullptr);
   return (os_result_t)(reinterpret_cast<message_queue&> (*mqueue))
       .timed_receive (msg, nbytes, timeout, mprio);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::message_queue::receive_until()
+ */
+os_result_t
+os_mqueue_receive_until (os_mqueue_t* mqueue, void* msg, size_t nbytes,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock,
+                         os_mqueue_prio_t* mprio)
+{
+  assert (mqueue != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<message_queue&> (*mqueue))
+                                 .receive_until (msg, nbytes, timestamp, mprio)
+                           : (reinterpret_cast<message_queue&> (*mqueue))
+                                 .receive_until (
+                                     msg, nbytes, timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock),
+                                     mprio));
 }
 
 /**
@@ -3406,6 +3568,30 @@ os_evflags_timed_wait (os_evflags_t* evflags, os_flags_mask_t mask,
   assert (evflags != nullptr);
   return (os_result_t)(reinterpret_cast<event_flags&> (*evflags))
       .timed_wait (mask, timeout, oflags, mode);
+}
+
+/**
+ * @details
+ * The clock is optional; when it is `NULL`, the clock of the object
+ * is used.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::event_flags::wait_until()
+ */
+os_result_t
+os_evflags_wait_until (os_evflags_t* evflags, os_flags_mask_t mask,
+                       os_clock_timestamp_t timestamp, os_clock_t* clock,
+                       os_flags_mask_t* oflags, os_flags_mode_t mode)
+{
+  assert (evflags != nullptr);
+  return (os_result_t)(clock == nullptr
+                           ? (reinterpret_cast<event_flags&> (*evflags))
+                                 .wait_until (mask, timestamp, oflags, mode)
+                           : (reinterpret_cast<event_flags&> (*evflags))
+                                 .wait_until (
+                                     mask, timestamp,
+                                     reinterpret_cast<rtos::clock&> (*clock),
+                                     oflags, mode));
 }
 
 /**

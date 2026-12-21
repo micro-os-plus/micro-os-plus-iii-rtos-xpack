@@ -2032,9 +2032,46 @@ namespace os
     {
       instrumentation::thread::flags_timed_wait (this, mask, timeout, mode);
 
+      result_t res = internal_flags_wait_ (
+          mask, *clock_, clock_->steady_now () + timeout, false, oflags, mode);
+      instrumentation::thread::flags_timed_wait_retval (this, res);
+      return res;
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the thread.
+     * It is the same as `internal_flags_wait_until_ (…, clock)`, with that
+     * clock.
+     */
+    result_t
+    thread::internal_flags_wait_until_ (flags::mask_t mask,
+                                        clock::timestamp_t timestamp,
+                                        flags::mask_t* oflags,
+                                        flags::mode_t mode)
+    {
+      return internal_flags_wait_ (mask, *clock_, timestamp, true, oflags,
+                                   mode);
+    }
+
+    /**
+     * @details
+     * The common part of the waits for thread flags with a timeout: the
+     * relative ones, compared with `steady_now()`, and the absolute ones,
+     * compared with `now()`. A deadline which already passed fails with
+     * `ETIMEDOUT` without waiting; the function never fails with a timeout
+     * if the flags are already raised.
+     */
+    result_t
+    thread::internal_flags_wait_ (flags::mask_t mask, clock& clk,
+                                  clock::timestamp_t timestamp,
+                                  bool is_absolute, flags::mask_t* oflags,
+                                  flags::mode_t mode)
+    {
 #if defined(OS_TRACE_RTOS_THREAD_FLAGS)
-      trace::printf ("%s(0x%X,%u,%u) @%p %s <0x%X\n", __func__, mask, timeout,
-                     mode, this, name (), event_flags_.mask ());
+      trace::printf ("%s(0x%X,%u,%u) @%p %s <0x%X\n", __func__, mask,
+                     static_cast<unsigned int> (timeout_timestamp), mode, this,
+                     name (), event_flags_.mask ());
 #endif
 
       // Don't call this from interrupt handlers.
@@ -2050,27 +2087,29 @@ namespace os
           {
 #if defined(OS_TRACE_RTOS_THREAD_FLAGS)
             trace::printf ("%s(0x%X,%u,%u) @%p %s >0x%X\n", __func__, mask,
-                           timeout, mode, this, name (), event_flags_.mask ());
+                           static_cast<unsigned int> (timeout_timestamp), mode,
+                           this, name (), event_flags_.mask ());
 #endif
-            instrumentation::thread::flags_timed_wait_retval (this,
-                                                              result::ok);
             return result::ok;
           }
         // ----- Exit critical section ----------------------------------------
       }
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
 #if defined(OS_TRACE_RTOS_THREAD_FLAGS)
-      clock::timestamp_t begin_timestamp = clock_->steady_now ();
+      clock::timestamp_t begin_timestamp = clk.steady_now ();
 #endif
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp, *this };
 
       // The deadline passed while the thread waited.
-      bool is_expired = false;
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -2082,7 +2121,7 @@ namespace os
               {
 #if defined(OS_TRACE_RTOS_THREAD_FLAGS)
                 clock::duration_t slept_ticks
-                    = static_cast<clock::duration_t> (clock_->steady_now ()
+                    = static_cast<clock::duration_t> (clk.steady_now ()
                                                       - begin_timestamp);
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -2090,13 +2129,12 @@ namespace os
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #endif
                 trace::printf ("%s(0x%X,%u,%u) in %u @%p %s >0x%X\n", __func__,
-                               mask, timeout, mode,
-                               static_cast<unsigned int> (slept_ticks), this,
-                               name (), event_flags_.mask ());
+                               mask,
+                               static_cast<unsigned int> (timeout_timestamp),
+                               mode, static_cast<unsigned int> (slept_ticks),
+                               this, name (), event_flags_.mask ());
 #pragma GCC diagnostic pop
 #endif
-                instrumentation::thread::flags_timed_wait_retval (this,
-                                                                  result::ok);
                 return result::ok;
               }
 
@@ -2105,9 +2143,9 @@ namespace os
               {
 #if defined(OS_TRACE_RTOS_THREAD_FLAGS)
                 trace::printf ("%s(0x%X,%u,%u) EINTR @%p %s\n", __func__, mask,
-                               timeout, mode, this, name ());
+                               static_cast<unsigned int> (timeout_timestamp),
+                               mode, this, name ());
 #endif
-                instrumentation::thread::flags_timed_wait_retval (this, EINTR);
                 return EINTR;
               }
 
@@ -2116,10 +2154,10 @@ namespace os
               {
 #if defined(OS_TRACE_RTOS_THREAD_FLAGS)
                 trace::printf ("%s(0x%X,%u,%u) ETIMEDOUT @%p %s\n", __func__,
-                               mask, timeout, mode, this, name ());
+                               mask,
+                               static_cast<unsigned int> (timeout_timestamp),
+                               mode, this, name ());
 #endif
-                instrumentation::thread::flags_timed_wait_retval (this,
-                                                                  ETIMEDOUT);
                 return ETIMEDOUT;
               }
 
@@ -2154,20 +2192,19 @@ namespace os
             {
 #if defined(OS_TRACE_RTOS_THREAD_FLAGS)
               trace::printf ("%s(0x%X,%u,%u) EINTR @%p %s\n", __func__, mask,
-                             timeout, mode, this, name ());
+                             static_cast<unsigned int> (timeout_timestamp),
+                             mode, this, name ());
 #endif
-              instrumentation::thread::flags_timed_wait_retval (this, EINTR);
               return EINTR;
             }
 
           // The object may be available, even if the thread runs only after
           // the deadline, so try once more.
-          is_expired = clock_->steady_now () >= timeout_timestamp;
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::thread::flags_timed_wait_retval (this,
-      // ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
     }
 

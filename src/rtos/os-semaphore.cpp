@@ -709,6 +709,77 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_wait_ (
+          *clock_, clock_->steady_now () + timeout, false);
+      instrumentation::semaphore::timed_wait_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the semaphore.
+     * It is the same as `wait_until (timestamp, clock)`, with that clock.
+     */
+    result_t
+    semaphore::wait_until (clock::timestamp_t timestamp)
+    {
+      return wait_until (timestamp, *clock_);
+    }
+
+    /**
+     * @details
+     * If the semaphore cannot be locked immediately, wait until it is
+     * posted, or until `clk.now()` reaches the deadline. A deadline which
+     * already passed fails with `ETIMEDOUT` without waiting; the function
+     * never fails with a timeout if the semaphore can be locked
+     * immediately.
+     *
+     * On an adjustable clock, such as `rtclock`, the deadline follows the
+     * changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`sem_clockwait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_clockwait.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    semaphore::wait_until (clock::timestamp_t timestamp, clock& clk)
+    {
+#if defined(OS_TRACE_RTOS_SEMAPHORE)
+      trace::printf ("%s() @%p %s <%u\n", __func__, this, name (), count_);
+#endif
+
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+#if defined(OS_USE_RTOS_PORT_SEMAPHORE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      return port::semaphore::timed_wait (this, timeout);
+
+#else
+
+      return internal_timed_wait_ (clk, timestamp, true);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_SEMAPHORE)
+
+    /**
+     * @details
+     * The common part of `timed_wait()` and `wait_until()`.
+     */
+    result_t
+    semaphore::internal_timed_wait_ (clock& clk, clock::timestamp_t timestamp,
+                                     bool is_absolute)
+    {
       // Extra test before entering the loop, with its inherent weight.
       // Trade size for speed.
       {
@@ -717,7 +788,6 @@ namespace os
 
         if (internal_try_wait_ ())
           {
-            instrumentation::semaphore::timed_wait_retval (this, result::ok);
             return result::ok;
           }
         // ----- Exit critical section ----------------------------------------
@@ -734,15 +804,18 @@ namespace os
       node.release_ = internal_release_grant_;
       node.object_ = this;
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
       // The deadline passed while the thread waited.
-      bool is_expired = false;
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -752,8 +825,6 @@ namespace os
 
             if (internal_try_wait_ ())
               {
-                instrumentation::semaphore::timed_wait_retval (this,
-                                                               result::ok);
                 return result::ok;
               }
 
@@ -762,7 +833,6 @@ namespace os
             // yet suspended could not wake it.
             if (crt_thread.interrupted ())
               {
-                instrumentation::semaphore::timed_wait_retval (this, EINTR);
                 return EINTR;
               }
 
@@ -771,18 +841,9 @@ namespace os
             if (is_expired)
               {
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Wuseless-cast"
-#endif
-                trace::printf ("%s(%u) ETIMEDOUT @%p %s\n", __func__,
-                               static_cast<unsigned int> (timeout), this,
+                trace::printf ("%s() ETIMEDOUT @%p %s\n", __func__, this,
                                name ());
-#pragma GCC diagnostic pop
 #endif
-                instrumentation::semaphore::timed_wait_retval (this,
-                                                               ETIMEDOUT);
                 return ETIMEDOUT;
               }
 
@@ -807,7 +868,6 @@ namespace os
           // meanwhile.
           if (node.is_granted_)
             {
-              instrumentation::semaphore::timed_wait_retval (this, result::ok);
               return result::ok;
             }
 
@@ -816,31 +876,22 @@ namespace os
           if (crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_SEMAPHORE)
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Wuseless-cast"
+              trace::printf ("%s() EINTR @%p %s\n", __func__, this, name ());
 #endif
-              trace::printf ("%s(%u) EINTR @%p %s\n", __func__,
-                             static_cast<unsigned int> (timeout), this,
-                             name ());
-#pragma GCC diagnostic pop
-#endif
-              instrumentation::semaphore::timed_wait_retval (this, EINTR);
               return EINTR;
             }
 
           // The object may be available, even if the thread runs only after
           // the deadline, so try once more.
-          is_expired = clock_->steady_now () >= timeout_timestamp;
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::semaphore::timed_wait_retval (this, ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details

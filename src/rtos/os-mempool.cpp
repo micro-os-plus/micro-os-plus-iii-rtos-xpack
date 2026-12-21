@@ -757,6 +757,52 @@ namespace os
       // Don't call this from critical regions.
       os_assert_throw (!scheduler::locked (), EPERM);
 
+      void* res = internal_timed_alloc_ (
+          *clock_, clock_->steady_now () + timeout, false);
+      instrumentation::memory_pool::timed_alloc_retval (this, res);
+      return res;
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `alloc_until (…, clock)`, with that clock.
+     */
+    void*
+    memory_pool::alloc_until (clock::timestamp_t timestamp)
+    {
+      return alloc_until (timestamp, *clock_);
+    }
+
+    /**
+     * @details
+     * Same as `timed_alloc()`, but the deadline is an absolute time. A deadline
+     * which already passed fails without waiting; the function never fails
+     * with a timeout if a block is available. On an adjustable clock, such
+     * as `rtclock`, the deadline follows the changes of the offset.
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    void*
+    memory_pool::alloc_until (clock::timestamp_t timestamp, clock& clk)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_throw (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_throw (!scheduler::locked (), EPERM);
+
+      return internal_timed_alloc_ (clk, timestamp, true);
+    }
+
+    /**
+     * @details
+     * The common part of `timed_alloc()` and `alloc_until()`.
+     */
+    void*
+    memory_pool::internal_timed_alloc_ (clock& clk,
+                                        clock::timestamp_t timestamp,
+                                        bool is_absolute)
+    {
       void* p;
 
       // Extra test before entering the loop, with its inherent weight.
@@ -772,7 +818,6 @@ namespace os
             trace::printf ("%s()=%p @%p %s\n", __func__, p, this, name ());
 #endif
 
-            instrumentation::memory_pool::timed_alloc_retval (this, p);
             return p;
           }
         // ----- Exit critical section ----------------------------------------
@@ -789,15 +834,18 @@ namespace os
       node.release_ = internal_release_grant_;
       node.object_ = this;
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
       // The deadline passed while the thread waited.
-      bool is_expired = false;
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -812,7 +860,6 @@ namespace os
                 trace::printf ("%s()=%p @%p %s\n", __func__, p, this, name ());
 #endif
 
-                instrumentation::memory_pool::timed_alloc_retval (this, p);
                 return p;
               }
 
@@ -821,8 +868,6 @@ namespace os
             // yet suspended could not wake it.
             if (this_thread::thread ().interrupted ())
               {
-                instrumentation::memory_pool::timed_alloc_retval (this,
-                                                                  nullptr);
                 return nullptr;
               }
 
@@ -833,8 +878,6 @@ namespace os
 #if defined(OS_TRACE_RTOS_MEMPOOL)
                 trace::printf ("%s() TMO @%p %s\n", __func__, this, name ());
 #endif
-                instrumentation::memory_pool::timed_alloc_retval (this,
-                                                                  nullptr);
                 return nullptr;
               }
 
@@ -863,7 +906,6 @@ namespace os
 #if defined(OS_TRACE_RTOS_MEMPOOL)
               trace::printf ("%s()=%p @%p %s\n", __func__, p, this, name ());
 #endif
-              instrumentation::memory_pool::timed_alloc_retval (this, p);
               return p;
             }
 
@@ -875,13 +917,13 @@ namespace os
               trace::printf ("%s() INTR @%p %s\n", __func__, this, name ());
 #endif
 
-              instrumentation::memory_pool::timed_alloc_retval (this, nullptr);
               return nullptr;
             }
 
           // The object may be available, even if the thread runs only after
           // the deadline, so try once more.
-          is_expired = clock_->steady_now () >= timeout_timestamp;
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
     }
 

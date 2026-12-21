@@ -267,10 +267,57 @@ namespace os
       timed_wait (mutex& mutex, clock::duration_t timeout);
 
       /**
+       * @brief Wait for the condition variable, until an absolute time.
+       * @param [in] mutex Reference to the mutex, owned by the caller.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  condition variable, as returned by its `now()`.
+       * @retval result::ok The condition variable was signalled.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The mutex is not owned by the caller.
+       * @retval ETIMEDOUT The deadline passed before the condition
+       *  variable was signalled.
+       * @par Errors
+       *  The function shall not fail with an error code of `EINTR`.
+       */
+      result_t
+      wait_until (mutex& mutex, clock::timestamp_t timestamp);
+
+      /**
+       * @brief Wait for the condition variable, until an absolute time of
+       *  a given clock.
+       * @param [in] mutex Reference to the mutex, owned by the caller.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @retval result::ok The condition variable was signalled.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The mutex is not owned by the caller.
+       * @retval ETIMEDOUT The deadline passed before the condition
+       *  variable was signalled.
+       * @par Errors
+       *  The function shall not fail with an error code of `EINTR`.
+       */
+      result_t
+      wait_until (mutex& mutex, clock::timestamp_t timestamp, clock& clk);
+
+      /**
        * @}
        */
 
     protected:
+      /**
+       * @brief Common part of `timed_wait()` and `wait_until()`.
+       * @param [in] mutex Reference to the mutex, owned by the caller.
+       * @param [in] clk The clock of the deadline.
+       * @param [in] timestamp The deadline.
+       * @param [in] is_absolute True if the deadline is compared with
+       *  `now()`, false if with `steady_now()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_wait_ (mutex& mutex, clock& clk,
+                            clock::timestamp_t timestamp, bool is_absolute);
+
       /**
        * @name Private Member Variables
        * @{

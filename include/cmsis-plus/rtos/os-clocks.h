@@ -24,6 +24,8 @@
 
 #include <cmsis-plus/rtos/os-decls.h>
 
+#include <limits>
+
 // ----------------------------------------------------------------------------
 
 #pragma GCC diagnostic push
@@ -253,6 +255,33 @@ namespace os
       internal::clock_timestamps_list&
       steady_list (void);
 
+      /**
+       * @brief Get the list of the waits until an absolute time.
+       * @par Parameters
+       *  None.
+       * @return The list whose time stamps are compared with `now()`.
+       *
+       * @details
+       * For the steady clocks it is the steady list; an adjustable clock
+       * overrides it, so that the deadlines follow the changes of its
+       * offset.
+       */
+      virtual internal::clock_timestamps_list&
+      internal_absolute_list (void);
+
+      /**
+       * @brief Compute the duration until an absolute time.
+       * @param [in] timestamp The deadline, in units of this clock.
+       * @return The number of units from `now()` to the deadline, zero if
+       *  it already passed, and the largest duration if it does not fit.
+       *
+       * @details
+       * Used by the objects delegated to the port, which have only
+       * relative waits.
+       */
+      duration_t
+      internal_duration_to_ (timestamp_t timestamp);
+
       void
       internal_increment_count (void);
 
@@ -416,6 +445,16 @@ namespace os
        */
       virtual offset_t
       offset (offset_t value) override;
+
+      /**
+       * @brief Get the list of the waits until an absolute time.
+       * @par Parameters
+       *  None.
+       * @return The adjusted list, compared with the time adjusted for
+       *  the offset.
+       */
+      virtual internal::clock_timestamps_list&
+      internal_absolute_list (void) override;
 
       void
       internal_check_timestamps (void);
@@ -809,6 +848,21 @@ namespace os
     clock::steady_list (void)
     {
       return steady_list_;
+    }
+
+    inline clock::duration_t
+    clock::internal_duration_to_ (timestamp_t timestamp)
+    {
+      timestamp_t nw = now ();
+      if (timestamp <= nw)
+        {
+          return 0;
+        }
+      timestamp_t diff = timestamp - nw;
+      constexpr duration_t max_duration
+          = std::numeric_limits<duration_t>::max ();
+      return (diff > max_duration) ? max_duration
+                                   : static_cast<duration_t> (diff);
     }
 
     inline void __attribute__ ((always_inline))

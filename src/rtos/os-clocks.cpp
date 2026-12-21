@@ -394,6 +394,12 @@ namespace os
       // ----- Exit critical section ------------------------------------------
     }
 
+    internal::clock_timestamps_list&
+    clock::internal_absolute_list (void)
+    {
+      return steady_list_;
+    }
+
     clock::offset_t
     clock::offset (void)
     {
@@ -564,6 +570,15 @@ namespace os
     /**
      * @note Can be invoked from Interrupt Service Routines.
      */
+    internal::clock_timestamps_list&
+    adjustable_clock::internal_absolute_list (void)
+    {
+      return adjusted_list_;
+    }
+
+    /**
+     * @note Can be invoked from Interrupt Service Routines.
+     */
     clock::offset_t
     adjustable_clock::offset (void)
     {
@@ -571,20 +586,39 @@ namespace os
     }
 
     /**
+     * @details
+     * After the offset changed, the waiting threads and the timers that
+     * use the adjusted time stamps are checked at once, so that a
+     * deadline that the new time already reached does not wait for the
+     * next tick of the clock.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock::offset_t
     adjustable_clock::offset (offset_t value)
     {
-      // ----- Enter critical section -----------------------------------------
-      interrupts::critical_section ics;
-
       offset_t tmp;
-      tmp = offset_;
-      offset_ = value;
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
+
+        tmp = offset_;
+        offset_ = value;
+        // ----- Exit critical section ----------------------------------------
+      }
+
+      // Outside the critical section, since the actions of the expired
+      // nodes may wake up threads or start timer functions.
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wsign-conversion"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wsign-conversion"
+#endif
+      adjusted_list_.check_timestamp (steady_count_ + offset_);
+#pragma GCC diagnostic pop
 
       return tmp;
-      // ----- Exit critical section ------------------------------------------
     }
 
     // ========================================================================

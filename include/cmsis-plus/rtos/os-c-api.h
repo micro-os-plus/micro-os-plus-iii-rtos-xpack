@@ -426,6 +426,26 @@ extern "C"
                                    os_flags_mode_t mode);
 
   /**
+   * @brief Wait for thread event flags, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_this_thread_flags_wait_until (os_flags_mask_t mask,
+                                   os_clock_timestamp_t timestamp,
+                                   os_clock_t* clock, os_flags_mask_t* oflags,
+                                   os_flags_mode_t mode);
+
+  /**
    * @brief Clear thread event flags.
    * @param [in] mask The OR-ed flags to clear; must not be zero.
    * @param [out] oflags Optional pointer where to store the
@@ -1517,6 +1537,24 @@ extern "C"
   os_mutex_timed_lock (os_mutex_t* mutex, os_clock_duration_t timeout);
 
   /**
+   * @brief Lock the mutex, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_mutex_lock_until (os_mutex_t* mutex, os_clock_timestamp_t timestamp,
+                       os_clock_t* clock);
+
+  /**
    * @brief Unlock/release the mutex.
    * @param [in] mutex Pointer to mutex object instance.
    * @retval os_ok The mutex was unlocked.
@@ -1803,6 +1841,24 @@ extern "C"
                          os_clock_duration_t timeout);
 
   /**
+   * @brief Wait on the condition variable, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_condvar_wait_until (os_condvar_t* condvar, os_mutex_t* mutex,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock);
+
+  /**
    * @}
    */
 
@@ -2048,6 +2104,24 @@ extern "C"
                            os_clock_duration_t timeout);
 
   /**
+   * @brief Wait for the semaphore, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_semaphore_wait_until (os_semaphore_t* semaphore,
+                           os_clock_timestamp_t timestamp, os_clock_t* clock);
+
+  /**
    * @brief Get the semaphore count value.
    * @param [in] semaphore Pointer to semaphore object instance.
    * @return The semaphore count value.
@@ -2221,6 +2295,24 @@ extern "C"
    */
   void*
   os_mempool_timed_alloc (os_mempool_t* mempool, os_clock_duration_t timeout);
+
+  /**
+   * @brief Allocate a memory block, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  void*
+  os_mempool_alloc_until (os_mempool_t* mempool,
+                          os_clock_timestamp_t timestamp, os_clock_t* clock);
 
   /**
    * @brief Free the memory block.
@@ -2472,6 +2564,25 @@ extern "C"
                         os_clock_duration_t timeout, os_mqueue_prio_t mprio);
 
   /**
+   * @brief Send a message, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_mqueue_send_until (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
+                        os_clock_timestamp_t timestamp, os_clock_t* clock,
+                        os_mqueue_prio_t mprio);
+
+  /**
    * @brief Receive a message from the queue.
    * @param [in] mqueue Pointer to message queue object instance.
    * @param [out] msg The address where to store the dequeued message.
@@ -2545,6 +2656,25 @@ extern "C"
   os_result_t
   os_mqueue_timed_receive (os_mqueue_t* mqueue, void* msg, size_t nbytes,
                            os_clock_duration_t timeout,
+                           os_mqueue_prio_t* mprio);
+
+  /**
+   * @brief Receive a message, waiting until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_mqueue_receive_until (os_mqueue_t* mqueue, void* msg, size_t nbytes,
+                           os_clock_timestamp_t timestamp, os_clock_t* clock,
                            os_mqueue_prio_t* mprio);
 
   /**
@@ -2766,6 +2896,25 @@ extern "C"
   os_evflags_timed_wait (os_evflags_t* evflags, os_flags_mask_t mask,
                          os_clock_duration_t timeout, os_flags_mask_t* oflags,
                          os_flags_mode_t mode);
+
+  /**
+   * @brief Wait for event flags, until an absolute time.
+   * @details
+   * The deadline is an absolute time, in the units returned by
+   * `os_clock_now()`. If `clock` is `NULL`, the clock of the object is
+   * used (the clock of the thread, for the thread flags). A deadline that
+   * already passed fails at once with `ETIMEDOUT`, after the object was
+   * tried. The call is the equivalent of the POSIX `*_timedwait()`
+   * functions, with the deadline in the clock selected by the caller.
+   * @param [in] timestamp The deadline.
+   * @param [in] clock The clock of the deadline, or `NULL`.
+   * @return The result of the matching `timed` function, with
+   *  `ETIMEDOUT` if the deadline passed.
+   */
+  os_result_t
+  os_evflags_wait_until (os_evflags_t* evflags, os_flags_mask_t mask,
+                         os_clock_timestamp_t timestamp, os_clock_t* clock,
+                         os_flags_mask_t* oflags, os_flags_mode_t mode);
 
   /**
    * @brief Raise event flags.

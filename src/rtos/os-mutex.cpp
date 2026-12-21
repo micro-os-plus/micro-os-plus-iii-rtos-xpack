@@ -1470,6 +1470,76 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_lock_ (
+          *clock_, clock_->steady_now () + timeout, false);
+      instrumentation::mutex::timed_lock_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `lock_until (…, clock)`, with that clock.
+     */
+    result_t
+    mutex::lock_until (clock::timestamp_t timestamp)
+    {
+      return lock_until (timestamp, *clock_);
+    }
+
+    /**
+     * @details
+     * Same as `timed_lock()`, but the deadline is an absolute time. A deadline
+     * which already passed fails with `ETIMEDOUT` without waiting; the
+     * function never fails with a timeout if the mutex can be locked
+     * immediately. On an adjustable clock, such as `rtclock`, the deadline
+     * follows the changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`pthread_mutex_clocklock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_clocklock.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    mutex::lock_until (clock::timestamp_t timestamp, clock& clk)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't try to lock a non-recursive mutex again.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+      if (!recoverable_)
+        {
+          return ENOTRECOVERABLE;
+        }
+
+#if defined(OS_USE_RTOS_PORT_MUTEX)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      result_t res = port::mutex::timed_lock (this, timeout);
+      return res;
+
+#else
+
+      return internal_timed_lock_ (clk, timestamp, true);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_MUTEX)
+
+    /**
+     * @details
+     * The common part of `timed_lock()` and `lock_until()`.
+     */
+    result_t
+    mutex::internal_timed_lock_ (clock& clk, clock::timestamp_t timestamp,
+                                 bool is_absolute)
+    {
       thread& crt_thread = this_thread::thread ();
 
       result_t res;
@@ -1483,7 +1553,6 @@ namespace os
         res = internal_try_lock_ (&crt_thread);
         if (res != EWOULDBLOCK)
           {
-            instrumentation::mutex::timed_lock_retval (this, res);
             return res;
           }
         // ----- Exit critical section ----------------------------------------
@@ -1498,15 +1567,18 @@ namespace os
           node.mutex_ = this;
         }
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
       // The deadline passed while the thread waited.
-      bool is_expired = false;
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -1518,7 +1590,6 @@ namespace os
             res = internal_try_lock_ (&crt_thread, true);
             if (res != EWOULDBLOCK)
               {
-                instrumentation::mutex::timed_lock_retval (this, res);
                 return res;
               }
 
@@ -1530,7 +1601,6 @@ namespace os
                 // The thread may have waited before; the owner no longer
                 // inherits its priority.
                 internal_leave_wait_ (false);
-                instrumentation::mutex::timed_lock_retval (this, EINTR);
                 return EINTR;
               }
 
@@ -1545,7 +1615,6 @@ namespace os
                 // The owner no longer inherits the priority of this thread.
                 internal_leave_wait_ (false);
 
-                instrumentation::mutex::timed_lock_retval (this, ETIMEDOUT);
                 return ETIMEDOUT;
               }
 
@@ -1587,21 +1656,20 @@ namespace os
 #endif
               internal_leave_wait_ (woken_by_unlock);
 
-              instrumentation::mutex::timed_lock_retval (this, EINTR);
               return EINTR;
             }
 
           // The object may be available, even if the thread runs only after
           // the deadline, so try once more.
-          is_expired = clock_->steady_now () >= timeout_timestamp;
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::mutex::timed_lock_retval (this, ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details

@@ -8,6 +8,22 @@ and close existing issues and pull requests.
 
 ## 2026-12-20
 
+- the absolute-time variants of the waiting functions were added, as
+  `lock_until()`, `wait_until()`, `send_until()`, `receive_until()`,
+  `alloc_until()`, and `this_thread::flags_wait_until()`, with the C
+  functions `os_mutex_lock_until()`, `os_condvar_wait_until()`,
+  `os_semaphore_wait_until()`, `os_mempool_alloc_until()`,
+  `os_mqueue_send_until()`, `os_mqueue_receive_until()`,
+  `os_evflags_wait_until()`, and `os_this_thread_flags_wait_until()`; they
+  take a time stamp of the clock of the object, or of an explicit clock
+  (`NULL` in C for the clock of the object), as the POSIX `*_timedlock()`,
+  `*_timedwait()`, `*_clockwait()`, `mq_timedsend()`, and `mq_timedreceive()`
+  functions do. The object is tried first, and a deadline that already passed
+  fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
+  keep their relative timeouts (#199).
+- `adjustable_clock::offset (value)` checks the waiting threads and timers
+  at once, so that a deadline reached by the new time no longer waits for
+  the next tick of `rtclock` (#199).
 - **Behaviour change:** the variable `scheduler::current_thread_` is replaced
   by the function `scheduler::current_thread()`; the ports must be updated
   together with the RTOS (#166).

@@ -485,6 +485,33 @@ namespace os
       timed_lock (clock::duration_t timeout);
 
       /**
+       * @brief Lock the mutex, waiting until an absolute time.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  object, as returned by its `now()`.
+       * @retval result::ok The mutex was locked.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The mutex could not be locked before the deadline.
+       * @retval EINTR The operation was interrupted.
+       * @retval ENOTRECOVERABLE The mutex is not recoverable.
+       */
+      result_t
+      lock_until (clock::timestamp_t timestamp);
+
+      /**
+       * @brief Lock the mutex, waiting until an absolute time.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @retval result::ok The mutex was locked.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The mutex could not be locked before the deadline.
+       * @retval EINTR The operation was interrupted.
+       * @retval ENOTRECOVERABLE The mutex is not recoverable.
+       */
+      result_t
+      lock_until (clock::timestamp_t timestamp, clock& clk);
+
+      /**
        * @brief Unlock/release the mutex.
        * @par Parameters
        *  None.
@@ -620,6 +647,14 @@ namespace os
        */
       result_t
       internal_try_lock_ (thread* th, bool ignore_ceiling = false);
+
+      /**
+       * @brief Common part of `timed_lock()` and `lock_until()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_lock_ (clock& clk, clock::timestamp_t timestamp,
+                            bool is_absolute);
 
       /**
        * @brief Internal function used to lock the mutex, possibly by waiting.

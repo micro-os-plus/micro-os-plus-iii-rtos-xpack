@@ -245,6 +245,51 @@ namespace os
                   flags::mode_t mode = flags::mode::all | flags::mode::clear);
 
       /**
+       * @brief Wait for event flags, until an absolute time.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  if `flags::any`, any flag raised will do it.
+       * @param [in] timestamp The deadline, in units of the clock of the
+       *  object, as returned by its `now()`.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  in the mask are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The condition did not occur before the deadline.
+       * @retval EINVAL The mask is outside of the permitted range.
+       * @retval EINTR The operation was interrupted.
+       * @retval ENOTRECOVERABLE Wait failed.
+       */
+      result_t
+      wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                  flags::mask_t* oflags = nullptr,
+                  flags::mode_t mode = flags::mode::all | flags::mode::clear);
+
+      /**
+       * @brief Wait for event flags, until an absolute time.
+       * @param [in] mask The expected flags (OR-ed bit-mask);
+       *  if `flags::any`, any flag raised will do it.
+       * @param [in] timestamp The deadline, in units of `clk`, as returned
+       *  by its `now()`.
+       * @param [in] clk The clock of the deadline.
+       * @param [out] oflags Pointer where to store the current flags;
+       *  may be `nullptr`.
+       * @param [in] mode Mode bits to select if either all or any flags
+       *  in the mask are expected, and if the flags should be cleared.
+       * @retval result::ok All expected flags are raised.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval ETIMEDOUT The condition did not occur before the deadline.
+       * @retval EINVAL The mask is outside of the permitted range.
+       * @retval EINTR The operation was interrupted.
+       * @retval ENOTRECOVERABLE Wait failed.
+       */
+      result_t
+      wait_until (flags::mask_t mask, clock::timestamp_t timestamp, clock& clk,
+                  flags::mask_t* oflags = nullptr,
+                  flags::mode_t mode = flags::mode::all | flags::mode::clear);
+
+      /**
        * @brief Raise event flags.
        * @param [in] mask The OR-ed flags to raise; must not be zero.
        * @param [out] oflags Optional pointer where to store the
@@ -298,6 +343,15 @@ namespace os
        */
 
     protected:
+      /**
+       * @brief Common part of `timed_wait()` and `wait_until()`.
+       * @return The result of the wait.
+       */
+      result_t
+      internal_timed_wait_ (flags::mask_t mask, clock& clk,
+                            clock::timestamp_t timestamp, bool is_absolute,
+                            flags::mask_t* oflags, flags::mode_t mode);
+
       /**
        * @name Private Member Variables
        * @{

@@ -490,6 +490,73 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_wait_ (
+          mask, *clock_, clock_->steady_now () + timeout, false, oflags, mode);
+      instrumentation::event_flags::timed_wait_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `wait_until (…, clock)`, with that clock.
+     */
+    result_t
+    event_flags::wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                             flags::mask_t* oflags, flags::mode_t mode)
+    {
+      return wait_until (mask, timestamp, *clock_, oflags, mode);
+    }
+
+    /**
+     * @details
+     * Same as `timed_wait()`, but the deadline is an absolute time. A deadline
+     * which already passed fails with `ETIMEDOUT` without waiting; the
+     * function never fails with a timeout if the flags are already raised.
+     * On an adjustable clock, such as `rtclock`, the deadline follows the
+     * changes of the offset.
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    event_flags::wait_until (flags::mask_t mask, clock::timestamp_t timestamp,
+                             clock& clk, flags::mask_t* oflags,
+                             flags::mode_t mode)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_throw (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_throw (!scheduler::locked (), EPERM);
+
+#if defined(OS_USE_RTOS_PORT_EVENT_FLAGS)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      result_t res
+          = port::event_flags::timed_wait (this, mask, timeout, oflags, mode);
+      return res;
+
+#else
+
+      return internal_timed_wait_ (mask, clk, timestamp, true, oflags, mode);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_EVENT_FLAGS)
+
+    /**
+     * @details
+     * The common part of `timed_wait()` and `wait_until()`.
+     */
+    result_t
+    event_flags::internal_timed_wait_ (flags::mask_t mask, clock& clk,
+                                       clock::timestamp_t timestamp,
+                                       bool is_absolute, flags::mask_t* oflags,
+                                       flags::mode_t mode)
+    {
       // Extra test before entering the loop, with its inherent weight.
       // Trade size for speed.
       {
@@ -500,9 +567,9 @@ namespace os
           {
 #if defined(OS_TRACE_RTOS_EVFLAGS)
             trace::printf ("%s(0x%X,%u,%u) @%p %s >0x%X\n", __func__, mask,
-                           timeout, mode, this, name (), event_flags_.mask ());
+                           timeout_timestamp, mode, this, name (),
+                           event_flags_.mask ());
 #endif
-            instrumentation::event_flags::timed_wait_retval (this, result::ok);
             return result::ok;
           }
         // ----- Exit critical section ----------------------------------------
@@ -515,15 +582,18 @@ namespace os
       // list and guaranteed to be removed before this function returns.
       internal::suspended_thread_node node{ crt_thread };
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
       // The deadline passed while the thread waited.
-      bool is_expired = false;
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -535,11 +605,9 @@ namespace os
               {
 #if defined(OS_TRACE_RTOS_EVFLAGS)
                 trace::printf ("%s(0x%X,%u,%u) @%p %s >0x%X\n", __func__, mask,
-                               timeout, mode, this, name (),
+                               timeout_timestamp, mode, this, name (),
                                event_flags_.mask ());
 #endif
-                instrumentation::event_flags::timed_wait_retval (this,
-                                                                 result::ok);
                 return result::ok;
               }
 
@@ -548,7 +616,6 @@ namespace os
             // yet suspended could not wake it.
             if (crt_thread.interrupted ())
               {
-                instrumentation::event_flags::timed_wait_retval (this, EINTR);
                 return EINTR;
               }
 
@@ -557,10 +624,8 @@ namespace os
               {
 #if defined(OS_TRACE_RTOS_EVFLAGS)
                 trace::printf ("%s(0x%X,%u,%u) ETIMEDOUT @%p %s\n", __func__,
-                               mask, timeout, mode, this, name ());
+                               mask, timeout_timestamp, mode, this, name ());
 #endif
-                instrumentation::event_flags::timed_wait_retval (this,
-                                                                 ETIMEDOUT);
                 return ETIMEDOUT;
               }
 
@@ -584,24 +649,22 @@ namespace os
             {
 #if defined(OS_TRACE_RTOS_EVFLAGS)
               trace::printf ("%s(0x%X,%u,%u) EINTR @%p %s 0x%X \n", __func__,
-                             mask, timeout, mode, this, name ());
+                             mask, timeout_timestamp, mode, this, name ());
 #endif
-              instrumentation::event_flags::timed_wait_retval (this, EINTR);
               return EINTR;
             }
 
           // The object may be available, even if the thread runs only after
           // the deadline, so try once more.
-          is_expired = clock_->steady_now () >= timeout_timestamp;
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::event_flags::timed_wait_retval (this,
-      // ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details

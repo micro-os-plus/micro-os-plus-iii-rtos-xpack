@@ -1397,6 +1397,80 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_send_ (
+          msg, nbytes, *clock_, clock_->steady_now () + timeout, false, mprio);
+      instrumentation::message_queue::timed_send_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `send_until (…, clock)`, with that clock.
+     */
+    result_t
+    message_queue::send_until (const void* msg, std::size_t nbytes,
+                               clock::timestamp_t timestamp, priority_t mprio)
+    {
+      return send_until (msg, nbytes, timestamp, *clock_, mprio);
+    }
+
+    /**
+     * @details
+     * Same as `timed_send()`, but the deadline is an absolute time. A deadline
+     * which already passed fails with `ETIMEDOUT` without waiting; the
+     * function never fails with a timeout if there is room in the queue.
+     * On an adjustable clock, such as `rtclock`, the deadline follows the
+     * changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`mq_timedsend()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedsend.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    message_queue::send_until (const void* msg, std::size_t nbytes,
+                               clock::timestamp_t timestamp, clock& clk,
+                               priority_t mprio)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+      os_assert_err (msg != nullptr, EINVAL);
+      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+
+#if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      result_t res = port::message_queue::timed_send (this, msg, nbytes,
+                                                      timeout, mprio);
+      return res;
+
+#else
+
+      return internal_timed_send_ (msg, nbytes, clk, timestamp, true, mprio);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    /**
+     * @details
+     * The common part of `timed_send()` and `send_until()`.
+     */
+    result_t
+    message_queue::internal_timed_send_ (const void* msg, std::size_t nbytes,
+                                         clock& clk,
+                                         clock::timestamp_t timestamp,
+                                         bool is_absolute, priority_t mprio)
+    {
       // Extra test before entering the loop, with its inherent weight.
       // Trade size for speed.
       bool sent;
@@ -1414,7 +1488,6 @@ namespace os
           // here, after the critical section, lets it run at once.
           scheduler::internal_reschedule ();
 
-          instrumentation::message_queue::timed_send_retval (this, result::ok);
           return result::ok;
         }
 
@@ -1429,16 +1502,19 @@ namespace os
       node.object_ = this;
       node.granted_data_ = &req;
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
 
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
       // The deadline passed while the thread waited.
-      bool is_expired = false;
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -1454,8 +1530,6 @@ namespace os
                 // yet suspended could not wake it.
                 if (crt_thread.interrupted ())
                   {
-                    instrumentation::message_queue::timed_send_retval (this,
-                                                                       EINTR);
                     return EINTR;
                   }
 
@@ -1465,11 +1539,9 @@ namespace os
                   {
 #if defined(OS_TRACE_RTOS_MQUEUE)
                     trace::printf ("%s(%p,%u,%u,%u) ETIMEDOUT @%p %s\n",
-                                   __func__, msg, nbytes, mprio, timeout, this,
-                                   name ());
+                                   __func__, msg, nbytes, mprio,
+                                   timeout_timestamp, this, name ());
 #endif
-                    instrumentation::message_queue::timed_send_retval (
-                        this, ETIMEDOUT);
                     return ETIMEDOUT;
                   }
 
@@ -1489,8 +1561,6 @@ namespace os
 
           if (sent)
             {
-              instrumentation::message_queue::timed_send_retval (this,
-                                                                 result::ok);
               return result::ok;
             }
 
@@ -1504,8 +1574,6 @@ namespace os
           // passed meanwhile.
           if (node.is_granted_)
             {
-              instrumentation::message_queue::timed_send_retval (this,
-                                                                 result::ok);
               return result::ok;
             }
 
@@ -1515,24 +1583,22 @@ namespace os
             {
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u,%u) EINTR @%p %s\n", __func__, msg,
-                             nbytes, mprio, timeout, this, name ());
+                             nbytes, mprio, timeout_timestamp, this, name ());
 #endif
-              instrumentation::message_queue::timed_send_retval (this, EINTR);
               return EINTR;
             }
 
           // The object may be available, even if the thread runs only after
           // the deadline, so try once more.
-          is_expired = clock_->steady_now () >= timeout_timestamp;
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::message_queue::timed_send_retval (this,
-      // ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details
@@ -1903,6 +1969,83 @@ namespace os
 
 #else
 
+      result_t res = internal_timed_receive_ (
+          msg, nbytes, *clock_, clock_->steady_now () + timeout, false, mprio);
+      instrumentation::message_queue::timed_receive_retval (this, res);
+      return res;
+
+#endif
+    }
+
+    /**
+     * @details
+     * The deadline is compared with `now()` of the clock of the object.
+     * It is the same as `receive_until (…, clock)`, with that clock.
+     */
+    result_t
+    message_queue::receive_until (void* msg, std::size_t nbytes,
+                                  clock::timestamp_t timestamp,
+                                  priority_t* mprio)
+    {
+      return receive_until (msg, nbytes, timestamp, *clock_, mprio);
+    }
+
+    /**
+     * @details
+     * Same as `timed_receive()`, but the deadline is an absolute time. A
+     * deadline which already passed fails with `ETIMEDOUT` without waiting;
+     * the function never fails with a timeout if a message is available. On
+     * an adjustable clock, such as `rtclock`, the deadline follows the
+     * changes of the offset.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`mq_timedreceive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedreceive.html).
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    message_queue::receive_until (void* msg, std::size_t nbytes,
+                                  clock::timestamp_t timestamp, clock& clk,
+                                  priority_t* mprio)
+    {
+      // Don't call this from interrupt handlers.
+      os_assert_err (!interrupts::in_handler_mode (), EPERM);
+      // Don't call this from critical regions.
+      os_assert_err (!scheduler::locked (), EPERM);
+
+      os_assert_err (msg != nullptr, EINVAL);
+      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+
+#if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+      // The port has only relative waits.
+      clock::duration_t timeout = clk.internal_duration_to_ (timestamp);
+      result_t res = port::message_queue::timed_receive (this, msg, nbytes,
+                                                         timeout, mprio);
+      return res;
+
+#else
+
+      return internal_timed_receive_ (msg, nbytes, clk, timestamp, true,
+                                      mprio);
+
+#endif
+    }
+
+#if !defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
+
+    /**
+     * @details
+     * The common part of `timed_receive()` and `receive_until()`.
+     */
+    result_t
+    message_queue::internal_timed_receive_ (void* msg, std::size_t nbytes,
+                                            clock& clk,
+                                            clock::timestamp_t timestamp,
+                                            bool is_absolute,
+                                            priority_t* mprio)
+    {
       // Extra test before entering the loop, with its inherent weight.
       // Trade size for speed.
       bool received;
@@ -1920,8 +2063,6 @@ namespace os
           // here, after the critical section, lets it run at once.
           scheduler::internal_reschedule ();
 
-          instrumentation::message_queue::timed_receive_retval (this,
-                                                                result::ok);
           return result::ok;
         }
 
@@ -1938,15 +2079,18 @@ namespace os
       node.object_ = this;
       node.granted_data_ = &req;
 
-      internal::clock_timestamps_list& clock_list = clock_->steady_list ();
-      clock::timestamp_t timeout_timestamp = clock_->steady_now () + timeout;
+      internal::clock_timestamps_list& clock_list
+          = is_absolute ? clk.internal_absolute_list () : clk.steady_list ();
+      clock::timestamp_t timeout_timestamp = timestamp;
 
       // Prepare a timeout node pointing to the current thread.
       internal::timeout_thread_node timeout_node{ timeout_timestamp,
                                                   crt_thread };
 
       // The deadline passed while the thread waited.
-      bool is_expired = false;
+      // A deadline already passed fails without waiting, as POSIX
+      // requires; a relative timeout waits at least until the next tick.
+      bool is_expired = is_absolute && (clk.now () >= timestamp);
 
       for (;;)
         {
@@ -1962,8 +2106,6 @@ namespace os
                 // yet suspended could not wake it.
                 if (crt_thread.interrupted ())
                   {
-                    instrumentation::message_queue::timed_receive_retval (
-                        this, EINTR);
                     return EINTR;
                   }
 
@@ -1973,10 +2115,9 @@ namespace os
                   {
 #if defined(OS_TRACE_RTOS_MQUEUE)
                     trace::printf ("%s(%p,%u,%u) ETIMEDOUT @%p %s\n", __func__,
-                                   msg, nbytes, timeout, this, name ());
+                                   msg, nbytes, timeout_timestamp, this,
+                                   name ());
 #endif
-                    instrumentation::message_queue::timed_receive_retval (
-                        this, ETIMEDOUT);
                     return ETIMEDOUT;
                   }
 
@@ -1996,8 +2137,6 @@ namespace os
 
           if (received)
             {
-              instrumentation::message_queue::timed_receive_retval (
-                  this, result::ok);
               return result::ok;
             }
 
@@ -2011,8 +2150,6 @@ namespace os
           // passed meanwhile.
           if (node.is_granted_)
             {
-              instrumentation::message_queue::timed_receive_retval (
-                  this, result::ok);
               return result::ok;
             }
 
@@ -2022,25 +2159,22 @@ namespace os
             {
 #if defined(OS_TRACE_RTOS_MQUEUE)
               trace::printf ("%s(%p,%u,%u) EINTR @%p %s\n", __func__, msg,
-                             nbytes, timeout, this, name ());
+                             nbytes, timeout_timestamp, this, name ());
 #endif
-              instrumentation::message_queue::timed_receive_retval (this,
-                                                                    EINTR);
               return EINTR;
             }
 
           // The object may be available, even if the thread runs only after
           // the deadline, so try once more.
-          is_expired = clock_->steady_now () >= timeout_timestamp;
+          is_expired = (is_absolute ? clk.now () : clk.steady_now ())
+                       >= timeout_timestamp;
         }
 
       /* NOTREACHED */
-      // instrumentation::message_queue::timed_receive_retval (this,
-      // ENOTRECOVERABLE);
       return ENOTRECOVERABLE;
+    }
 
 #endif
-    }
 
     /**
      * @details
