@@ -351,6 +351,39 @@ The incompatible changes, in reverse chronological order, are:
     message size is written. `osMessageGet()` is adapted, and the programs
     which receive with a size smaller than the message size of the queue must
     use a larger buffer
+  - `scheduler::ready_threads_list_` and the variable
+    `scheduler::is_reschedule_pending` were removed; the second one is
+    replaced by the function `scheduler::is_reschedule_pending()`. The ports
+    and the SystemView package must be updated together with the RTOS
+  - `mutex::prio_ceiling (prio, old)` no longer fails with `EINVAL` when the
+    priority of the caller is higher than the present ceiling, and no longer
+    returns `EINTR`, as `pthread_mutex_setprioceiling()` requires; a program
+    that relied on these errors must test the priorities itself
+  - the robust mutexes work as documented: the thread that locks a mutex whose
+    owner terminated receives `EOWNERDEAD`, and owns the mutex; it must call
+    `consistent()`, to repair it, and `unlock()`. Before, it received
+    `ENOTRECOVERABLE`, or, if it was already waiting, `result::ok`. If the
+    mutex becomes unusable, all the waiting threads receive
+    `ENOTRECOVERABLE`, not only one
+  - `condition_variable::wait()` and `timed_wait()` always return with the
+    mutex locked, except for `ENOTRECOVERABLE`; before, they could return
+    `EINTR` or `EINVAL` without the mutex
+  - the timed functions of the mutexes, semaphores, message queues, memory
+    pools, event flags, and thread flags succeed if the object becomes
+    available before the waiting thread runs again, even if the deadline
+    passed meanwhile; before, they returned `ETIMEDOUT`, or `nullptr` for the
+    memory pools
+  - the functions that lock a mutex with the `protect` protocol return
+    `EINVAL` at once if the priority of the caller is above the ceiling, even
+    if another thread owns the mutex; before, they waited first
+  - `writev()` stops after the first buffer that was not written completely,
+    or that failed, and returns the number of bytes written; the error is
+    returned only if nothing was written
+  - `rename()` fails with `EXDEV` if the two names are on different file
+    systems, and, if `umount()` fails, the file system remains mounted
+  - at the end of a block device, `read()` returns the available bytes, or 0,
+    and `write()` writes as many bytes as possible, or fails with `ENOSPC`;
+    before, both failed with `EINVAL`
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`
