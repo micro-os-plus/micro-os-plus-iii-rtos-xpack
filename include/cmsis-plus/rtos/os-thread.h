@@ -1779,6 +1779,17 @@ namespace os
       internal_reschedule_if_higher_ (void);
 
       /**
+       * @brief Move the threads created by this one to the list of the top
+       *  level threads, when this thread terminates.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       */
+      void
+      internal_orphan_children_ (void);
+
+      /**
        * @brief Release the mutexes owned by this thread, which terminates.
        * @par Parameters
        *  None.

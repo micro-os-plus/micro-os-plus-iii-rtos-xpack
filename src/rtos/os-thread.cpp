@@ -1423,8 +1423,8 @@ namespace os
           // ----- Exit critical section --------------------------------------
         }
 
-        // There must be no children threads still alive.
-        assert (children_.empty ());
+        // The threads created by this one continue without a parent.
+        internal_orphan_children_ ();
         parent_ = nullptr;
 
         func_ = nullptr;
@@ -1572,6 +1572,29 @@ namespace os
           scheduler::internal_ready_threads_list_.link (joiner->ready_node_);
           // state::ready set in above link().
         }
+    }
+
+    /**
+     * @details
+     * POSIX threads have no parent, and may end in any order, so a thread
+     * that ends does not wait for the threads that it created. They are
+     * moved to the list of the top level threads, as `detach()` does, since
+     * the object of this thread, which holds their list, may be destroyed
+     * before them.
+     */
+    void
+    thread::internal_orphan_children_ (void)
+    {
+      // ----- Enter critical section -----------------------------------------
+      interrupts::critical_section ics;
+
+      while (!children_.empty ())
+        {
+          thread* child = children_.unlink_head ();
+          child->parent_ = nullptr;
+          scheduler::top_threads_list_.link (*child);
+        }
+      // ----- Exit critical section ------------------------------------------
     }
 
     /**
@@ -1806,8 +1829,8 @@ namespace os
           }
         waiting_node_ = nullptr;
 
-        // The must be no more children threads alive.
-        assert (children_.empty ());
+        // The threads created by this one continue without a parent.
+        internal_orphan_children_ ();
         parent_ = nullptr;
 
 #if defined(OS_USE_RTOS_PORT_SCHEDULER)

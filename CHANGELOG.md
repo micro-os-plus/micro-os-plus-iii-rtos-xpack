@@ -8,6 +8,10 @@ and close existing issues and pull requests.
 
 ## 2026-12-20
 
+- a thread that ends, or is killed, while it has child threads moves them to
+  the list of the top threads, without a parent; before, the children kept
+  dangling links in release builds, and an assertion failed in debug builds
+  (#206).
 - the absolute-time variants of the waiting functions were added, as
   `lock_until()`, `wait_until()`, `send_until()`, `receive_until()`,
   `alloc_until()`, and `this_thread::flags_wait_until()`, with the C
