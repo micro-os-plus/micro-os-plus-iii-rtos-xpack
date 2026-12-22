@@ -277,6 +277,11 @@ namespace os
          */
         count_t mx_max_count = max_count;
 
+        /**
+         * @brief Attribute selecting if the lock functions return `EINTR`.
+         */
+        bool mx_interruptible = true;
+
         // Add more attributes here.
 
         /**
@@ -428,6 +433,8 @@ namespace os
        *  new owner to make the state consistent.
        * @retval EDEADLK The mutex type is `mutex::type::errorcheck` and
        *  the current thread already owns the mutex.
+       * @retval EINTR The thread was interrupted; not returned by a mutex
+       *  created with `mx_interruptible` false.
        */
       result_t
       lock (void);
@@ -480,6 +487,8 @@ namespace os
        *  owning thread terminated while holding the mutex lock. The mutex
        *  lock shall be acquired by the calling thread and it is up to the
        *  new owner to make the state consistent.
+       * @retval EINTR The thread was interrupted; not returned by a mutex
+       *  created with `mx_interruptible` false.
        */
       result_t
       timed_lock (clock::duration_t timeout);
@@ -491,7 +500,8 @@ namespace os
        * @retval result::ok The mutex was locked.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ETIMEDOUT The mutex could not be locked before the deadline.
-       * @retval EINTR The operation was interrupted.
+       * @retval EINTR The operation was interrupted; not returned by a
+       *  mutex created with `mx_interruptible` false.
        * @retval ENOTRECOVERABLE The mutex is not recoverable.
        */
       result_t
@@ -505,7 +515,8 @@ namespace os
        * @retval result::ok The mutex was locked.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ETIMEDOUT The mutex could not be locked before the deadline.
-       * @retval EINTR The operation was interrupted.
+       * @retval EINTR The operation was interrupted; not returned by a
+       *  mutex created with `mx_interruptible` false.
        * @retval ENOTRECOVERABLE The mutex is not recoverable.
        */
       result_t
@@ -761,6 +772,8 @@ namespace os
       bool owner_dead_ = false;
       bool consistent_ = true;
       bool recoverable_ = true;
+      // When false, the lock functions ignore thread::interrupt().
+      bool interruptible_ = true;
 
       // Constants set during construction.
       const type_t type_; // normal, errorcheck, recursive

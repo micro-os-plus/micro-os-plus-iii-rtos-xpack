@@ -1477,6 +1477,8 @@ extern "C"
    *  new owner to make the state consistent.
    * @retval EDEADLK The mutex type is `os_mutex_type_errorcheck` and
    *  the current thread already owns the mutex.
+   * @retval EINTR The thread was interrupted; not returned by a mutex
+   *  created with `mx_interruptible` false.
    */
   os_result_t
   os_mutex_lock (os_mutex_t* mutex);
@@ -1528,6 +1530,8 @@ extern "C"
    *  owning thread terminated while holding the mutex lock. The mutex
    *  lock shall be acquired by the calling thread and it is up to the
    *  new owner to make the state consistent.
+   * @retval EINTR The thread was interrupted; not returned by a mutex
+   *  created with `mx_interruptible` false.
    *
    * @note The timeout is relative, so the name `os_mutex_lock_for()` would be
    * more consistent with `os_clock_sleep_for()`. `pthread_mutex_timedlock()`,

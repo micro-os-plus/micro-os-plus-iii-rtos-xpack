@@ -102,6 +102,27 @@ namespace os
      */
 
     /**
+     * @var bool mutex::attributes::mx_interruptible
+     *
+     * @details
+     * The default value of this attribute is `true`: `lock()`,
+     * `timed_lock()`, and `lock_until()` return `EINTR` when the calling
+     * thread is interrupted with `thread::interrupt()`, before or while
+     * waiting for the mutex. When the attribute is `false`, the interrupt
+     * flag of the thread is ignored by these functions, which wait
+     * until the mutex is locked or the deadline expires, and never return
+     * `EINTR`; the flag remains set.
+     *
+     * @par POSIX compatibility
+     *  Extension. `pthread_mutex_lock()`, `pthread_mutex_timedlock()`,
+     *  and `pthread_mutex_clocklock()`
+     *  from
+     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
+     *  shall not return `EINTR`; a POSIX layer sets the attribute to
+     *  `false`.
+     */
+
+    /**
      * @var mutex::protocol_t mutex::attributes::mx_protocol
      *
      * @details
@@ -523,6 +544,8 @@ namespace os
           max_count_ ((attr.mx_type == type::recursive) ? attr.mx_max_count
                                                         : 1)
     {
+      interruptible_ = attr.mx_interruptible;
+
       using namespace os;
 
       instrumentation::mutex::create (this);
@@ -1242,7 +1265,7 @@ namespace os
             // A pending interrupt() ends the wait before blocking, since
             // an interrupt() which arrived while this thread was not
             // yet suspended could not wake it.
-            if (!is_relock && crt_thread.interrupted ())
+            if (!is_relock && interruptible_ && crt_thread.interrupted ())
               {
                 // The thread may have waited before; the owner no longer
                 // inherits its priority.
@@ -1280,7 +1303,7 @@ namespace os
 
           // When locked again after a wait on a condition variable, an
           // interrupt() is only a spurious wake-up, and the flag remains set.
-          if (!is_relock && crt_thread.interrupted ())
+          if (!is_relock && interruptible_ && crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MUTEX)
               trace::printf ("%s() EINTR @%p %s\n", __func__, this, name ());
@@ -1596,7 +1619,7 @@ namespace os
             // A pending interrupt() ends the wait before blocking, since
             // an interrupt() which arrived while this thread was not
             // yet suspended could not wake it.
-            if (crt_thread.interrupted ())
+            if (interruptible_ && crt_thread.interrupted ())
               {
                 // The thread may have waited before; the owner no longer
                 // inherits its priority.
@@ -1649,7 +1672,7 @@ namespace os
           bool woken_by_unlock
               = scheduler::internal_unlink_node (node, timeout_node);
 
-          if (crt_thread.interrupted ())
+          if (interruptible_ && crt_thread.interrupted ())
             {
 #if defined(OS_TRACE_RTOS_MUTEX)
               trace::printf ("%s() EINTR @%p %s \n", __func__, this, name ());

@@ -989,6 +989,11 @@ extern "C"
      */
     os_mutex_count_t mx_max_count;
 
+    /**
+     * @brief Mutex lock functions may return `EINTR`.
+     */
+    bool mx_interruptible;
+
   } os_mutex_attr_t;
 
   /**
@@ -1030,6 +1035,7 @@ extern "C"
     bool owner_dead;
     bool consistent;
     bool recoverable;
+    bool interruptible;
     os_mutex_type_t type;
     os_mutex_protocol_t protocol;
     os_mutex_robustness_t robustness;

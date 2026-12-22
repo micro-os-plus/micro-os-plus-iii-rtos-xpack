@@ -21,6 +21,12 @@ and close existing issues and pull requests.
   functions do. The object is tried first, and a deadline that already passed
   fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
   keep their relative timeouts (#199).
+- the mutex attribute `mx_interruptible` (`os_mutex_attr_t::mx_interruptible`
+  in C) was added; when it is `false`, `lock()`, `timed_lock()`, and
+  `lock_until()` ignore `thread::interrupt()` and never return `EINTR`, as
+  `pthread_mutex_lock()`, `pthread_mutex_timedlock()`, and
+  `pthread_mutex_clocklock()` must do. The default is `true`, which keeps the
+  previous behaviour (#201).
 - `adjustable_clock::offset (value)` checks the waiting threads and timers
   at once, so that a deadline reached by the new time no longer waits for
   the next tick of `rtclock` (#199).

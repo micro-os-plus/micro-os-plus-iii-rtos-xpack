@@ -363,6 +363,9 @@ static_assert (offsetof (rtos::mutex::attributes, mx_type)
 static_assert (offsetof (rtos::mutex::attributes, mx_max_count)
                    == offsetof (os_mutex_attr_t, mx_max_count),
                "adjust os_mutex_attr_t members");
+static_assert (offsetof (rtos::mutex::attributes, mx_interruptible)
+                   == offsetof (os_mutex_attr_t, mx_interruptible),
+               "adjust os_mutex_attr_t members");
 
 static_assert (sizeof (rtos::condition_variable) == sizeof (os_condvar_t),
                "adjust size of os_condvar_t");
