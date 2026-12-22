@@ -343,6 +343,14 @@ The incompatible changes, in reverse chronological order, are:
     is sent again, after the messages of the same priority, and it is lost
     if the queue is full; if a sender is killed after its message was put
     into the queue, the message remains there
+  - the functions that receive from a message queue require, as `mq_receive()`
+    does, a buffer not smaller than the messages of the queue, and return
+    `EMSGSIZE` (an assertion failure in the debug builds) otherwise; before,
+    they accepted a smaller buffer, and silently truncated the message, and
+    refused a larger one. A larger buffer is now accepted, and only the
+    message size is written. `osMessageGet()` is adapted, and the programs
+    which receive with a size smaller than the message size of the queue must
+    use a larger buffer
 - v7.x: two minor changes spotted by GCC 12
   - a name clash between the `file_system()` method and the class;
   the method was renamed to `get_file_system()`

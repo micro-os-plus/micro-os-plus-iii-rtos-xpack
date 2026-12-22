@@ -21,6 +21,8 @@
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/rtos/os-c-api.h>
 
+#include <cstring>
+
 // ----------------------------------------------------------------------------
 
 #if defined(__clang__)
@@ -5243,6 +5245,11 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
   osEvent event;
   result_t res;
 
+  // The messages of the legacy queues have the size of a pointer
+  // (see `osMessageQDef()`), and the buffer of a receive cannot be smaller;
+  // `osMessagePut()` stores the 32-bit value in the first bytes.
+  void* item = nullptr;
+
   if (queue_id == nullptr)
     {
       event.status = osErrorParameter;
@@ -5257,14 +5264,13 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
           return event;
         }
       res = (reinterpret_cast<message_queue&> (*queue_id))
-                .receive ((char*)&event.value.v, sizeof (uint32_t), nullptr);
+                .receive ((char*)&item, sizeof (void*), nullptr);
       // result::event_message;
     }
   else if (millisec == 0)
     {
       res = (reinterpret_cast<message_queue&> (*queue_id))
-                .try_receive ((char*)&event.value.v, sizeof (uint32_t),
-                              nullptr);
+                .try_receive ((char*)&item, sizeof (void*), nullptr);
       // result::event_message when message;
       // result::ok when no meessage
     }
@@ -5277,7 +5283,7 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
         }
       res = (reinterpret_cast<message_queue&> (*queue_id))
                 .timed_receive (
-                    (char*)&event.value.v, sizeof (uint32_t),
+                    (char*)&item, sizeof (void*),
                     clock_systick::ticks_cast (((uint64_t)millisec * 1000u)),
                     nullptr);
       // result::event_message when message;
@@ -5286,7 +5292,8 @@ osMessageGet (osMessageQId queue_id, uint32_t millisec)
 
   if (res == result::ok)
     {
-      // Message received, value.p contains the pointer to message.
+      // Message received, value.v contains the 32-bit value.
+      std::memcpy (&event.value.v, &item, sizeof (uint32_t));
       event.status = osEventMessage;
     }
   else if (res == ETIMEDOUT)

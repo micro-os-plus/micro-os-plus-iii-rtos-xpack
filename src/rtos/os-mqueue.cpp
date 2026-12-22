@@ -118,8 +118,10 @@ namespace os
       release_received (internal::suspended_thread_node& node)
       {
         auto* req = static_cast<mq_request*> (node.granted_data_);
-        static_cast<message_queue*> (node.object_)
-            ->try_send (req->receive_msg, req->nbytes, req->mprio);
+        auto* queue = static_cast<message_queue*> (node.object_);
+
+        // The buffer of the receiver may be larger than the message.
+        queue->try_send (req->receive_msg, queue->msg_size (), req->mprio);
       }
 
       /**
@@ -827,16 +829,18 @@ namespace os
           // A thread waits to receive, so the queue is empty; copy the
           // message directly into its buffer.
           mq_request* req = head_request (receive_list_);
-          std::size_t n = (nbytes < req->nbytes) ? nbytes : req->nbytes;
-          std::memcpy (req->receive_msg, msg, n);
-          if (n < req->nbytes)
+          // The buffer of the receiver is not smaller than the messages
+          // of the queue, and the message is not larger than them; pad a
+          // shorter message with zeros, as in the queue.
+          std::memcpy (req->receive_msg, msg, nbytes);
+          if (nbytes < msg_size_bytes_)
             {
 #pragma GCC diagnostic push
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
-              std::memset (static_cast<char*> (req->receive_msg) + n, 0x00,
-                           req->nbytes - n);
+              std::memset (static_cast<char*> (req->receive_msg) + nbytes,
+                           0x00, msg_size_bytes_ - nbytes);
 #pragma GCC diagnostic pop
             }
           req->mprio = mprio;
@@ -956,9 +960,11 @@ namespace os
      * Should be called from an interrupts critical section.
      */
     bool
-    message_queue::internal_try_receive_ (void* msg, std::size_t nbytes,
+    message_queue::internal_try_receive_ (void* msg,
+                                          [[maybe_unused]] std::size_t nbytes,
                                           priority_t* mprio)
     {
+      assert (nbytes >= msg_size_bytes_);
 
       if (head_ == no_index)
         {
@@ -1011,7 +1017,7 @@ namespace os
 
         // Copy message from queue to user buffer.
         // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
-        memcpy (msg, src, nbytes);
+        memcpy (msg, src, msg_size_bytes_);
         if (mprio != nullptr)
           {
             *mprio = prio;
@@ -1611,6 +1617,10 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
+     * A buffer larger than the message size is accepted: only
+     * _msg_size_bytes_ bytes are written, and the rest of the buffer is not
+     * modified. A shorter message was padded with zeros when it was sent.
+     *
      * If the value of _nbytes_ is greater than
      * `message_queue::max_msg_size`,
      * the result is implementation-defined.
@@ -1662,7 +1672,7 @@ namespace os
       os_assert_err (!scheduler::locked (), EPERM);
 
       os_assert_err (msg != nullptr, EINVAL);
-      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
 
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
 
@@ -1792,6 +1802,10 @@ namespace os
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
      *
+     * A buffer larger than the message size is accepted: only
+     * _msg_size_bytes_ bytes are written, and the rest of the buffer is not
+     * modified. A shorter message was padded with zeros when it was sent.
+     *
      * If the value of _nbytes_ is greater than
      * `message_queue::max_msg_size`,
      * the result is implementation-defined.
@@ -1827,7 +1841,7 @@ namespace os
 #endif
 
       os_assert_err (msg != nullptr, EINVAL);
-      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
 
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
 
@@ -1878,6 +1892,10 @@ namespace os
      * shall fail and return an error. Otherwise, the selected message
      * shall be removed from the queue and copied to the buffer pointed
      * to by the _msg_ argument.
+     *
+     * A buffer larger than the message size is accepted: only
+     * _msg_size_bytes_ bytes are written, and the rest of the buffer is not
+     * modified. A shorter message was padded with zeros when it was sent.
      *
      * If the value of _nbytes_ is greater than
      * `message_queue::max_msg_size`,
@@ -1957,7 +1975,7 @@ namespace os
       os_assert_err (!scheduler::locked (), EPERM);
 
       os_assert_err (msg != nullptr, EINVAL);
-      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
 
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
 
@@ -2015,7 +2033,7 @@ namespace os
       os_assert_err (!scheduler::locked (), EPERM);
 
       os_assert_err (msg != nullptr, EINVAL);
-      os_assert_err (nbytes <= msg_size_bytes_, EMSGSIZE);
+      os_assert_err (nbytes >= msg_size_bytes_, EMSGSIZE);
 
 #if defined(OS_USE_RTOS_PORT_MESSAGE_QUEUE)
 

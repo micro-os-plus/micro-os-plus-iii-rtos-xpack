@@ -466,13 +466,13 @@ namespace os
        * @brief Receive a message from the queue.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -487,13 +487,13 @@ namespace os
        * @brief Try to receive a message from the queue.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
        * @retval EBADMSG The implementation has detected a data corruption
@@ -507,14 +507,14 @@ namespace os
        * @brief Receive a message from the queue with timeout.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [in] timeout The timeout duration.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -686,7 +686,7 @@ namespace os
        * @brief Internal function used to dequeue a message, if available.
        * @param [out] msg The address where to store the dequeued message.
        * @param [in] nbytes The size of the destination buffer. Must
-       *  be lower than the value used when creating the queue.
+       *  be not lower than the message size of the queue.
        * @param [out] mprio The address where to store the message
        *  priority.
        * @retval true The message was dequeued.
@@ -1095,7 +1095,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -1109,13 +1109,12 @@ namespace os
       /**
        * @brief Try to receive a typed message from the queue.
        * @param [out] msg The address where to store the dequeued message.
-       *  be lower than the value used when creating the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
        * @retval EBADMSG The implementation has detected a data corruption
@@ -1135,7 +1134,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -1333,7 +1332,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
@@ -1347,13 +1346,12 @@ namespace os
       /**
        * @brief Try to receive a typed message from the queue.
        * @param [out] msg The address where to store the dequeued message.
-       *  be lower than the value used when creating the queue.
        * @param [out] mprio The address where to store the message
        *  priority. The default is `nullptr`.
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).
        * @retval EBADMSG The implementation has detected a data corruption
@@ -1372,7 +1370,7 @@ namespace os
        * @retval result::ok The message was received.
        * @retval EINVAL A parameter is invalid or outside of a permitted range.
        * @retval EMSGSIZE The specified message length, nbytes, is
-       *  greater than the message size attribute of the message queue.
+       *  lower than the message size attribute of the message queue.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval ENOTRECOVERABLE The message could not be dequeued
        *  (extension to POSIX).

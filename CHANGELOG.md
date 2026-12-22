@@ -24,6 +24,17 @@ and close existing issues and pull requests.
 - `adjustable_clock::offset (value)` checks the waiting threads and timers
   at once, so that a deadline reached by the new time no longer waits for
   the next tick of `rtclock` (#199).
+- **Behaviour change:** the functions that receive from a message queue
+  (`receive()`, `try_receive()`, `timed_receive()`, and `receive_until()`,
+  and their C equivalents) require a buffer not smaller than the messages
+  of the queue, as `mq_receive()` does, and return `EMSGSIZE` otherwise (an
+  assertion failure in the debug builds). Before, they accepted a smaller
+  buffer, and silently truncated the message, and returned `EMSGSIZE` for a
+  larger one, which is now accepted: only the message size is written, and
+  the rest of the buffer is not modified. `osMessageGet()` receives in a
+  buffer of the size of a pointer, as the queues of the legacy API have.
+  The message of a receiver killed with a larger buffer is sent again with
+  the size of the messages of the queue (#200).
 - **Behaviour change:** the variable `scheduler::current_thread_` is replaced
   by the function `scheduler::current_thread()`; the ports must be updated
   together with the RTOS (#166).
