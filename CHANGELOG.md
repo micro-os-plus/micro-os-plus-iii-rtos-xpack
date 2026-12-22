@@ -21,6 +21,11 @@ and close existing issues and pull requests.
   functions do. The object is tried first, and a deadline that already passed
   fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
   keep their relative timeouts (#199).
+- `timer::start (first, interval)` and `os_timer_start_interval()` were added,
+  with a first expiration different from the period, as `timer_settime()` has;
+  a periodic timer with an interval of 0 expires only once, so a single
+  periodic timer covers all the combinations. `start (period)` is unchanged
+  (#202).
 - the documentation of `sleep_for()`, `wait_for()`, and of the relative timed
   waits states that they may be shorter than requested by up to one unit of the
   clock (a tick, for `sysclock`), and that a minimum delay needs one unit more

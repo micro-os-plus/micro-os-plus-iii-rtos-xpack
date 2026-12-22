@@ -249,14 +249,69 @@ namespace os
 
     /**
      * @details
-     * If the period is 0, it is automatically adjusted to 1.
+     * The first expiration and the period are the same value. If the
+     * period is 0, it is automatically adjusted to 1.
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t
     timer::start (clock::duration_t period)
     {
-      instrumentation::timer::start (this, period);
+      if (period == 0)
+        {
+          period = 1;
+        }
+
+      return start (period, period);
+    }
+
+    /**
+     * @details
+     * The timer expires for the first time after `first` clock units,
+     * counted as for `clock::wait_for()`, and, for a periodic timer, then
+     * every `interval` units. If `first` is 0, it is automatically
+     * adjusted to 1. If the timer is running, it is restarted with the
+     * new values.
+     *
+     * A periodic timer started with an `interval` of 0 expires only once,
+     * and then completes, as a one-shot timer, so a single periodic timer
+     * covers all the combinations of `timer_settime()`. For a one-shot
+     * timer, the `interval` is ignored.
+     *
+     * A first expiration different from the interval is useful for:
+     * - a delayed start, for example sampling a sensor every 10 ticks,
+     *   but only after it had time to warm up;
+     * - staggering several periodic timers with the same interval, with
+     *   different first expirations, so that their functions do not all
+     *   run in the same tick;
+     * - a long first timeout followed by a shorter polling interval;
+     * - a timer that must not drift: the next expiration is always the
+     *   previous one plus the interval, whereas a function that restarts
+     *   a one-shot timer measures from the moment when it runs.
+     *
+     * The same combinations exist in other APIs, such as POSIX
+     * `timer_settime()`, Linux `timerfd_settime()`, Zephyr
+     * `k_timer_start()`, and the Windows timer queues.
+     *
+     * @note When the timers are delegated to the port
+     *  (`OS_USE_RTOS_PORT_TIMER`), a periodic timer must have the same
+     *  `interval` and `first`, and `ENOTSUP` is returned otherwise.
+     *
+     * @par POSIX compatibility
+     *  Inspired by `timer_settime()`
+     *  from
+     * [`<time.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/time.h.html)
+     *  ([IEEE Std 1003.1, 2013
+     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     *  <br>Differences from the standard:
+     *  - the first expiration is relative.
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    timer::start (clock::duration_t first, clock::duration_t interval)
+    {
+      instrumentation::timer::start (this, first);
 
 #if defined(OS_TRACE_RTOS_TIMER)
 #pragma GCC diagnostic push
@@ -264,24 +319,27 @@ namespace os
 #elif defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #endif
-      trace::printf ("%s(%u) @%p %s\n", __func__,
-                     static_cast<unsigned int> (period), this, name ());
+      trace::printf ("%s(%u, %u) @%p %s\n", __func__,
+                     static_cast<unsigned int> (first),
+                     static_cast<unsigned int> (interval), this, name ());
 #pragma GCC diagnostic pop
 #endif
 
       // Don't call this from interrupt handlers.
       os_assert_err (!interrupts::in_handler_mode (), EPERM);
 
-      if (period == 0)
+      if (first == 0)
         {
-          period = 1;
+          first = 1;
         }
 
       result_t res;
 
 #if defined(OS_USE_RTOS_PORT_TIMER)
 
-      res = port::timer::start (this, period);
+      os_assert_err (type_ == run::once || interval == first, ENOTSUP);
+
+      res = port::timer::start (this, first);
 
 #else
 
@@ -293,8 +351,9 @@ namespace os
         // is ordered by it.
         timer_node_.unlink ();
 
-        period_ = period;
-        timer_node_.timestamp = clock_->steady_now () + period;
+        // Used only by the periodic timers; 0 means a single expiration.
+        period_ = interval;
+        timer_node_.timestamp = clock_->steady_now () + first;
         clock_->steady_list ().link (timer_node_);
 
         // Under the same lock, otherwise the timer may expire in between,
@@ -403,7 +462,8 @@ namespace os
     {
       instrumentation::timer::callback (this);
 
-      if (type_ == run::periodic)
+      // A periodic timer with a zero interval expires only once.
+      if (type_ == run::periodic && period_ != 0)
         {
           // Re-arm the timer for the next period.
           timer_node_.timestamp += period_;

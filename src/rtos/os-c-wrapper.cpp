@@ -1870,6 +1870,21 @@ os_timer_start (os_timer_t* timer, os_clock_duration_t period)
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see
+ *  @ref os::rtos::timer::start()
+ */
+os_result_t
+os_timer_start_interval (os_timer_t* timer, os_clock_duration_t first,
+                         os_clock_duration_t interval)
+{
+  assert (timer != nullptr);
+  return (os_result_t)(reinterpret_cast<rtos::timer&> (*timer))
+      .start (first, interval);
+}
+
+/**
+ * @warning Cannot be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
  *  @ref os::rtos::timer::stop()
  */
 os_result_t

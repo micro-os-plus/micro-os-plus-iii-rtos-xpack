@@ -1326,11 +1326,30 @@ extern "C"
   os_timer_start (os_timer_t* timer, os_clock_duration_t period);
 
   /**
+   * @brief Start or restart the timer, with a first expiration.
+   * @param [in] timer Pointer to timer object instance.
+   * @param [in] first The time to the first expiration, in clock units
+   *  (ticks or seconds); 0 is adjusted to 1.
+   * @param [in] interval The period after the first expiration, in
+   *  clock units; for a periodic timer, 0 means a single expiration;
+   *  ignored by a one-shot timer.
+   * @retval os_ok The timer has been started or restarted.
+   * @retval ENOTRECOVERABLE Timer could not be started.
+   * @retval ENOTSUP The timers are delegated to the port, which cannot
+   *  have different values for a periodic timer.
+   * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+   */
+  os_result_t
+  os_timer_start_interval (os_timer_t* timer, os_clock_duration_t first,
+                           os_clock_duration_t interval);
+
+  /**
    * @brief Stop the timer.
    * @param [in] timer Pointer to timer object instance.
    * @retval os_ok The timer has been stopped.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
-   * @retval EAGAIN The timer is not yet started.
+   * @retval EAGAIN The timer is not running, because it was not
+   *  started, was stopped, or completed.
    * @retval ENOTRECOVERABLE Timer could not be stopped.
    */
   os_result_t
