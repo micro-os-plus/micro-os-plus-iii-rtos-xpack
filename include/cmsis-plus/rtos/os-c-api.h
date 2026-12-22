@@ -581,10 +581,20 @@ extern "C"
   /**
    * @brief Get the thread current scheduling priority.
    * @param [in] thread Pointer to thread object instance.
-   * @return The thread priority.
+   * @return The thread priority, which is the higher of the assigned
+   *  and of the inherited priority.
    */
   os_thread_prio_t
   os_thread_get_priority (os_thread_t* thread);
+
+  /**
+   * @brief Get the thread assigned scheduling priority.
+   * @param [in] thread Pointer to thread object instance.
+   * @return The priority set at creation or by `os_thread_set_priority()`,
+   *  without the effect of the priority inheritance.
+   */
+  os_thread_prio_t
+  os_thread_get_priority_assigned (os_thread_t* thread);
 
   /**
    * @brief Set the thread dynamic scheduling priority.

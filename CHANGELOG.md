@@ -21,6 +21,11 @@ and close existing issues and pull requests.
   functions do. The object is tried first, and a deadline that already passed
   fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
   keep their relative timeouts (#199).
+- `thread::priority_assigned()` and `os_thread_get_priority_assigned()` were
+  added, to get the assigned priority without the effect of the priority
+  inheritance, as `pthread_getschedparam()` returns it; `priority()` returns
+  the higher of the assigned and of the inherited priority, which is now
+  documented (#203).
 - `timer::start (first, interval)` and `os_timer_start_interval()` were added,
   with a first expiration different from the period, as `timer_settime()` has;
   a periodic timer with an interval of 0 expires only once, so a single

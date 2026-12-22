@@ -1246,10 +1246,21 @@ namespace os
        * @brief Get the current scheduling priority.
        * @par Parameters
        *  None.
-       * @return The thread priority.
+       * @return The thread priority, which is the higher of the assigned
+       *  and of the inherited priority.
        */
       priority_t
       priority (void);
+
+      /**
+       * @brief Get the assigned scheduling priority.
+       * @par Parameters
+       *  None.
+       * @return The priority set at creation or by `priority (prio)`,
+       *  without the effect of the priority inheritance.
+       */
+      priority_t
+      priority_assigned (void);
 
       /**
        * @brief Get the inherited scheduling priority.

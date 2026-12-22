@@ -990,6 +990,20 @@ os_thread_set_priority (os_thread_t* thread, os_thread_prio_t prio)
 }
 
 /**
+ * @note Can be invoked from Interrupt Service Routines.
+ *
+ * @par For the complete definition, see
+ *  @ref os::rtos::thread::priority_assigned()
+ */
+os_thread_prio_t
+os_thread_get_priority_assigned (os_thread_t* thread)
+{
+  assert (thread != nullptr);
+  return (os_thread_prio_t)(reinterpret_cast<rtos::thread&> (*thread))
+      .priority_assigned ();
+}
+
+/**
  * @warning Cannot be invoked from Interrupt Service Routines.
  *
  * @par For the complete definition, see

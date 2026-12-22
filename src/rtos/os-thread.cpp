@@ -724,6 +724,11 @@ namespace os
     }
 
     /**
+     * @details
+     * Return the higher of the assigned and of the inherited priority,
+     * which is the priority used by the scheduler. Use `priority_assigned()`
+     * to get the assigned priority only.
+     *
      * @par POSIX compatibility
      *  Extension to standard, no POSIX similar functionality identified.
      *
@@ -746,6 +751,29 @@ namespace os
           return (prio_inherited_ >= prio_assigned_) ? prio_inherited_
                                                      : prio_assigned_;
         }
+    }
+
+    /**
+     * @details
+     * Return the priority set when the thread was created, or by the last
+     * call to `priority (prio)`, even if the thread runs with a higher
+     * priority inherited from a mutex. `priority()` returns the higher of
+     * the two.
+     *
+     * @par POSIX compatibility
+     *  Inspired by
+     * [`pthread_getschedparam()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_getschedparam.html)
+     *  from
+     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1, 2013
+     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     *
+     * @note Can be invoked from Interrupt Service Routines.
+     */
+    thread::priority_t
+    thread::priority_assigned (void)
+    {
+      return prio_assigned_;
     }
 
     /**
