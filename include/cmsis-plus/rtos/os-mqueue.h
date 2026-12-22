@@ -417,6 +417,9 @@ namespace os
        * @retval ENOTRECOVERABLE The message could not be enqueue
        *  (extension to POSIX).
        * @retval EINTR The operation was interrupted.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_send (const void* msg, std::size_t nbytes,
@@ -523,6 +526,9 @@ namespace os
        * @retval EINTR The operation was interrupted.
        * @retval ETIMEDOUT No message arrived on the queue before the
        *  specified timeout expired.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_receive (void* msg, std::size_t nbytes, clock::duration_t timeout,

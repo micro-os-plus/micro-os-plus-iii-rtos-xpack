@@ -177,6 +177,9 @@ namespace os
        * @retval EINVAL The mask is outside of the permitted range.
        * @retval EINTR The operation was interrupted.
        * @retval ENOTRECOVERABLE Wait failed.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       flags_timed_wait (flags::mask_t mask, clock::duration_t timeout,
@@ -2207,6 +2210,9 @@ namespace os
        *
        * @note The timeout is relative, so the name `flags_wait_for()` would be
        * more consistent with `clock::sleep_for()` and with ISO C++.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       inline result_t
       flags_timed_wait (flags::mask_t mask, clock::duration_t timeout,

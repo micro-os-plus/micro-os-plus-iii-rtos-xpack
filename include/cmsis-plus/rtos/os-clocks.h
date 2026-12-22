@@ -198,6 +198,12 @@ namespace os
        * @retval ETIMEDOUT The sleep lasted the entire duration.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval EINTR The sleep was interrupted.
+       * @note The duration is added to the present value of the clock, without
+       * considering the part of the present unit (tick or second) that already
+       * elapsed, so the sleep may be shorter than requested by up to one unit.
+       * Where a minimum is required, as for the delays of hardware, sleep one
+       * unit more. POSIX `clock_nanosleep()` shall not be shorter than the
+       * requested time, so a layer must add one unit.
        */
       result_t
       sleep_for (duration_t duration);
@@ -219,6 +225,9 @@ namespace os
        * @retval ETIMEDOUT The wait lasted the entire duration.
        * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
        * @retval EINTR The sleep was interrupted.
+       * @note The timeout is added to the present value of the clock, so the
+       * wait may be shorter than requested by up to one unit, as in
+       * `sleep_for()`.
        */
       result_t
       wait_for (duration_t timeout);

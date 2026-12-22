@@ -489,6 +489,9 @@ namespace os
        *  new owner to make the state consistent.
        * @retval EINTR The thread was interrupted; not returned by a mutex
        *  created with `mx_interruptible` false.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_lock (clock::duration_t timeout);

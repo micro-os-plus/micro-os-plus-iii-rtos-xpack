@@ -392,6 +392,9 @@ namespace os
        * @retval ENOTRECOVERABLE Semaphore wait failed (extension to POSIX).
        * @retval EDEADLK A deadlock condition was detected.
        * @retval EINTR The operation was interrupted.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_wait (clock::duration_t timeout);

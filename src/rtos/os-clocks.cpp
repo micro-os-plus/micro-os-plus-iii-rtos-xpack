@@ -210,6 +210,15 @@ namespace os
     }
 
     /**
+     * @details
+     * The deadline is the present value of the steady count plus the
+     * duration. The part of the present unit (tick or second) that already
+     * elapsed is not considered, so the sleep may be shorter than the
+     * duration by up to one unit, and a duration of 1 ends at the next
+     * tick. To sleep for at least a given time, as POSIX
+     * `clock_nanosleep()` requires, sleep for one unit more, or use
+     * `sleep_until()`.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t
@@ -315,6 +324,10 @@ namespace os
     }
 
     /**
+     * @details
+     * As for `sleep_for()`, the wait may be shorter than the timeout by up
+     * to one unit of the clock.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     result_t

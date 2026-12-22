@@ -262,6 +262,9 @@ namespace os
        *  as `result::ok`, even if re-acquiring the mutex takes until
        *  after the deadline. In all cases the mutex is re-acquired
        *  before returning.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       result_t
       timed_wait (mutex& mutex, clock::duration_t timeout);

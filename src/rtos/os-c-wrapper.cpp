@@ -4267,6 +4267,10 @@ osThreadGetPriority (osThreadId thread_id)
  * For a value of 1, the system waits until the next timer tick occurs.
  * That means that the actual time delay may be up to one timer tick less.
  *
+ * The same applies to the other relative timeouts, which may also be
+ * shorter by up to one tick. For a minimum delay of N ticks, wait for
+ * N + 1 ticks.
+ *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
 osStatus

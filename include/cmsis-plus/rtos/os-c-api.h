@@ -418,6 +418,9 @@ extern "C"
    * @note The timeout is relative, so the name
    * `os_this_thread_flags_wait_for()` would be more consistent with
    * `os_clock_sleep_for()`.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_this_thread_flags_timed_wait (os_flags_mask_t mask,
@@ -981,6 +984,12 @@ extern "C"
    * @retval ETIMEDOUT The sleep lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The duration is added to the present value of the clock, without
+   * considering the part of the present unit (tick or second) that already
+   * elapsed, so the sleep may be shorter than requested by up to one unit.
+   * Where a minimum is required, as for the delays of hardware, sleep one
+   * unit more. POSIX `clock_nanosleep()` shall not be shorter than the
+   * requested time, so a layer must add one unit.
    */
   os_result_t
   os_clock_sleep_for (os_clock_t* clock, os_clock_duration_t duration);
@@ -1004,6 +1013,9 @@ extern "C"
    * @retval ETIMEDOUT The wait lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The timeout is added to the present value of the clock, so the
+   * wait may be shorter than requested by up to one unit, as in
+   * `sleep_for()`.
    */
   os_result_t
   os_clock_wait_for (os_clock_t* clock, os_clock_duration_t timeout);
@@ -1083,6 +1095,12 @@ extern "C"
    * @retval ETIMEDOUT The sleep lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The duration is added to the present value of the clock, without
+   * considering the part of the present unit (tick or second) that already
+   * elapsed, so the sleep may be shorter than requested by up to one unit.
+   * Where a minimum is required, as for the delays of hardware, sleep one
+   * unit more. POSIX `clock_nanosleep()` shall not be shorter than the
+   * requested time, so a layer must add one unit.
    */
   os_result_t
   os_sysclock_sleep_for (os_clock_duration_t duration);
@@ -1104,6 +1122,9 @@ extern "C"
    * @retval ETIMEDOUT The wait lasted the entire duration.
    * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
    * @retval EINTR The sleep was interrupted.
+   * @note The timeout is added to the present value of the clock, so the
+   * wait may be shorter than requested by up to one unit, as in
+   * `sleep_for()`.
    */
   os_result_t
   os_sysclock_wait_for (os_clock_duration_t timeout);
@@ -1536,6 +1557,9 @@ extern "C"
    * @note The timeout is relative, so the name `os_mutex_lock_for()` would be
    * more consistent with `os_clock_sleep_for()`. `pthread_mutex_timedlock()`,
    * whose name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_mutex_timed_lock (os_mutex_t* mutex, os_clock_duration_t timeout);
@@ -1839,6 +1863,9 @@ extern "C"
    * @note The timeout is relative, so the name `os_condvar_wait_for()` would
    * be more consistent with `os_clock_sleep_for()`.
    * `pthread_cond_timedwait()`, whose name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_condvar_timed_wait (os_condvar_t* condvar, os_mutex_t* mutex,
@@ -2102,6 +2129,9 @@ extern "C"
    * @note The timeout is relative, so the name `os_semaphore_wait_for()` would
    * be more consistent with `os_clock_sleep_for()`. `sem_timedwait()`, whose
    * name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_semaphore_timed_wait (os_semaphore_t* semaphore,
@@ -2296,6 +2326,9 @@ extern "C"
    *
    * @note The timeout is relative, so the name `os_mempool_alloc_for()` would
    * be more consistent with `os_clock_sleep_for()`.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   void*
   os_mempool_timed_alloc (os_mempool_t* mempool, os_clock_duration_t timeout);
@@ -2562,6 +2595,9 @@ extern "C"
    * @note The timeout is relative, so the name `os_mqueue_send_for()` would be
    * more consistent with `os_clock_sleep_for()`. `mq_timedsend()`, whose name
    * is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_mqueue_timed_send (os_mqueue_t* mqueue, const void* msg, size_t nbytes,
@@ -2656,6 +2692,9 @@ extern "C"
    * @note The timeout is relative, so the name `os_mqueue_receive_for()` would
    * be more consistent with `os_clock_sleep_for()`. `mq_timedreceive()`, whose
    * name is similar, has an absolute time.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_mqueue_timed_receive (os_mqueue_t* mqueue, void* msg, size_t nbytes,
@@ -2895,6 +2934,9 @@ extern "C"
    *
    * @note The timeout is relative, so the name `os_evflags_wait_for()` would
    * be more consistent with `os_clock_sleep_for()`.
+   * @note The timeout is counted from the present value of the
+   * clock, so the wait may be shorter than requested by up to one
+   * clock unit (see `os_clock_sleep_for()`).
    */
   os_result_t
   os_evflags_timed_wait (os_evflags_t* evflags, os_flags_mask_t mask,

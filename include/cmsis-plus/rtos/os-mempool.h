@@ -319,6 +319,9 @@ namespace os
        * @param [in] timeout Timeout to wait, in clock units (ticks or
        * seconds).
        * @return Pointer to memory block, or `nullptr` if timeout.
+       * @note The timeout is counted from the present value of the
+       * clock, so the wait may be shorter than requested by up to one
+       * clock unit (see `clock::sleep_for()`).
        */
       void*
       timed_alloc (clock::duration_t timeout);

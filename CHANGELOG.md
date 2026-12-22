@@ -21,6 +21,10 @@ and close existing issues and pull requests.
   functions do. The object is tried first, and a deadline that already passed
   fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
   keep their relative timeouts (#199).
+- the documentation of `sleep_for()`, `wait_for()`, and of the relative timed
+  waits states that they may be shorter than requested by up to one unit of the
+  clock (a tick, for `sysclock`), and that a minimum delay needs one unit more
+  (#21 of POSIX-COMPATIBILITY-REVIEW-1.md). The behaviour is unchanged.
 - the mutex attribute `mx_interruptible` (`os_mutex_attr_t::mx_interruptible`
   in C) was added; when it is `false`, `lock()`, `timed_lock()`, and
   `lock_until()` ignore `thread::interrupt()` and never return `EINTR`, as
