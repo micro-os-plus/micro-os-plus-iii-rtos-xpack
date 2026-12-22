@@ -1,0 +1,270 @@
+/*
+ * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
+ * Copyright (c) 2026 Liviu Ionescu. All rights reserved.
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose is hereby granted, under the terms of the MIT license.
+ *
+ * If a copy of the license was not distributed with this file, it can be
+ * obtained from https://opensource.org/licenses/mit.
+ */
+
+#if defined(OS_USE_OS_APP_CONFIG_H)
+#include <cmsis-plus/os-app-config.h>
+#endif
+
+#if defined(OS_INCLUDE_POSIX_LAYER)
+
+// ----------------------------------------------------------------------------
+
+#include <cmsis-plus/posix-layer/pthread.h>
+#include <cmsis-plus/rtos/os.h>
+
+#include <cerrno>
+#include <new>
+
+// ----------------------------------------------------------------------------
+
+#if defined(__clang__) // Clang only.
+#pragma clang diagnostic ignored "-Wc++98-compat"
+#endif // defined(__clang__)
+
+// ----------------------------------------------------------------------------
+
+using namespace os;
+
+// The storage of the layer must hold the C++ object.
+static_assert (sizeof (os_mutex_t) == sizeof (rtos::mutex),
+               "the storage of the mutex must match the object");
+static_assert (alignof (os_mutex_t) >= alignof (rtos::mutex),
+               "the storage of the mutex must be aligned");
+
+// ----------------------------------------------------------------------------
+
+namespace
+{
+  /**
+   * @brief Get the mutex object of a layer mutex, constructing it if
+   *  needed.
+   * @param [in,out] m Pointer to the layer mutex.
+   * @return A pointer to the mutex object, or `nullptr` if the mutex was
+   *  destroyed.
+   *
+   * @details
+   * A mutex initialised with the static initialiser has the state
+   * `STATIC`, and is constructed here, in a scheduler critical section, by
+   * the first function that uses it. The mutex is not interruptible, as
+   * `pthread_mutex_lock()` cannot return `EINTR`.
+   */
+  rtos::mutex*
+  get_mutex (__posix_pthread_mutex_t* m)
+  {
+    if (m->state == __POSIX_PTHREAD_MUTEX_STATE_STATIC)
+      {
+        rtos::scheduler::critical_section cs;
+        if (m->state == __POSIX_PTHREAD_MUTEX_STATE_STATIC)
+          {
+            rtos::mutex::attributes attr;
+            attr.mx_type = rtos::mutex::type::normal;
+            attr.mx_protocol = rtos::mutex::protocol::none;
+            attr.mx_interruptible = false;
+            new (static_cast<void*> (&m->mutex)) rtos::mutex (attr);
+            m->state = __POSIX_PTHREAD_MUTEX_STATE_READY;
+          }
+      }
+
+    if (m->state != __POSIX_PTHREAD_MUTEX_STATE_READY)
+      {
+        return nullptr;
+      }
+
+    return static_cast<rtos::mutex*> (static_cast<void*> (&m->mutex));
+  }
+} // namespace
+
+// ----------------------------------------------------------------------------
+
+#pragma GCC diagnostic push
+#if defined(__clang__) // Clang only.
+#pragma clang diagnostic ignored "-Wreserved-identifier"
+#pragma clang diagnostic ignored "-Wreserved-macro-identifier"
+#endif // defined(__clang__)
+
+extern "C"
+{
+  /**
+   * @brief Initialise a mutex.
+   * @param [out] mutex Pointer to the mutex.
+   * @param [in] attr Pointer to the attributes, or `nullptr` for the
+   *  defaults.
+   * @retval 0 The mutex was initialised.
+   * @retval EINVAL A pointer is null.
+   *
+   * @details
+   * The mutex is constructed in the storage of the layer type, with the
+   * type and the protocol of the attributes. The protocol defaults to
+   * `PTHREAD_PRIO_NONE`, as POSIX requires. The mutex is not
+   * interruptible.
+   */
+  int
+  __posix_pthread_mutex_init (__posix_pthread_mutex_t* mutex,
+                              const __posix_pthread_mutexattr_t* attr)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex::attributes a;
+    a.mx_type = static_cast<rtos::mutex::type_t> (
+        attr != nullptr ? attr->type : __POSIX_PTHREAD_MUTEX_DEFAULT);
+    a.mx_protocol = static_cast<rtos::mutex::protocol_t> (
+        attr != nullptr ? attr->protocol : __POSIX_PTHREAD_PRIO_NONE);
+    a.mx_interruptible = false;
+
+    new (static_cast<void*> (&mutex->mutex)) rtos::mutex (a);
+    mutex->state = __POSIX_PTHREAD_MUTEX_STATE_READY;
+    return 0;
+  }
+
+  /**
+   * @brief Destroy a mutex.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @retval 0 The mutex was destroyed.
+   * @retval EBUSY The mutex is locked.
+   * @retval EINVAL The pointer is null, or the mutex was destroyed.
+   *
+   * @details
+   * A mutex which was never used, and is still in the static state, has
+   * nothing to destruct. After the call, the other functions return
+   * `EINVAL` for this mutex.
+   */
+  int
+  __posix_pthread_mutex_destroy (__posix_pthread_mutex_t* mutex)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    if (mutex->state == __POSIX_PTHREAD_MUTEX_STATE_STATIC)
+      {
+        mutex->state = __POSIX_PTHREAD_MUTEX_STATE_DESTROYED;
+        return 0;
+      }
+
+    rtos::mutex* m = get_mutex (mutex);
+    if (m == nullptr)
+      {
+        return EINVAL;
+      }
+
+    if (m->owner () != nullptr)
+      {
+        return EBUSY;
+      }
+
+    m->~mutex ();
+    mutex->state = __POSIX_PTHREAD_MUTEX_STATE_DESTROYED;
+    return 0;
+  }
+
+  /**
+   * @brief Lock a mutex.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @retval 0 The mutex was locked.
+   * @retval EINVAL The pointer is null, or the mutex was destroyed.
+   * @retval EDEADLK The mutex is error-checking, and is already owned by
+   *  the calling thread.
+   * @retval EAGAIN The recursive count is at the maximum.
+   *
+   * @details
+   * Blocks until the mutex is available. Cannot be invoked from
+   * interrupt handlers.
+   */
+  int
+  __posix_pthread_mutex_lock (__posix_pthread_mutex_t* mutex)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex* m = get_mutex (mutex);
+    if (m == nullptr)
+      {
+        return EINVAL;
+      }
+
+    return static_cast<int> (m->lock ());
+  }
+
+  /**
+   * @brief Try to lock a mutex, without blocking.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @retval 0 The mutex was locked.
+   * @retval EBUSY The mutex is locked by another thread.
+   * @retval EINVAL The pointer is null, or the mutex was destroyed.
+   *
+   * @details
+   * The core reports a busy mutex with `EWOULDBLOCK`, which the layer
+   * translates to `EBUSY`. On the supported C libraries `EWOULDBLOCK`
+   * equals `EAGAIN`, so the overflow of the count of a recursive mutex,
+   * for which POSIX requires `EAGAIN`, is reported as `EBUSY`.
+   */
+  int
+  __posix_pthread_mutex_trylock (__posix_pthread_mutex_t* mutex)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex* m = get_mutex (mutex);
+    if (m == nullptr)
+      {
+        return EINVAL;
+      }
+
+    int res = static_cast<int> (m->try_lock ());
+    return res == EWOULDBLOCK ? EBUSY : res;
+  }
+
+  /**
+   * @brief Unlock a mutex.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @retval 0 The mutex was unlocked.
+   * @retval EINVAL The pointer is null, or the mutex was destroyed.
+   * @retval EPERM The mutex is error-checking or recursive, and is not
+   *  owned by the calling thread.
+   *
+   * @details
+   * The core result `ENOTRECOVERABLE`, which only a robust mutex
+   * returns, is reported as success.
+   */
+  int
+  __posix_pthread_mutex_unlock (__posix_pthread_mutex_t* mutex)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex* m = get_mutex (mutex);
+    if (m == nullptr)
+      {
+        return EINVAL;
+      }
+
+    int res = static_cast<int> (m->unlock ());
+    return res == ENOTRECOVERABLE ? 0 : res;
+  }
+}
+
+#pragma GCC diagnostic pop
+
+// ----------------------------------------------------------------------------
+
+#endif /* defined(OS_INCLUDE_POSIX_LAYER) */
+
+// ----------------------------------------------------------------------------
