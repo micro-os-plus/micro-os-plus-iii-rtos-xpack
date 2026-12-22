@@ -1,8 +1,12 @@
 # The POSIX layer — plan
 
-Status: proposal, written on 2026-12-22, not yet accepted. It is written against
-`rtos` `7b9c75ee`, after the corrections of
-[POSIX-COMPATIBILITY-REVIEW-1.md](POSIX-COMPATIBILITY-REVIEW-1.md).
+Status: proposal, written on 2026-12-22, and updated on 2026-12-23 with the
+function mapping; not yet accepted as a whole. It is on the branch
+`development-8.1-posix`, written against `rtos` `b4c93e8b`, after the
+corrections of
+[POSIX-COMPATIBILITY-REVIEW-1.md](POSIX-COMPATIBILITY-REVIEW-1.md). The
+functions of the subset, and what each one needs, are in
+[posix-layer-mapping.md](posix-layer-mapping.md).
 
 The layer is a set of C functions, with the names and the types of POSIX
 (`pthread_*`, `sem_*`, `mq_*`, `clock_*`, `timer_*`, and `sched_*`), written on
@@ -20,15 +24,16 @@ Made by the user:
 - **The structure is prefixed**: the functions and the types of the layer have
   prefixed names; the standard names are provided only where there is no host C
   library, as the POSIX I/O layer already does (see "Structure").
+- **The layer is for 8.1.0**, and is developed on a separate branch,
+  `development-8.1-posix`, based on `xpack-development`, to be merged into
+  `development-8.1`.
+- **The scope is a subset of the minimal realtime profile PSE51** of IEEE
+  1003.13 (see "Scope"), and the function mapping was done first.
 
 Proposed, to be confirmed:
 
-- **The scope is the minimal real-time profile PSE51** of IEEE Std 1003.13 (see
-  "Scope"). That standard was not consulted; the list of functions must be
-  checked against it before the work begins.
-- **The release is 8.1.0 or later**, not 8.0.0, which waits for the new ports
-  (see the plan of the new architectures). The layer is optional, so it does not
-  change the files of the existing projects.
+- **Signals are not in the first version**, although PSE51 requires them (see
+  "Scope"), so the layer does not claim conformance to the profile.
 
 ## What the core already provides
 
@@ -36,41 +41,66 @@ The corrections of the review gave the layer the internal functions that it
 needs, so it does not need new changes in the core, except where "Gaps" says
 otherwise:
 
-| Need of the layer                                       | In the core                                                             | Review |
-| ------------------------------------------------------- | ----------------------------------------------------------------------- | ------ |
-| a mutex whose `lock()` is not interrupted               | the attribute `mx_interruptible`                                        | #5     |
-| absolute timeouts, on any clock                         | `lock_until()`, `wait_until()`, `send_until()`, and the others          | #9     |
-| robust mutexes, `EOWNERDEAD`, `consistent()`            | corrected                                                               | #1     |
-| the wait of a condition variable returns with the mutex | corrected                                                               | #6     |
-| the assigned priority, for `pthread_getschedparam()`    | `thread::priority_assigned()`                                           | #19    |
-| a timer with a first expiration, and an interval        | `timer::start (first, interval)`                                        | #24    |
-| a priority ceiling that is not interrupted              | `prio_ceiling (prio, old)`                                              | #15    |
-| threads that outlive their parent                       | the children move to the top list                                       | #16    |
-| the check of the buffer size of `mq_receive()`          | `EMSGSIZE`; the layer keeps the message length in front of each message | #2     |
-| the order of the threads of the same priority           | `SCHED_FIFO` and `SCHED_RR`                                             | #10    |
-| cancellation                                            | `thread::cancel()` removed; the layer uses `interrupt()`                | #7     |
+| Need of the layer                                       | In the core                                                                     | Review |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------- | ------ |
+| a mutex whose `lock()` is not interrupted               | the attribute `mx_interruptible`                                                | #5     |
+| absolute timeouts, on any clock                         | `lock_until()`, `wait_until()`, `send_until()`, and the others                  | #9     |
+| robust mutexes, `EOWNERDEAD`, `consistent()`            | corrected                                                                       | #1     |
+| the wait of a condition variable returns with the mutex | corrected                                                                       | #6     |
+| the assigned priority, for `pthread_getschedparam()`    | `thread::priority_assigned()`                                                   | #19    |
+| a timer with a first expiration, and an interval        | `timer::start (first, interval)`                                                | #24    |
+| a priority ceiling that is not interrupted              | `prio_ceiling (prio, old)`                                                      | #15    |
+| threads that outlive their parent                       | the children move to the top list                                               | #16    |
+| the check of the buffer size of `mq_receive()`          | `EMSGSIZE`; the layer keeps the message length in front of each message         | #2     |
+| the order of the threads of the same priority           | the order required for `SCHED_FIFO` and `SCHED_RR`; one policy, the round robin | #10    |
+| cancellation                                            | `thread::cancel()` removed; the layer uses `interrupt()`                        | #7     |
 
 ## Scope
 
-Proposed, the PSE51 profile; the classes of functions are:
+The subset of the minimal realtime profile PSE51 (IEEE 1003.13, the draft D2.1
+of February 2003, Section 6), less what the RTOS does not provide, plus the
+extras. The profile is a single implicit process with several threads, no file
+system and no user interaction; it requires these units of functionality and
+options:
 
-- **threads:** `pthread_create()`, `pthread_join()`, `pthread_detach()`,
-  `pthread_exit()`, `pthread_self()`, `pthread_equal()`, `pthread_once()`, the
-  thread attributes, `pthread_setschedparam()`, `pthread_getschedparam()`,
-  `pthread_setschedprio()`, `pthread_yield()` (as `sched_yield()`), and the
-  thread-specific data (`pthread_key_*`);
-- **mutexes:** the types (normal, errorcheck, recursive), the protocols (none,
-  inherit, protect), the robustness, and the priority ceiling;
-- **condition variables, barriers, read-write locks, and spinlocks;**
-- **semaphores:** named, if a name space is accepted, and unnamed;
-- **message queues**, with the priorities;
-- **clocks and timers:** `clock_gettime()`, `clock_settime()`, `clock_getres()`,
-  `clock_nanosleep()`, `nanosleep()`, and `timer_*`;
-- **the scheduling functions:** `sched_get_priority_min()` and
-  `sched_get_priority_max()`.
+- `POSIX_C_LANG_JUMP`, `POSIX_C_LANG_SUPPORT`, `POSIX_C_LIB_EXT`,
+  `POSIX_DEVICE_IO`, `POSIX_FILE_LOCKING`, `POSIX_PRIORITY_RANGES`,
+  `POSIX_SIGNALS`, `POSIX_SINGLE_PROCESS`, `POSIX_THREADS_BASE`,
+  `XSI_THREAD_MUTEX_EXT`, and `XSI_THREADS_EXT`;
+- `_POSIX_CLOCK_SELECTION`, `_POSIX_MONOTONIC_CLOCK`, `_POSIX_TIMEOUTS`,
+  `_POSIX_TIMERS`, `_POSIX_SEMAPHORES`, `_POSIX_REALTIME_SIGNALS`, the thread
+  options (stack address and size, priority scheduling, priority inheritance and
+  ceiling, CPU time, and the sporadic server), memory locking, shared memory
+  objects, `_POSIX_SYNCHRONIZED_IO`, and `_POSIX_FSYNC`;
+- at least 64 timers, 16 real-time signals, and 31 distinct priorities of
+  `SCHED_RR` (the RTOS has 256 priorities); and a way to configure a scheduling
+  allocation domain of size one, which matters for SMP.
 
-Not included: processes, signals, `fork()`, `exec()`, asynchronous cancellation,
-and the process-shared attributes (which return `ENOTSUP`).
+The function mapping gives, for each function, whether it is a direct call of
+the RTOS, is written in the layer, needs a decision of the core, comes from the
+toolchain, or is not provided.
+
+**The layer provides:** the threads, with cancellation and thread-specific data;
+the mutexes with the three protocols, the types, and the robustness; the
+condition variables; the unnamed semaphores; the clocks, `nanosleep()`, and the
+timers, with the notification by thread; the scheduling functions; and the
+trivial memory locking. The devices and the stdio are those of the POSIX I/O
+layer and of newlib.
+
+**The layer does not provide, in the first version:**
+
+- **signals** (`POSIX_SIGNALS`, `_POSIX_REALTIME_SIGNALS`), which PSE51
+  requires; `SIGEV_SIGNAL`, `pthread_kill()`, and `pthread_sigmask()` are
+  missing, and the functions on signal sets are the only ones that can be
+  written without them;
+- the **sporadic server** (`SCHED_SPORADIC`), which the draft requires;
+- the **shared memory objects** (`shm_open()`, `mmap()`);
+- processes, `fork()`, `exec()`, asynchronous cancellation, and the
+  process-shared attributes (which return `ENOTSUP`).
+
+**Extras, which PSE51 does not require:** the message queues (required by the
+1998 edition, dropped from the 2003 draft), the barriers, the read-write locks,
+and the spin locks.
 
 ## Structure
 
@@ -87,7 +117,8 @@ skill); the existing files are not changed:
 - `src/posix-layer/` - one source file for each class of functions
   (`pthread-thread.cpp`, `pthread-mutex.cpp`, `pthread-cond.cpp`, and so on);
 - the headers with the standard names (`pthread.h`, `semaphore.h`, `mqueue.h`,
-  `sched.h`, and the additions to `time.h`) go in the existing folder
+  `sched.h`, the additions to `time.h`, and a replacement of
+  `sys/_pthreadtypes.h`, see "Newlib") go in the existing folder
   `include/cmsis-plus/posix/`, which already holds the POSIX headers missing
   from newlib (`dirent.h`, `termios.h`, `sys/socket.h`, and the others); they
   follow the pattern of `dirent.h`, which forwards to the header of the
@@ -180,6 +211,37 @@ applications unchanged:
 - the new headers forward to those of the toolchain with `#include_next` when
   the layer is not enabled, as `dirent.h` does.
 
+### Newlib
+
+Checked with `arm-none-eabi-g++` 11.2.1 and 15.2.1, with the flags of the tests
+(`-std=c++20 -D_GNU_SOURCE -D_POSIX_C_SOURCE=200809L`):
+
+- `<pthread.h>` declares no function: the declarations are guarded by
+  `_POSIX_THREADS`, which newlib defines only for RTEMS and XMK, and none of the
+  `_POSIX_*` option macros is defined for this toolchain; the same applies to
+  the timer functions of `<time.h>` (`_POSIX_TIMERS`, `_POSIX_CLOCK_SELECTION`);
+- the types exist: with `__POSIX_VISIBLE` of 199506 or more,
+  `sys/_pthreadtypes.h` defines `pthread_t`, `pthread_mutex_t`,
+  `pthread_cond_t`, and the others as 32-bit integers, and `<sys/types.h>`
+  includes it, so the types of the layer would conflict with them in any file
+  that includes `<sys/types.h>`;
+- there is no `<semaphore.h>` and no `<mqueue.h>`;
+- `libc.a` defines none of the `pthread_*`, `sem_*`, `mq_*`, `timer_*`,
+  `clock_*`, `nanosleep()`, or `sched_*` functions, so there is no clash when
+  linking.
+
+So the headers of `include/cmsis-plus/posix/` must:
+
+- replace `sys/_pthreadtypes.h`, with the types of the layer, so that every path
+  that reaches them finds the same definitions (the folder must come before the
+  toolchain headers on the include path);
+- define the option macros of the functions that the layer provides
+  (`_POSIX_THREADS`, `_POSIX_TIMERS`, `_POSIX_SEMAPHORES`, and the others), so
+  that the standard headers declare them, but only when the layer is enabled;
+- add `<semaphore.h>` and `<mqueue.h>`.
+
+Not checked: clang with newlib, and the toolchains between those two versions.
+
 ## The translations
 
 The differences that the layer handles, from the review (the numbers are those
@@ -220,36 +282,50 @@ of the review):
 
 ## Gaps
 
-To be checked before the work begins; a gap that needs a change in the core must
-be decided with the plan of 8.0.0:
+From the mapping; a gap that needs a change in the core must be decided with the
+plan of 8.0.0, or wait for 8.1.0:
 
-- whether the core has a per-thread slot for the thread-specific data
-  (`pthread_key_*`), or the layer keeps a table indexed by the identifier of the
-  thread;
-- whether `errno` is thread-specific on all the ports (newlib reentrancy, and
-  the POSIX port);
-- the names of the semaphores and of the message queues (`sem_open()` and
-  `mq_open()`) need a name space; if it is not accepted, only the unnamed
-  semaphores are provided;
-- the `timer_*()` functions with signal notification are not supported; the
-  notification is by thread (`SIGEV_THREAD`), with a thread of the layer.
+- **the scheduling policy:** the core has one policy, the round robin of the
+  threads of the same priority; `SCHED_FIFO` without a time slice needs a flag
+  of the thread, which adds a field and changes `sizeof (thread)` and the C API.
+  The alternative is to accept `SCHED_FIFO`, and run it as `SCHED_RR`;
+- **`timer_gettime()`:** the core has no remaining time of a timer; the layer
+  can compute it from the time stamp of the start;
+- **the thread-specific data:** the core has no slot, except `errno`, which is
+  thread-specific (`thread::__errno()`); the layer keeps a table in its object;
+- **the names of the semaphores and of the message queues** (`sem_open()`,
+  `mq_open()`) need a name space; if it is not accepted, only the unnamed ones
+  are provided;
+- **the timer notification** is by thread (`SIGEV_THREAD`), with a thread of the
+  layer, since there are no signals; the context in which the callback of a core
+  timer runs was not checked;
+- **`sysconf()`, `fdatasync()`:** whether newlib or the POSIX I/O layer provides
+  them;
+- **the stubs** (`pthread_atfork()`, the guard size): a function that accepts
+  the call, or `ENOSYS` and `ENOTSUP`;
+- **SMP (8.2.0):** PSE51 requires a scheduling allocation domain of size one,
+  which a single core satisfies, and a way to configure it with several cores.
 
 ## Phases
 
-1. **The structure.** The folders, the macro, the types, the remapping header,
+1. **The structure.** The folders, the macro, the replacement of
+   `sys/_pthreadtypes.h`, the option macros, the types, the remapping header,
    and the first function (`pthread_mutex_*`), with their tests on the host and
-   on QEMU. This checks the structure before the rest depends on it.
+   on QEMU. This checks the structure, and the include path, before the rest
+   depends on it.
 2. **Threads and the synchronisation objects:** the thread functions, the
-   mutexes, the condition variables, and `pthread_once()`.
-3. **Semaphores, message queues, clocks, and timers**, with the translations of
-   the time and of the error codes.
+   mutexes and their attributes, the condition variables, and `pthread_once()`.
+3. **Semaphores, clocks, and timers**, with the translations of the time and of
+   the error codes, and the `sched_*` functions.
 4. **The objects without a core equivalent**, built from mutexes and condition
-   variables: barriers, read-write locks, spinlocks, and the thread-specific
-   data.
+   variables: the thread-specific data, and, as extras, the barriers, the
+   read-write locks, the spin locks, and the message queues.
 5. **Cancellation.**
+6. **Later, if accepted:** the signals, the named objects, and the shared
+   memory.
 
 Each phase ends with the tests of the host and of the 12 QEMU configurations,
-and with the update of the review and of this plan.
+and with the update of the review, of the mapping, and of this plan.
 
 ## Tests
 
@@ -259,18 +335,17 @@ and with the update of the review and of this plan.
 - the Open POSIX Test Suite is a possible source of tests; its licence and the
   fit with these platforms were not checked;
 - the host builds use `posix-layer/redefinitions.h`; the cross builds use the
-  the headers of `include/cmsis-plus/posix/` and the aliases;
+  headers of `include/cmsis-plus/posix/` and the aliases;
 - the negative checks of the review (a test that fails without the function)
   apply to each phase.
 
 ## Not checked
 
-- the standard IEEE Std 1003.13, and the exact function list of PSE51;
-- the headers of newlib for `arm-none-eabi`: whether it defines
-  `pthread_mutex_t` and the other types, and under which conditions (for example
-  `_POSIX_THREADS`); this decides the order of the include folders for the
-  headers of `include/cmsis-plus/posix/`, and whether other headers of newlib
-  that use these types must be changed;
+- the published IEEE Std 1003.13-2003; the mapping uses the unapproved draft
+  D2.1;
+- where the functions of `XSI_THREADS_EXT` and `POSIX_PRIORITY_RANGES` are in
+  Issue 8, which no longer lists these groups;
+- clang with newlib, and the toolchains between 11.2.1 and 15.2.1;
 - whether any project, or test platform, already adds `include/cmsis-plus/posix`
   to the include path; how it is added only when the layer is enabled, by the
   generated CMake files;
