@@ -165,9 +165,9 @@ namespace os
        * @par POSIX compatibility
        *  No POSIX similar functionality identified, but inspired by POSIX
        *  attributes used in
-       * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-       *  ([IEEE Std 1003.1, 2013
-       * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+       * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+       *  ([IEEE Std 1003.1-2024,
+       * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
        */
       class attributes_binary : public attributes
       {
@@ -782,11 +782,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -844,11 +844,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -870,11 +870,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -897,11 +897,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_destroy.html)
+     * [`sem_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_destroy.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -924,11 +924,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -951,11 +951,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_init.html)
+     * [`sem_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_init.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -979,11 +979,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`sem_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_destroy.html)
+     * [`sem_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/sem_destroy.html)
      *  from
-     * [`<semaphore.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/semaphore.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<semaphore.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/semaphore.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

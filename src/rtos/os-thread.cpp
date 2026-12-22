@@ -69,8 +69,8 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by `pthread_attr_t` from
-     * [<pthread.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  (IEEE Std 1003.1, 2013 Edition).
+     * [<pthread.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  (IEEE Std 1003.1-2024, Issue 8).
      */
 
     /**
@@ -150,9 +150,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `pthread_t`
      *  from
-     * [<pthread.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<pthread.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -363,11 +363,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -416,11 +416,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -762,11 +762,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_getschedparam()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_getschedparam.html)
+     * [`pthread_getschedparam()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_getschedparam.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @note Can be invoked from Interrupt Service Routines.
      */
@@ -814,11 +814,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_setschedprio()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_setschedprio.html)
+     * [`pthread_setschedprio()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_setschedprio.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1103,11 +1103,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_detach()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_detach.html)
+     * [`pthread_detach()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_detach.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * The `detach()` function shall not return an error code of `EINTR`.
      *
@@ -1176,11 +1176,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_join()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_join.html)
+     * [`pthread_join()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_join.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      *
      * The join() function may fail if:
@@ -1655,13 +1655,17 @@ namespace os
      */
 
     /**
+     * @details
+     * Terminate the thread immediately, whatever it is doing, without
+     * calling the destructors of the C++ objects of its stack, and
+     * release the mutexes that it owns.
+     *
      * @par POSIX compatibility
-     *  Inspired by
-     * [`pthread_kill()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_kill.html)
-     *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     *  Extension to standard, no POSIX similar functionality identified.
+     *  <br>`pthread_kill()` sends a signal to a thread, and does not end
+     *  it unless the action of the signal is to terminate the process;
+     *  `pthread_cancel()` requests the termination, which is deferred
+     *  to the next cancellation point, and calls the cleanup handlers.
      *
      * @note The thread is destroyed on the spot, by the caller. If the
      *  thread already terminated itself and the idle thread has

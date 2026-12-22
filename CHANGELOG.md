@@ -21,6 +21,12 @@ and close existing issues and pull requests.
   functions do. The object is tried first, and a deadline that already passed
   fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
   keep their relative timeouts (#199).
+- the references to POSIX in the comments point to POSIX.1-2024 (IEEE Std
+  1003.1-2024, Issue 8), instead of the 2013 edition; `ioctl()`, `utime()`, and
+  `gettimeofday()`, which are no longer in the standard, have a note. The
+  comments of `thread::kill()` no longer say that it is inspired by
+  `pthread_kill()`, which sends a signal (#36 and #41 of
+  POSIX-COMPATIBILITY-REVIEW-1.md).
 - **Behaviour change:** `mutex::prio_ceiling (prio, old)` no longer fails with
   `EINVAL` when the priority of the caller is higher than the present ceiling
   of a mutex with the `protect` protocol, and no longer returns `EINTR`, as

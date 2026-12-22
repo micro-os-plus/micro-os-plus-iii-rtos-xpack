@@ -41,8 +41,8 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by `pthread_condattr_t` from
-     * [<pthread.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  (IEEE Std 1003.1, 2013 Edition).
+     * [<pthread.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  (IEEE Std 1003.1-2024, Issue 8).
      */
 
     /**
@@ -154,9 +154,9 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by `pthread_cond_t` from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     // ========================================================================
@@ -187,11 +187,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_destroy.html)
+     * [`pthread_cond_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     condition_variable::condition_variable (const attributes& attr)
         : condition_variable{ nullptr, attr }
@@ -225,11 +225,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_destroy.html)
+     * [`pthread_cond_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     condition_variable::condition_variable (const char* name,
                                             const attributes& attr)
@@ -266,11 +266,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_destroy.html)
+     * [`pthread_cond_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     condition_variable::~condition_variable ()
     {
@@ -317,11 +317,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_signal()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_signal.html)
+     * [`pthread_cond_signal()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_signal.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     result_t
     condition_variable::signal ()
@@ -403,11 +403,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_broadcast()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_broadcast.html)
+     * [`pthread_cond_broadcast()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_broadcast.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     result_t
     condition_variable::broadcast ()
@@ -502,11 +502,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_wait()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_wait.html)
+     * [`pthread_cond_wait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_wait.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
     result_t
     condition_variable::wait (mutex& mutex)
@@ -675,11 +675,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_cond_timedwait()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_timedwait.html)
+     * [`pthread_cond_timedwait()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_cond_timedwait.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @note The timeout is relative, so the name `wait_for()` would be more
      * consistent with `clock::sleep_for()` and with ISO C++.

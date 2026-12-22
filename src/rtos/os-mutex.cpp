@@ -49,9 +49,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `pthread_mutexattr_t`
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -64,9 +64,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `pthread_mutexattr_t`
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -94,11 +94,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setprioceiling()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_getprioceiling.html)
+     * [`pthread_mutexattr_setprioceiling()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_getprioceiling.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -117,7 +117,7 @@ namespace os
      *  Extension. `pthread_mutex_lock()`, `pthread_mutex_timedlock()`,
      *  and `pthread_mutex_clocklock()`
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
      *  shall not return `EINTR`; a POSIX layer sets the attribute to
      *  `false`.
      */
@@ -132,11 +132,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setprotocol()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_getprotocol.html)
+     * [`pthread_mutexattr_setprotocol()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_getprotocol.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the POSIX default is `mutex::protocol::none`.
      */
@@ -152,11 +152,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setrobust()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_setrobust.html)
+     * [`pthread_mutexattr_setrobust()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_setrobust.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -169,11 +169,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_settype()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_settype.html)
+     * [`pthread_mutexattr_settype()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_settype.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -257,11 +257,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setprotocol()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_getprotocol.html)
+     * [`pthread_mutexattr_setprotocol()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_getprotocol.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -308,11 +308,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_setrobust()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_setrobust.html)
+     * [`pthread_mutexattr_setrobust()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_setrobust.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -335,11 +335,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutexattr_settype()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_settype.html)
+     * [`pthread_mutexattr_settype()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutexattr_settype.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -461,9 +461,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `pthread_mutex_t`
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -491,11 +491,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_init.html)
+     * [`pthread_mutex_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_init.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -528,11 +528,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_init()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_init.html)
+     * [`pthread_mutex_init()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_init.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -599,11 +599,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_destroy()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_destroy.html)
+     * [`pthread_mutex_destroy()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_destroy.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1164,11 +1164,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_lock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_lock.html)
+     * [`pthread_mutex_lock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_lock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1350,11 +1350,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_trylock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_trylock.html)
+     * [`pthread_mutex_trylock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_trylock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - for consistency reasons, EWOULDBLOCK is used, instead of EBUSY
      *
@@ -1439,11 +1439,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_timedlock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_timedlock.html)
+     * [`pthread_mutex_timedlock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_timedlock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the timeout is not expressed as an absolute time point, but
      * as a relative number of timer ticks (by default, the SysTick
@@ -1709,11 +1709,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_unlock()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_unlock.html)
+     * [`pthread_mutex_unlock()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_unlock.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1754,11 +1754,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_getprioceiling()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_getprioceiling.html)
+     * [`pthread_mutex_getprioceiling()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_getprioceiling.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1800,11 +1800,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_setprioceiling()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_setprioceiling.html)
+     * [`pthread_mutex_setprioceiling()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_setprioceiling.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1879,11 +1879,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_mutex_consistent()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_consistent.html)
+     * [`pthread_mutex_consistent()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_consistent.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

@@ -272,7 +272,7 @@ namespace os
           return -1;
         }
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/read.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/read.html
       // Before any action described below is taken, and if nbyte is zero,
       // the read() function may detect and return errors as described below.
       // In the absence of errors, or if error detection is not performed,
@@ -332,7 +332,7 @@ namespace os
           return -1;
         }
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/pwrite.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/pwrite.html
       // Before any action described below is taken, and if nbyte is zero
       // and the file is a regular file, the write() function may detect and
       // return errors as described below. In the absence of errors, or if

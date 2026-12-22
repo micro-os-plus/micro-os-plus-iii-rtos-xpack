@@ -1379,6 +1379,10 @@ namespace os
 
       /**
        * @brief Force thread termination.
+       * @details
+       * The thread ends at once, without calling the destructors of the C++
+       * objects of its stack. It is not related to `pthread_kill()`, which
+       * sends a signal.
        * @par Parameters
        *  None.
        * @retval result::ok The tread was terminated.
@@ -2309,11 +2313,11 @@ namespace os
        *
        * @par POSIX compatibility
        *  Inspired by
-       * [`pthread_exit()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_exit.html)
+       * [`pthread_exit()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_exit.html)
        *  from
-       * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-       *  ([IEEE Std 1003.1, 2013
-       * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+       * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+       *  ([IEEE Std 1003.1-2024,
+       * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
        *
        * @warning Cannot be invoked from Interrupt Service Routines.
        */
@@ -2601,7 +2605,7 @@ namespace os
      * Identical threads should have the same memory address.
      *
      * Compatible with POSIX pthread_equal().
-     * http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_equal.html
+     * https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_equal.html
      */
     inline bool
     thread::operator== (const thread& rhs) const
@@ -2785,11 +2789,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -2837,11 +2841,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -2995,11 +2999,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -3052,11 +3056,11 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`pthread_create()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_create.html)
+     * [`pthread_create()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_create.html)
      *  from
-     * [`<pthread.h>`](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [`<pthread.h>`](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/pthread.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */

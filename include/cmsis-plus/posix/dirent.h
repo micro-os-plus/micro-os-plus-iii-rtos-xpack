@@ -42,7 +42,7 @@ extern "C"
 
   // --------------------------------------------------------------------------
 
-  // http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/dirent.h.html
+  // https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/dirent.h.html
   struct dirent
   {
     ino_t d_ino; /* File serial number. */

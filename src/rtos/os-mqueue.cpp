@@ -161,9 +161,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `mq_attr`
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -275,9 +275,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `mqd_t`
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -347,9 +347,9 @@ namespace os
      * @par POSIX compatibility
      *  Inspired by `mqd_t`
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      */
 
     /**
@@ -1094,12 +1094,12 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_send()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_send.html)
+     * [`mq_send()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_send.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1253,12 +1253,12 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_send()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_send.html)
+     * [`mq_send()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_send.html)
      *  with `O_NONBLOCK` set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - for consistency reasons, EWOULDBLOCK is used, instead of EAGAIN
      *
@@ -1356,12 +1356,12 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_timedsend()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_timedsend.html)
+     * [`mq_timedsend()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedsend.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the timeout is not expressed as an absolute time point, but
      * as a relative number of timer ticks (by default, the SysTick
@@ -1647,12 +1647,12 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_receive()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_receive.html)
+     * [`mq_receive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_receive.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
@@ -1818,12 +1818,12 @@ namespace os
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_receive()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_receive.html)
+     * [`mq_receive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_receive.html)
      *  with `O_NONBLOCK` set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - for consistency reasons, EWOULDBLOCK is used, instead of EAGAIN
      *
@@ -1937,16 +1937,16 @@ namespace os
      * timer is used, and the durations are expressed in ticks.
      *
      * Compatible with POSIX `mq_receive()` with O_NONBLOCK set.
-     * http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_receive.html#
+     * https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_receive.html#
      *
      * @par POSIX compatibility
      *  Inspired by
-     * [`mq_timedreceive()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/mq_timedreceive.html)
+     * [`mq_timedreceive()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mq_timedreceive.html)
      *  with `O_NONBLOCK` not set,
      *  from
-     * [<mqueue.h>](http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/mqueue.h.html)
-     *  ([IEEE Std 1003.1, 2013
-     * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+     * [<mqueue.h>](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/mqueue.h.html)
+     *  ([IEEE Std 1003.1-2024,
+     * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
      *  <br>Differences from the standard:
      *  - the timeout is not expressed as an absolute time point, but
      * as a relative number of timer ticks (by default, the SysTick

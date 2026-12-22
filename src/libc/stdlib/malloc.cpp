@@ -77,9 +77,9 @@ using namespace os;
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`malloc()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/malloc.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`malloc()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/malloc.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
@@ -145,9 +145,9 @@ malloc (size_t bytes)
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`calloc()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/calloc.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`calloc()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/calloc.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
@@ -256,9 +256,9 @@ calloc (size_t nelem, size_t elbytes)
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`realloc()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/realloc.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`realloc()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/realloc.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */
@@ -362,9 +362,9 @@ realloc (void* ptr, size_t bytes)
  *
  * @par POSIX compatibility
  *  Inspired by
- * [`free()`](http://pubs.opengroup.org/onlinepubs/9699919799/functions/free.html)
- *  ([IEEE Std 1003.1, 2013
- * Edition](http://pubs.opengroup.org/onlinepubs/9699919799/nframe.html)).
+ * [`free()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/free.html)
+ *  ([IEEE Std 1003.1-2024,
+ * Issue 8](https://pubs.opengroup.org/onlinepubs/9799919799/nframe.html)).
  *
  * @warning Cannot be invoked from Interrupt Service Routines.
  */

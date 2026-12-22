@@ -59,7 +59,7 @@ extern "C"
 {
 #endif
 
-// http://pubs.opengroup.org/onlinepubs/9699919799/basedefs/termios.h.html
+// https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/termios.h.html
 
 // ----------------------------------------------------------------------------
 

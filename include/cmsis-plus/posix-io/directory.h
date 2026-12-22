@@ -128,15 +128,15 @@ namespace os
        */
 
     public:
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/readdir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/readdir.html
       virtual /* struct */ dirent*
       read (void);
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/rewinddir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/rewinddir.html
       virtual void
       rewind (void);
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/closedir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/closedir.html
       virtual int
       close (void);
 
@@ -438,15 +438,15 @@ namespace os
     public:
       // opendir() uses the file system lock.
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/readdir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/readdir.html
       virtual /* struct */ dirent*
       read (void) override;
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/rewinddir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/rewinddir.html
       virtual void
       rewind (void) override;
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/closedir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/closedir.html
       virtual int
       close (void) override;
 

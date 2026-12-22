@@ -102,9 +102,12 @@ extern "C"
   getsockopt (int socket, int level, int option_name, void* option_value,
               socklen_t* option_len);
 
+  // Removed from POSIX.1-2024 (Issue 8), kept for existing programs.
   int __attribute__ ((weak, alias ("__posix_gettimeofday")))
   gettimeofday (struct timeval* ptimeval, void* ptimezone);
 
+  // Removed from POSIX.1-2024 (Issue 8), with the STREAMS, kept for the
+  // devices.
   int __attribute__ ((weak, alias ("__posix_ioctl")))
   ioctl (int fildes, int request, ...);
 

@@ -253,7 +253,7 @@ namespace os
       virtual file*
       vopen (const char* path, int oflag, std::va_list args);
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/opendir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/opendir.html
       virtual directory*
       opendir (const char* dirpath);
 
@@ -721,7 +721,7 @@ namespace os
       virtual file*
       vopen (const char* path, int oflag, std::va_list args) override;
 
-      // http://pubs.opengroup.org/onlinepubs/9699919799/functions/opendir.html
+      // https://pubs.opengroup.org/onlinepubs/9799919799/functions/opendir.html
       virtual directory*
       opendir (const char* dirpath) override;
 
@@ -1232,6 +1232,8 @@ namespace os
       return file_system::unlink (path);
     }
 
+    // Removed from POSIX.1-2024 (Issue 8), kept for existing programs; the
+    // link is to the 2013 edition.
     // http://pubs.opengroup.org/onlinepubs/9699919799/functions/utime.html
     template <typename T, typename L>
     int

@@ -28,6 +28,8 @@ extern "C"
 
   // --------------------------------------------------------------------------
 
+  // Removed from POSIX.1-2024 (Issue 8), with the STREAMS, kept for the
+  // devices.
   int
   ioctl (int fildes, int request, ...);
 

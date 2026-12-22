@@ -1242,6 +1242,8 @@ namespace os
       return ret;
     }
 
+    // Removed from POSIX.1-2024 (Issue 8), kept for existing programs; the
+    // link is to the 2013 edition.
     // http://pubs.opengroup.org/onlinepubs/9699919799/functions/utime.html
     int
     file_system::utime (const char* path, const /* struct */ utimbuf* times)
@@ -1293,7 +1295,7 @@ namespace os
       return ret;
     }
 
-    // http://pubs.opengroup.org/onlinepubs/9699919799/functions/fstatvfs.html
+    // https://pubs.opengroup.org/onlinepubs/9799919799/functions/fstatvfs.html
     int
     file_system::statvfs (struct statvfs* buf)
     {
@@ -1318,7 +1320,7 @@ namespace os
     // TODO: check if the file system should keep a static current path for
     // relative paths.
 
-    // http://pubs.opengroup.org/onlinepubs/9699919799/functions/chdir.html
+    // https://pubs.opengroup.org/onlinepubs/9799919799/functions/chdir.html
     // ------------------------------------------------------------------------
 
     // ========================================================================
