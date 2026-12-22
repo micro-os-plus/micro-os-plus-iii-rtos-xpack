@@ -25,8 +25,11 @@ extern "C"
 
   // --------------------------------------------------------------------------
 
+  // The request is an `int`, as in `stropts.h` and in the implementation
+  // (`__posix_ioctl()`), which pass it to the devices; glibc uses an
+  // `unsigned long`, but its toolchain defines `_POSIX_VERSION`.
   int __attribute__ ((weak))
-  ioctl (int fildes, unsigned long request, ...);
+  ioctl (int fildes, int request, ...);
 
   void
   sync (void);

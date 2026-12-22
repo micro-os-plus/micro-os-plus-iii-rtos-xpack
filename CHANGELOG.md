@@ -21,6 +21,10 @@ and close existing issues and pull requests.
   functions do. The object is tried first, and a deadline that already passed
   fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
   keep their relative timeouts (#199).
+- the declaration of `ioctl()` in `cmsis-plus/posix/embed.h` has an `int`
+  request, as in `stropts.h` and in the implementation; before, it had an
+  `unsigned long`, and a program that included both headers got a conflicting
+  declaration (#205).
 - the references to POSIX in the comments point to POSIX.1-2024 (IEEE Std
   1003.1-2024, Issue 8), instead of the 2013 edition; `ioctl()`, `utime()`, and
   `gettimeofday()`, which are no longer in the standard, have a note. The
