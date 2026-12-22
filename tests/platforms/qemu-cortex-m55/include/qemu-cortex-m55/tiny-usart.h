@@ -1,6 +1,6 @@
 /*
  * DO NOT EDIT! Automatically generated from template file:
- * build-helper/templates/common/_micro-os-plus-iii/tests/platforms/qemu-cortex-m55/include/qemu-cortex-m55/usart-liquid.h
+ * build-helper/templates/common/_micro-os-plus-iii/tests/platforms/qemu-cortex-m55/include/qemu-cortex-m55/tiny-usart-liquid.h
  *
  * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
  * Copyright (c) 2026 Liviu Ionescu. All rights reserved.
@@ -18,13 +18,13 @@
  * QEMU.
  *
  * @details
- * Declares and defines the `platform::usart` class, used by
- * `test-usart.h`. All the definitions are inline, so the tests that do not
+ * Declares and defines the `platform::tiny_usart` class, used by
+ * `test-tiny-usart.h`. All the definitions are inline, so the tests that do not
  * use the USART are not affected. The header is C++ only.
  */
 
-#ifndef PLATFORM_QEMU_CORTEX_M55_USART_H_
-#define PLATFORM_QEMU_CORTEX_M55_USART_H_
+#ifndef PLATFORM_QEMU_CORTEX_M55_TINY_USART_H_
+#define PLATFORM_QEMU_CORTEX_M55_TINY_USART_H_
 
 // ----------------------------------------------------------------------------
 
@@ -53,7 +53,7 @@ namespace platform
    * QEMU forwards the transmitted characters to the host, as selected by
    * its `-serial` option.
    */
-  class usart
+  class tiny_usart
   {
   public:
     /**
@@ -62,7 +62,7 @@ namespace platform
      * @details
      * The constructor does not access the hardware.
      */
-    usart () = default;
+    tiny_usart () = default;
 
     /**
      * @brief Deleted copy constructor.
@@ -70,7 +70,7 @@ namespace platform
      * @details
      * The driver represents a unique hardware resource.
      */
-    usart (const usart&) = delete;
+    tiny_usart (const tiny_usart&) = delete;
 
     /**
      * @brief Deleted copy assignment.
@@ -80,8 +80,8 @@ namespace platform
      *
      * @return Not applicable.
      */
-    usart&
-    operator= (const usart&)
+    tiny_usart&
+    operator= (const tiny_usart&)
         = delete;
 
     /**
@@ -90,7 +90,7 @@ namespace platform
      * @details
      * The destructor leaves the UART unchanged.
      */
-    ~usart () = default;
+    ~tiny_usart () = default;
 
     /**
      * @brief Open the UART.
@@ -195,7 +195,7 @@ namespace platform
    * The address is the base of the UART plus the offset.
    */
   inline volatile std::uint32_t&
-  usart::reg (std::size_t offset)
+  tiny_usart::reg (std::size_t offset)
   {
     return *reinterpret_cast<volatile std::uint32_t*> (base_address + offset);
   }
@@ -207,7 +207,7 @@ namespace platform
    * divider accepted by the hardware is 16.
    */
   inline void
-  usart::open (std::uint32_t baud_rate)
+  tiny_usart::open (std::uint32_t baud_rate)
   {
     reg (baud_divider_offset) = pclk_frequency_hz / baud_rate;
     reg (control_offset) = control_tx_enable;
@@ -219,7 +219,7 @@ namespace platform
    * passed to the host, so the loop does not wait long.
    */
   inline void
-  usart::write (const void* data, std::size_t size)
+  tiny_usart::write (const void* data, std::size_t size)
   {
     const std::uint8_t* p = static_cast<const std::uint8_t*> (data);
 
@@ -237,7 +237,7 @@ namespace platform
    * The characters already accepted are still transmitted.
    */
   inline void
-  usart::close (void)
+  tiny_usart::close (void)
   {
     reg (control_offset) = 0U;
   }
@@ -249,6 +249,6 @@ namespace platform
 
 // ----------------------------------------------------------------------------
 
-#endif // PLATFORM_QEMU_CORTEX_M55_USART_H_
+#endif // PLATFORM_QEMU_CORTEX_M55_TINY_USART_H_
 
 // ----------------------------------------------------------------------------

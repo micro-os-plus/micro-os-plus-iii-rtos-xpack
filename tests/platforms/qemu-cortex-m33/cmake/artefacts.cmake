@@ -107,16 +107,16 @@ endif ()
 
 # -----------------------------------------------------------------------------
 
-if (XPACK_ENABLE_USART_TEST)
-  add_cross_test_executable (usart-test)
-  target_link_cross_tests_libraries (usart-test test::usart)
+if (XPACK_ENABLE_TINY_USART_TEST)
+  add_cross_test_executable (tiny-usart-test)
+  target_link_cross_tests_libraries (tiny-usart-test test::tiny-usart)
 
   target_compile_definitions (
-    usart-test PRIVATE OS_USE_TRACE_SEMIHOSTING_STDOUT
+    tiny-usart-test PRIVATE OS_USE_TRACE_SEMIHOSTING_STDOUT
   )
 
-  xpack_display_target_lists (usart-test)
-  message (VERBOSE "A> usart-test")
+  xpack_display_target_lists (tiny-usart-test)
+  message (VERBOSE "A> tiny-usart-test")
 
   # UART0 is sent to the terminal and logged to a file, to be checked after
   # the run. The monitor is disabled, since `--nographic` already connects it
@@ -129,25 +129,27 @@ if (XPACK_ENABLE_USART_TEST)
     -monitor
     none
     -chardev
-    stdio,id=uart0,logfile=usart-test-serial.log
+    stdio,id=uart0,logfile=tiny-usart-test-serial.log
     -serial
     chardev:uart0
   )
 
   # 3 lines, as in `expected-output.txt`.
-  add_qemu_test (NAME "usart-test" COMMAND usart-test 3)
+  add_qemu_test (NAME "tiny-usart-test" COMMAND tiny-usart-test 3)
 
   set (XPACK_QEMU_EXTRA_ARGS ${xpack_saved_qemu_extra_args})
 
   add_test (
-    NAME "usart-test-output"
+    NAME "tiny-usart-test-output"
     COMMAND
-      ${CMAKE_COMMAND} -D ACTUAL_FILE=usart-test-serial.log -D
-      EXPECTED_FILE=${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/usart/expected-output.txt
+      ${CMAKE_COMMAND} -D ACTUAL_FILE=tiny-usart-test-serial.log -D
+      EXPECTED_FILE=${CMAKE_SOURCE_DIR}/xpacks/@micro-os-plus/micro-os-plus-iii-tests-sources/sources/tiny-usart/expected-output.txt
       -P "${CMAKE_SOURCE_DIR}/cmake/check-file-content.cmake"
   )
-  set_tests_properties ("usart-test-output" PROPERTIES DEPENDS "usart-test")
-  message (VERBOSE "T> usart-test-output")
+  set_tests_properties (
+    "tiny-usart-test-output" PROPERTIES DEPENDS "tiny-usart-test"
+  )
+  message (VERBOSE "T> tiny-usart-test-output")
 
   message (VERBOSE "") # Separator for readability
 endif ()
