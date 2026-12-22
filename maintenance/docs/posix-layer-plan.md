@@ -29,6 +29,12 @@ Made by the user:
   `development-8.1`.
 - **The scope is a subset of the minimal realtime profile PSE51** of IEEE
   1003.13 (see "Scope"), and the function mapping was done first.
+- **`SCHED_FIFO` is accepted and runs as `SCHED_RR`**: the core keeps its one
+  policy, with no new flag in `thread`; `pthread_attr_setschedpolicy()` and
+  `pthread_setschedparam()` accept both, and the functions that read the policy
+  return `SCHED_RR`. A program that needs the absence of a time slice must use
+  different priorities, and the documentation of the layer must say so.
+- **The first tests are on the host**, with the remapping header, before QEMU.
 
 Proposed, to be confirmed:
 
@@ -285,10 +291,8 @@ of the review):
 From the mapping; a gap that needs a change in the core must be decided with the
 plan of 8.0.0, or wait for 8.1.0:
 
-- **the scheduling policy:** the core has one policy, the round robin of the
-  threads of the same priority; `SCHED_FIFO` without a time slice needs a flag
-  of the thread, which adds a field and changes `sizeof (thread)` and the C API.
-  The alternative is to accept `SCHED_FIFO`, and run it as `SCHED_RR`;
+- **the scheduling policy:** decided: `SCHED_FIFO` is accepted and runs as
+  `SCHED_RR` (see the decisions);
 - **`timer_gettime()`:** the core has no remaining time of a timer; the layer
   can compute it from the time stamp of the start;
 - **the thread-specific data:** the core has no slot, except `errno`, which is

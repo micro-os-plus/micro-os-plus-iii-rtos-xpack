@@ -93,20 +93,20 @@ Required by PSE51.
 `_POSIX_THREAD_ATTR_STACKSIZE`, `_POSIX_THREAD_CPUTIME`,
 `_POSIX_THREAD_SPORADIC_SERVER`.
 
-| Function                                                               | Status | In IIIe                                                                                                                                                              |
-| ---------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pthread_mutexattr_getprotocol`, `pthread_mutexattr_setprotocol`       | A      | `mx_protocol`: none, inherit, protect                                                                                                                                |
-| `pthread_mutexattr_getprioceiling`, `pthread_mutexattr_setprioceiling` | A      | `mx_priority_ceiling`; the range and the protocol are tested by the layer (#15)                                                                                      |
-| `pthread_mutex_getprioceiling`, `pthread_mutex_setprioceiling`         | A      | `prio_ceiling()`, not interrupted since #15; `EINVAL` from the layer                                                                                                 |
-| `pthread_attr_getinheritsched`, `pthread_attr_setinheritsched`         | B      | the layer applies the priority of the creator, or the attribute                                                                                                      |
-| `pthread_attr_getscope`, `pthread_attr_setscope`                       | B      | `PTHREAD_SCOPE_SYSTEM` only; `PTHREAD_SCOPE_PROCESS` returns `ENOTSUP`                                                                                               |
-| `pthread_attr_getschedpolicy`, `pthread_attr_setschedpolicy`           | C      | the core has one policy, the round robin of the same priority (#10); `SCHED_FIFO` without a time slice needs a per-thread flag, or the layer treats it as `SCHED_RR` |
-| `pthread_getschedparam`                                                | A      | `thread::priority_assigned()` (#19)                                                                                                                                  |
-| `pthread_setschedparam`, `pthread_setschedprio`                        | A      | `thread::priority (prio)`, the assigned priority                                                                                                                     |
-| `pthread_attr_getstackaddr`, `pthread_attr_setstackaddr`               | A      | `th_stack_address`; obsolescent, removed from later editions                                                                                                         |
-| `pthread_attr_getstacksize`, `pthread_attr_setstacksize`               | A      | `th_stack_size_bytes`; the minimum is `stack::min_size()`                                                                                                            |
-| `pthread_getcpuclockid`, `clock_getcpuclockid`                         | B      | only with `OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES`; cycles converted to time with the frequency of `hrclock` (see #133); otherwise `ENOSYS`                    |
-| `SCHED_SPORADIC`, `sched_ss_* parameters`                              | E      | no sporadic server in the core                                                                                                                                       |
+| Function                                                               | Status | In IIIe                                                                                                                                           |
+| ---------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pthread_mutexattr_getprotocol`, `pthread_mutexattr_setprotocol`       | A      | `mx_protocol`: none, inherit, protect                                                                                                             |
+| `pthread_mutexattr_getprioceiling`, `pthread_mutexattr_setprioceiling` | A      | `mx_priority_ceiling`; the range and the protocol are tested by the layer (#15)                                                                   |
+| `pthread_mutex_getprioceiling`, `pthread_mutex_setprioceiling`         | A      | `prio_ceiling()`, not interrupted since #15; `EINVAL` from the layer                                                                              |
+| `pthread_attr_getinheritsched`, `pthread_attr_setinheritsched`         | B      | the layer applies the priority of the creator, or the attribute                                                                                   |
+| `pthread_attr_getscope`, `pthread_attr_setscope`                       | B      | `PTHREAD_SCOPE_SYSTEM` only; `PTHREAD_SCOPE_PROCESS` returns `ENOTSUP`                                                                            |
+| `pthread_attr_getschedpolicy`, `pthread_attr_setschedpolicy`           | B      | `SCHED_FIFO` and `SCHED_RR` are accepted, and the policy is reported as `SCHED_RR` (decided on 2026-12-23)                                        |
+| `pthread_getschedparam`                                                | A      | `thread::priority_assigned()` (#19)                                                                                                               |
+| `pthread_setschedparam`, `pthread_setschedprio`                        | A      | `thread::priority (prio)`, the assigned priority                                                                                                  |
+| `pthread_attr_getstackaddr`, `pthread_attr_setstackaddr`               | A      | `th_stack_address`; obsolescent, removed from later editions                                                                                      |
+| `pthread_attr_getstacksize`, `pthread_attr_setstacksize`               | A      | `th_stack_size_bytes`; the minimum is `stack::min_size()`                                                                                         |
+| `pthread_getcpuclockid`, `clock_getcpuclockid`                         | B      | only with `OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES`; cycles converted to time with the frequency of `hrclock` (see #133); otherwise `ENOSYS` |
+| `SCHED_SPORADIC`, `sched_ss_* parameters`                              | E      | no sporadic server in the core                                                                                                                    |
 
 ### Semaphores (_POSIX_SEMAPHORES, _POSIX_TIMEOUTS)
 
@@ -216,8 +216,8 @@ functions written with a wildcard, such as `pthread_rwlock_*`, counts once):
 | Status | Entries |
 | ------ | ------- |
 | A      | 56      |
-| B      | 61      |
-| C      | 7       |
+| B      | 62      |
+| C      | 6       |
 | D      | 36      |
 | E      | 31      |
 
@@ -234,10 +234,12 @@ functions written with a wildcard, such as `pthread_rwlock_*`, counts once):
 
 ### The decisions
 
-- **C, the scheduling policy:** the core has one policy, the round robin of the
-  threads of the same priority, so `SCHED_FIFO` without a time slice needs a
-  per-thread flag in the core, or the layer reports `SCHED_RR` for both. A flag
-  adds a field to `thread`, and would change `sizeof (thread)` and the C API.
+- **Decided, the scheduling policy:** the core has one policy, the round robin
+  of the threads of the same priority, so `SCHED_FIFO` without a time slice
+  needs a per-thread flag in the core, or the layer reports `SCHED_RR` for both.
+  A flag adds a field to `thread`, and would change `sizeof (thread)` and the C
+  API. Decided on 2026-12-23: the layer reports `SCHED_RR` for both, and the
+  core does not change.
 - **C, `timer_gettime()`:** the remaining time can be computed by the layer, or
   provided by the core.
 - **C, `sysconf()`, `fdatasync()`:** whether newlib provides them, and whether
