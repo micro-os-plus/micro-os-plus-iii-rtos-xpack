@@ -45,6 +45,17 @@ namespace os
      * @brief Network interface class.
      * @headerfile net-interface.h <cmsis-plus/posix-io/net-interface.h>
      * @ingroup cmsis-plus-posix-io-base
+     *
+     * @details
+     * The class is a placeholder for the future network layer. It has no
+     * members, and neither the constructor nor the destructor are defined,
+     * so a program that creates an interface, or a class derived from it,
+     * does not link. The implementation class, `net_interface_impl`, is only
+     * declared.
+     *
+     * The interface will be completed together with a concrete network
+     * stack (see `net_stack`); until then, the network classes are not
+     * usable.
      */
     class net_interface
     {

@@ -127,6 +127,19 @@ namespace os
       const char*
       name (void) const;
 
+      /**
+       * @brief Add a closed socket to the list of the deferred sockets.
+       * @param [in] sock Pointer to the closed socket.
+       * @par Returns
+       *  Nothing.
+       *
+       * @details
+       * Nothing in the library calls this function. The implementation of
+       * a network stack must call it when a socket is closed, so that the
+       * object is not lost. The next call of `allocate_socket()` reuses
+       * the first deferred socket, and deletes the others, in the same way
+       * as the file systems do for the files.
+       */
       void
       add_deferred_socket (class socket* sock);
 
