@@ -993,12 +993,33 @@ only if the request is also removed from `resume()`.
 
 ## The features to decide
 
-| Feature                                                                                          | Why before 8.0.0                                        | Issue |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ----- |
-| Remove `thread::cancel()`, which does nothing and returns `result::ok`                           | incompatible later                                      | -     |
-| A hardware counter for `hrclock`, supplied by the port; it must have the same origin as the tick | extends the port contract; useful for all the new ports | #133  |
-| The interface for the tickless mode                                                              | extends the port contract                               | -     |
-| An optional check of the stack at each context switch                                            | not incompatible; can be postponed                      | -     |
+| Feature                                                                                          | Why before 8.0.0                                 | Issue |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------ | ----- |
+| Remove `thread::cancel()`, which does nothing and returns `result::ok`                           | incompatible later                               | -     |
+| A hardware counter for `hrclock`, supplied by the port; it must have the same origin as the tick | deferred to the new ports; compatible, see below | #133  |
+| The interface for the tickless mode                                                              | extends the port contract                        | -     |
+| An optional check of the stack at each context switch                                            | not incompatible; can be postponed               | -     |
+
+**The hardware counter of `hrclock` (#133)** is deferred to the new ports, and
+does not have to be decided before 8.0.0, since it can be added without
+incompatibility, with the mechanism of the `OS_USE_RTOS_PORT_*` macros:
+
+- the port contract declares `port::clock_highres::hardware_counter()`, which
+  returns a 64-bit count; the core calls it only when the port defines
+  `OS_USE_RTOS_PORT_CLOCK_HIGHRES_COUNTER`, and otherwise keeps the present
+  `now()`, which adds the tick count to `cycles_since_tick()`;
+- the existing ports do not change, and the version of the contract is not
+  incremented;
+- the counter must be zero in `start()`, and must count in the unit that
+  `input_clock_frequency_hz()` reports, with the same origin as the tick;
+- the Cortex-M cycle counter (DWT `CYCCNT`) is 32-bit, absent from the Armv6-M
+  and Armv8-M Baseline cores, and still needs the tick count, so the Cortex-M
+  port gains little; the useful counters are 64-bit and free-running: the
+  AArch64 generic timer, the RISC-V `mtime`, the RP2040 timer (1 MHz), and
+  `clock_gettime()` on the POSIX port;
+- the tests check that `hrclock` is monotonic, and that its difference over a
+  `sleep_for()` is close to the requested ticks; this also allows the check of
+  the sub-tick shortfall of the relative waits (POSIX review, #21).
 
 ## The open issues
 
@@ -1009,8 +1030,8 @@ for the changes described above.
 | Result                            | Issues                                                                       |
 | --------------------------------- | ---------------------------------------------------------------------------- |
 | Already resolved, 78 issues       | #50, #52, #63, #69, #72, #73, #88 to #92, #96, #98 to #132, and #134 to #164 |
-| To be resolved in 8.0.0, 6 issues | #60, #62, #64, #71, #133 (to decide), #165                                   |
-| Additions, possible at any time   | #10, #42, #43, #53, #59, #61, #65, #66, #68, #70                             |
+| To be resolved in 8.0.0, 5 issues | #60, #62, #64, #71, #165                                                     |
+| Additions, possible at any time   | #10, #42, #43, #53, #59, #61, #65, #66, #68, #70, #133                       |
 | To be decided or closed           | #1, #49, #51, #56, #58, #67                                                  |
 
 - **Why the resolved ones are still open:** GitHub closes an issue automatically
