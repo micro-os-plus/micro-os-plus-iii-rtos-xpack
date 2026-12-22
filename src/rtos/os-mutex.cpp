@@ -1787,7 +1787,9 @@ namespace os
      * @details
      * Attempt to lock the mutex as if by a call to `lock()`,
      * except that the process of locking the mutex need not adhere
-     * to the priority protect protocol. On acquiring the mutex
+     * to the priority protect protocol; the priority of the calling
+     * thread may be higher than the present ceiling, and `EINTR` is
+     * never returned. On acquiring the mutex
      * it shall change the mutex's priority ceiling and then
      * release the mutex as if by a call to `unlock()`.
      * When the change is successful, the previous value of
@@ -1829,8 +1831,10 @@ namespace os
 
 #else
 
-      // TODO: lock() must not adhere to the priority protocol.
-      result_t res = lock ();
+      // Lock without testing the ceiling, and without returning EINTR, as
+      // POSIX requires: the calling thread may have a priority higher
+      // than the present ceiling, which is probably why it changes it.
+      result_t res = internal_lock_ (true);
       if (res != result::ok)
         {
           instrumentation::mutex::prio_ceiling_set_retval (this, res);

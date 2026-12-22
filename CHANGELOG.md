@@ -21,6 +21,11 @@ and close existing issues and pull requests.
   functions do. The object is tried first, and a deadline that already passed
   fails with `ETIMEDOUT` at once. The `timed_*()` functions are unchanged and
   keep their relative timeouts (#199).
+- **Behaviour change:** `mutex::prio_ceiling (prio, old)` no longer fails with
+  `EINVAL` when the priority of the caller is higher than the present ceiling
+  of a mutex with the `protect` protocol, and no longer returns `EINTR`, as
+  `pthread_mutex_setprioceiling()` requires. The value is still not checked,
+  and the protocol is not tested (#204).
 - `thread::priority_assigned()` and `os_thread_get_priority_assigned()` were
   added, to get the assigned priority without the effect of the priority
   inheritance, as `pthread_getschedparam()` returns it; `priority()` returns
