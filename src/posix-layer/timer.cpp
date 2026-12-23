@@ -18,10 +18,12 @@
 // ----------------------------------------------------------------------------
 
 #include <cmsis-plus/posix-layer/internal.h>
+#include <cmsis-plus/posix-layer/pthread.h>
 #include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/rtos/os.h>
 
 #include <cerrno>
+#include <csetjmp>
 #include <cstdint>
 #include <limits>
 #include <new>
@@ -83,6 +85,9 @@ namespace
     volatile bool armed;
     /** @brief True while the function of the application runs. */
     volatile bool in_callback;
+    /** @brief True if the timer was deleted while the function ran, and
+     *  the notification thread must release the record. */
+    volatile bool deleted;
   };
 
   /** @brief The list of the records; protected by the scheduler lock. */
@@ -95,8 +100,8 @@ namespace
   /** @brief The semaphore of the notification thread, or `nullptr`. */
   rtos::semaphore* notify_semaphore = nullptr;
 
-  /** @brief The notification thread, or `nullptr`. */
-  rtos::thread* notify_thread = nullptr;
+  /** @brief True if there is a notification thread. */
+  bool notifier_started = false;
 
   /**
    * @brief The function of the core timers.
@@ -124,6 +129,86 @@ namespace
       {
         r->pending = r->pending + 1;
         notify_semaphore->post ();
+      }
+  }
+
+  /**
+   * @brief Release a record, and its core timer.
+   * @param [in] r Pointer to the record, removed from the list.
+   */
+  void
+  destroy_record (record* r)
+  {
+    delete r->object;
+    delete r;
+  }
+
+  /**
+   * @brief Note the end of the function of a timer.
+   * @param [in] r Pointer to the record.
+   *
+   * @details
+   * If the timer was deleted while the function ran, the record is released
+   * here.
+   */
+  void
+  end_notification (record* r)
+  {
+    bool deleted;
+    {
+      rtos::scheduler::critical_section cs;
+      r->in_callback = false;
+      deleted = r->deleted;
+    }
+
+    if (deleted)
+      {
+        destroy_record (r);
+      }
+  }
+
+  /** @brief Where the notification thread continues after a function of
+   *  the application ended it. */
+  std::jmp_buf notifier_context;
+
+  /**
+   * @brief Cleanup handler of the notification thread.
+   * @param [in] arg Not used.
+   *
+   * @details
+   * Called if the function of the application ends its thread, with
+   * `pthread_exit()` or by cancellation; it is the oldest handler, so it
+   * is called last. The thread must serve the other timers, so, after the
+   * destructors of the thread-specific data, it does not end, but returns
+   * to the notification loop. A new thread would need memory while the old
+   * one is not yet released.
+   */
+  [[noreturn]] void
+  abandon_notification (void*)
+  {
+    posix_layer::run_key_destructors ();
+    std::longjmp (notifier_context, 1);
+  }
+
+  /**
+   * @brief Call the function of a timer.
+   * @param [in] r Pointer to the record.
+   *
+   * @details
+   * Returns also if the function ends its thread.
+   */
+  void
+  call_function (record* r)
+  {
+    // Each function runs as if in a new thread.
+    posix_layer::cancellation_reset ();
+
+    if (setjmp (notifier_context) == 0)
+      {
+        __posix_pthread_cleanup_t cleanup;
+        __posix_pthread_cleanup_push (&cleanup, abandon_notification, nullptr);
+        r->function (r->value);
+        __posix_pthread_cleanup_pop (&cleanup, 0);
       }
   }
 
@@ -167,47 +252,57 @@ namespace
               }
 
             r->overrun = count - 1;
-            r->function (r->value);
-            r->in_callback = false;
+
+            call_function (r);
+            end_notification (r);
           }
       }
   }
 
   /**
-   * @brief Start the notification thread, if not started yet.
+   * @brief Start the notification thread, if there is none.
+   * @return True if there is a notification thread.
+   *
+   * @details
+   * The thread is a detached thread of the layer, so the function of the
+   * application may use `pthread_exit()` and the cancellation.
    */
-  void
+  bool
   start_notifier (void)
   {
-    if (notify_thread != nullptr)
-      {
-        return;
-      }
-
     {
       rtos::scheduler::critical_section cs;
+      if (notifier_started)
+        {
+          return true;
+        }
       if (notify_semaphore == nullptr)
         {
           notify_semaphore
               = new (static_cast<void*> (notify_semaphore_storage))
                   rtos::semaphore_binary (0);
         }
+      notifier_started = true;
     }
 
-    rtos::thread::attributes attr;
-    attr.th_priority = rtos::thread::priority::high;
-    rtos::thread* th = new rtos::thread_allocated<> ("posix-timers", notifier,
-                                                     nullptr, attr);
-    {
-      rtos::scheduler::critical_section cs;
-      if (notify_thread == nullptr)
-        {
-          notify_thread = th;
-          th = nullptr;
-        }
-    }
-    // Two threads started it at the same time; unlikely, and harmless.
-    (void)th;
+    __posix_pthread_attr_t attr;
+    __posix_pthread_attr_init (&attr);
+    __posix_pthread_attr_setdetachstate (&attr,
+                                         __POSIX_PTHREAD_CREATE_DETACHED);
+    __posix_pthread_attr_setinheritsched (&attr,
+                                          __POSIX_PTHREAD_EXPLICIT_SCHED);
+    sched_param param{};
+    param.sched_priority = static_cast<int> (rtos::thread::priority::high);
+    __posix_pthread_attr_setschedparam (&attr, &param);
+
+    __posix_pthread_t th;
+    if (__posix_pthread_create (&th, &attr, notifier, nullptr) != 0)
+      {
+        rtos::scheduler::critical_section cs;
+        notifier_started = false;
+        return false;
+      }
+    return true;
   }
 
   /**
@@ -436,16 +531,16 @@ extern "C"
           }
       }
 
-    if (function != nullptr)
+    if (function != nullptr && !start_notifier ())
       {
-        start_notifier ();
+        return fail (EAGAIN);
       }
 
     record* r = new (std::nothrow)
         record{ nullptr, nullptr, function,
                 value,   0,       0,
                 0,       0,       static_cast<int> (clock_id),
-                false,   false };
+                false,   false,   false };
     if (r == nullptr)
       {
         return fail (EAGAIN);
@@ -463,6 +558,17 @@ extern "C"
     return 0;
   }
 
+  /**
+   * @brief Delete a timer.
+   * @param [in] timerid The identifier of the timer.
+   * @retval 0 The timer was deleted.
+   * @retval -1 `errno` is `EINVAL` if the timer is not known.
+   *
+   * @details
+   * The function does not wait for the end of a notification in progress,
+   * which may be the caller; the record of the timer is released when the
+   * function of the notification returns.
+   */
   int
   __posix_timer_delete (__posix_timer_t timerid)
   {
@@ -486,15 +592,20 @@ extern "C"
     }
 
     r->object->stop ();
-    // Let a notification in progress end, unless it is the one that
-    // deletes the timer.
-    while (r->in_callback && &rtos::this_thread::thread () != notify_thread)
-      {
-        rtos::this_thread::yield ();
-      }
 
-    delete r->object;
-    delete r;
+    // While the function of the timer runs, the record is used by the
+    // notification thread, which releases it after the function returns.
+    bool in_use;
+    {
+      rtos::scheduler::critical_section cs;
+      in_use = r->in_callback;
+      r->deleted = in_use;
+    }
+
+    if (!in_use)
+      {
+        destroy_record (r);
+      }
     return 0;
   }
 
@@ -574,6 +685,12 @@ extern "C"
     if (first > max_duration)
       {
         first = max_duration;
+      }
+    // The current tick is partly elapsed, so one more is needed for a
+    // relative timer not to expire early, as in `sleep_ticks()`.
+    if (flags == 0 && first < max_duration)
+      {
+        ++first;
       }
     if (interval > max_duration)
       {

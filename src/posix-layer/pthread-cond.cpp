@@ -138,6 +138,10 @@ namespace
    * @param [in] clock_id The clock of the deadline.
    * @param [in] abstime Pointer to the deadline.
    * @return Zero, or an error number.
+   *
+   * @details
+   * A cancelled thread signals the variable once more, so it does not
+   * consume a signal which another waiter should get.
    */
   int
   cancellable_timed_wait (__posix_pthread_cond_t* cond,
@@ -146,7 +150,9 @@ namespace
   {
     posix_layer::cancellation_enter ();
     int res = timed_wait (cond, mutex, clock_id, abstime);
-    posix_layer::cancellation_leave (res == 0 || res == ETIMEDOUT);
+    posix_layer::cancellation_leave (res == 0 || res == ETIMEDOUT,
+                                     cond != nullptr ? get_cond (cond)
+                                                     : nullptr);
     return res;
   }
 } // namespace
@@ -350,8 +356,9 @@ extern "C"
    * @details
    * Releases the mutex, waits, and locks the mutex again before it
    * returns, as POSIX requires. Spurious wake-ups are possible, so the
-   * caller must test its predicate in a loop. Cannot be invoked from
-   * interrupt handlers.
+   * caller must test its predicate in a loop. A cancellation point; a
+   * cancelled thread does not consume a signal, so other waiters may see a
+   * spurious wake-up. Cannot be invoked from interrupt handlers.
    */
   int
   __posix_pthread_cond_wait (__posix_pthread_cond_t* cond,
@@ -371,7 +378,7 @@ extern "C"
 
     posix_layer::cancellation_enter ();
     int res = static_cast<int> (c->wait (*m));
-    posix_layer::cancellation_leave (true);
+    posix_layer::cancellation_leave (true, c);
     return res;
   }
 

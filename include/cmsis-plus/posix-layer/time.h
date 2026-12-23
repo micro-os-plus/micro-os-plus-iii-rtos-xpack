@@ -231,7 +231,9 @@ extern "C"
    * The notifications are `SIGEV_NONE` and `SIGEV_THREAD`; the function
    * of `SIGEV_THREAD` is called by a thread of the layer, one at a time.
    * There are no signals, so a null pointer is treated as `SIGEV_NONE`,
-   * and `SIGEV_SIGNAL` is not supported.
+   * and `SIGEV_SIGNAL` is not supported. The functions of all the timers
+   * run one at a time, in one thread; a function may end it with
+   * `pthread_exit()`, or by cancellation, which ends only that call.
    */
   int
   __posix_timer_create (clockid_t clock_id, struct sigevent* evp,
@@ -242,6 +244,9 @@ extern "C"
    * @param [in] timerid The identifier of the timer.
    * @retval 0 The timer was deleted.
    * @retval -1 The timer is not known; `errno` is `EINVAL`.
+   *
+   * @details
+   * The function does not wait for the end of a notification in progress.
    */
   int
   __posix_timer_delete (__posix_timer_t timerid);
@@ -260,7 +265,9 @@ extern "C"
    *  `errno` is `EINVAL`.
    *
    * @details
-   * The times are rounded up to a whole tick.
+   * The times are rounded up to a whole tick. A relative first expiration
+   * is delayed by one more tick, since the current one is partly elapsed,
+   * so the timer does not expire early.
    */
   int
   __posix_timer_settime (__posix_timer_t timerid, int flags,

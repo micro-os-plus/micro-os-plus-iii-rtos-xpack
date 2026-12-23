@@ -81,6 +81,8 @@ namespace
     int cancel_state;
     /** @brief True if the cancellation of the thread was requested. */
     bool cancel_pending;
+    /** @brief True if `pthread_cancel()` set the interrupted flag. */
+    bool cancel_woke;
     /** @brief The number of cancellation points where the thread is. */
     unsigned int cancel_depth;
   };
@@ -96,15 +98,145 @@ namespace
   int concurrency_level = 0;
 
   /**
+   * @name The states of a `pthread_once()` control
+   * @{
+   */
+
+  /** @brief The routine did not run, or did not complete. */
+  constexpr int once_not_run = 0;
+  /** @brief A thread runs the routine. */
+  constexpr int once_running = 1;
+  /** @brief The routine completed. */
+  constexpr int once_done = 2;
+
+  /**
+   * @}
+   */
+
+  /**
+   * @brief A call of `pthread_once()` which runs its routine.
+   *
+   * @details
+   * Allocated on the stack of the calling thread, and linked while the
+   * routine runs, to identify the recursive calls.
+   */
+  struct once_call
+  {
+    /** @brief The next call of the list. */
+    once_call* next;
+    /** @brief The control of the routine. */
+    __posix_pthread_once_t* control;
+    /** @brief The thread which runs the routine. */
+    const rtos::thread* thread;
+  };
+
+  /**
+   * @brief The calls which run a routine; protected by `once_mutex`.
+   */
+  once_call* once_calls = nullptr;
+
+  /**
    * @brief The storage of the mutex used by `pthread_once()`.
    */
   alignas (rtos::mutex) unsigned char once_mutex_storage[sizeof (rtos::mutex)];
 
   /**
-   * @brief The mutex used by `pthread_once()`, or `nullptr` before the
-   *  first use.
+   * @brief The mutex which protects the states of the controls, or
+   *  `nullptr` before the first use.
    */
   rtos::mutex* once_mutex = nullptr;
+
+  /**
+   * @brief The storage of the condition variable used by `pthread_once()`.
+   */
+  alignas (rtos::condition_variable) unsigned char once_condition_storage
+      [sizeof (rtos::condition_variable)];
+
+  /**
+   * @brief Broadcast when a routine completes, or is abandoned; `nullptr`
+   *  before the first use.
+   */
+  rtos::condition_variable* once_condition = nullptr;
+
+  /**
+   * @brief Construct the objects of `pthread_once()`, if needed.
+   */
+  void
+  init_once_objects (void)
+  {
+    if (once_mutex != nullptr)
+      {
+        return;
+      }
+
+    rtos::scheduler::critical_section cs;
+    if (once_mutex == nullptr)
+      {
+        once_condition = new (static_cast<void*> (once_condition_storage))
+            rtos::condition_variable ();
+        once_mutex = new (static_cast<void*> (once_mutex_storage))
+            rtos::mutex (os::posix_layer::uninterruptible_mutex_attributes{});
+      }
+  }
+
+  /**
+   * @brief Check if a thread runs the routine of a control.
+   * @param [in] control Pointer to the control.
+   * @param [in] thread Pointer to the thread.
+   * @return True for a recursive call.
+   *
+   * @details
+   * The caller must hold `once_mutex`.
+   */
+  bool
+  once_runs_in (const __posix_pthread_once_t* control,
+                const rtos::thread* thread)
+  {
+    for (const once_call* c = once_calls; c != nullptr; c = c->next)
+      {
+        if (c->control == control && c->thread == thread)
+          {
+            return true;
+          }
+      }
+    return false;
+  }
+
+  /**
+   * @brief Set the new state of a control, and wake up the waiting calls.
+   * @param [in] call Pointer to the call which ran the routine.
+   * @param [in] state The new state.
+   */
+  void
+  once_finish (once_call* call, int state)
+  {
+    once_mutex->lock ();
+    for (once_call** pp = &once_calls; *pp != nullptr; pp = &(*pp)->next)
+      {
+        if (*pp == call)
+          {
+            *pp = call->next;
+            break;
+          }
+      }
+    call->control->state = state;
+    once_condition->broadcast ();
+    once_mutex->unlock ();
+  }
+
+  /**
+   * @brief Cleanup handler of `pthread_once()`.
+   * @param [in] arg Pointer to the call.
+   *
+   * @details
+   * Called if the thread is cancelled, or calls `pthread_exit()`, in the
+   * routine; the control is left as if `pthread_once()` was never called.
+   */
+  void
+  once_abandon (void* arg)
+  {
+    once_finish (static_cast<once_call*> (arg), once_not_run);
+  }
 
   /**
    * @brief The core thread of a record.
@@ -210,6 +342,10 @@ namespace
     record* r = static_cast<record*> (args);
     r->thread = &rtos::this_thread::thread ();
     void* value = r->start (r->arg);
+    {
+      rtos::interrupts::critical_section ics;
+      r->cancel_state = __POSIX_PTHREAD_CANCEL_DISABLE;
+    }
     os::posix_layer::run_key_destructors ();
     return value;
   }
@@ -222,6 +358,25 @@ namespace
   self_record (void)
   {
     return reinterpret_cast<record*> (__posix_pthread_self ());
+  }
+
+  /**
+   * @brief Disable the cancellation of the calling thread.
+   *
+   * @details
+   * POSIX requires it while a thread terminates, so the cancellation points
+   * of the cleanup handlers and of the destructors do not act on a pending
+   * request.
+   */
+  void
+  disable_cancellation (void)
+  {
+    record* r = self_record ();
+    if (r != nullptr)
+      {
+        rtos::interrupts::critical_section ics;
+        r->cancel_state = __POSIX_PTHREAD_CANCEL_DISABLE;
+      }
   }
 
   /**
@@ -278,6 +433,7 @@ namespace
       rtos::interrupts::critical_section ics;
       r->cancel_state = __POSIX_PTHREAD_CANCEL_DISABLE;
       r->cancel_pending = false;
+      r->cancel_woke = false;
     }
     rtos::this_thread::thread ().interrupt (false);
     __posix_pthread_exit (__POSIX_PTHREAD_CANCELED);
@@ -310,7 +466,7 @@ namespace os::posix_layer
   }
 
   void
-  cancellation_leave (bool interrupted)
+  cancellation_leave (bool interrupted, rtos::condition_variable* signalled)
   {
     record* r = self_record ();
     if (r == nullptr)
@@ -319,6 +475,7 @@ namespace os::posix_layer
       }
 
     bool act;
+    bool clear = false;
     {
       rtos::interrupts::critical_section ics;
       if (r->cancel_depth != 0)
@@ -327,12 +484,44 @@ namespace os::posix_layer
         }
       act = interrupted && r->cancel_pending
             && r->cancel_state == __POSIX_PTHREAD_CANCEL_ENABLE;
+      // An outer cancellation point still needs the interruption.
+      if (!act && r->cancel_depth == 0)
+        {
+          clear = r->cancel_woke;
+          r->cancel_woke = false;
+        }
     }
 
     if (act)
       {
+        // The signal which may have woken up this thread is passed on.
+        if (signalled != nullptr)
+          {
+            signalled->signal ();
+          }
         cancel_exit (r);
       }
+
+    if (clear)
+      {
+        rtos::this_thread::thread ().interrupt (false);
+      }
+  }
+
+  void
+  cancellation_reset (void)
+  {
+    record* r = self_record ();
+    if (r == nullptr)
+      {
+        return;
+      }
+
+    rtos::interrupts::critical_section ics;
+    r->cancel_state = __POSIX_PTHREAD_CANCEL_ENABLE;
+    r->cancel_pending = false;
+    r->cancel_woke = false;
+    r->cancel_depth = 0;
   }
 
   void**
@@ -409,7 +598,7 @@ extern "C"
         record{ nullptr,       nullptr, nullptr,
                 start_routine, arg,     detached,
                 nullptr,       nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
-                false,         0 };
+                false,         false,   0 };
     if (r == nullptr)
       {
         return EAGAIN;
@@ -516,12 +705,14 @@ extern "C"
    * @param [in] value_ptr The value for `pthread_join()`.
    *
    * @details
-   * The cleanup handlers and the thread-specific data destructors are
-   * not supported yet. Cannot be invoked from interrupt handlers.
+   * The cancellation is disabled, then the cleanup handlers are called,
+   * and then the destructors of the thread-specific data. Cannot be
+   * invoked from interrupt handlers.
    */
   void
   __posix_pthread_exit (void* value_ptr)
   {
+    disable_cancellation ();
     run_cleanup_handlers ();
     os::posix_layer::run_key_destructors ();
     rtos::this_thread::exit (value_ptr);
@@ -629,7 +820,7 @@ extern "C"
         record{ nullptr, me,      nullptr,
                 nullptr, nullptr, false,
                 nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
-                false,   0 };
+                false,   false,   0 };
     if (r == nullptr)
       {
         return 0;
@@ -777,10 +968,13 @@ extern "C"
    * @retval EINVAL A pointer is null.
    *
    * @details
-   * The threads which call the function while the routine runs, wait
-   * for it to complete. A routine that calls `pthread_once()` for the
-   * same control returns immediately. Cannot be invoked from interrupt
-   * handlers.
+   * The threads which call the function while the routine of the same
+   * control runs, wait for it to complete; the routines of other controls
+   * are not affected. A routine that calls `pthread_once()` for the same
+   * control returns immediately. If the thread which runs the routine is
+   * cancelled, or calls `pthread_exit()`, the control is left as if the
+   * function was never called, and one of the waiting threads, or the next
+   * caller, runs the routine. Cannot be invoked from interrupt handlers.
    */
   int
   __posix_pthread_once (__posix_pthread_once_t* once_control,
@@ -791,33 +985,47 @@ extern "C"
         return EINVAL;
       }
 
-    if (once_control->state == 2)
+    if (once_control->state == once_done)
       {
         return 0;
       }
 
-    if (once_mutex == nullptr)
-      {
-        rtos::scheduler::critical_section cs;
-        if (once_mutex == nullptr)
-          {
-            rtos::mutex::attributes attr;
-            attr.mx_type = rtos::mutex::type::recursive;
-            attr.mx_protocol = rtos::mutex::protocol::none;
-            attr.mx_interruptible = false;
-            once_mutex = new (static_cast<void*> (once_mutex_storage))
-                rtos::mutex (attr);
-          }
-      }
+    init_once_objects ();
 
-    once_mutex->lock ();
-    if (once_control->state == 0)
-      {
-        once_control->state = 1;
-        init_routine ();
-        once_control->state = 2;
-      }
-    once_mutex->unlock ();
+    once_call call{ nullptr, once_control, &rtos::this_thread::thread () };
+    {
+      os::posix_layer::interruption_deferrer deferrer;
+
+      once_mutex->lock ();
+      while (once_control->state == once_running)
+        {
+          if (once_runs_in (once_control, call.thread))
+            {
+              once_mutex->unlock ();
+              return 0;
+            }
+          deferrer.defer ();
+          once_condition->wait (*once_mutex);
+        }
+
+      if (once_control->state == once_done)
+        {
+          once_mutex->unlock ();
+          return 0;
+        }
+
+      once_control->state = once_running;
+      call.next = once_calls;
+      once_calls = &call;
+      once_mutex->unlock ();
+    }
+
+    __posix_pthread_cleanup_t cleanup;
+    __posix_pthread_cleanup_push (&cleanup, once_abandon, &call);
+    init_routine ();
+    __posix_pthread_cleanup_pop (&cleanup, 0);
+
+    once_finish (&call, once_done);
     return 0;
   }
 
@@ -860,31 +1068,35 @@ extern "C"
   int
   __posix_pthread_cancel (__posix_pthread_t thread)
   {
-    record* r;
-    rtos::thread* th;
-    {
-      rtos::scheduler::critical_section cs;
-      r = find (thread);
-      if (r == nullptr)
-        {
-          return ESRCH;
-        }
-      if (r->start == nullptr)
-        {
-          return ENOTSUP;
-        }
-      th = core_thread (r);
-    }
+    // With the scheduler locked, the target cannot leave the cancellation
+    // point between the test and the interruption, and its record cannot
+    // be released.
+    rtos::scheduler::critical_section cs;
+    record* r = find (thread);
+    if (r == nullptr)
+      {
+        return ESRCH;
+      }
+    if (r->start == nullptr)
+      {
+        return ENOTSUP;
+      }
+    rtos::thread* th = core_thread (r);
 
     bool wake;
     {
       rtos::interrupts::critical_section ics;
       r->cancel_pending = true;
       wake = r->cancel_depth != 0
-             && r->cancel_state == __POSIX_PTHREAD_CANCEL_ENABLE;
+             && r->cancel_state == __POSIX_PTHREAD_CANCEL_ENABLE
+             && th != nullptr && th != &rtos::this_thread::thread ();
+      if (wake)
+        {
+          r->cancel_woke = true;
+        }
     }
 
-    if (wake && th != nullptr && th != &rtos::this_thread::thread ())
+    if (wake)
       {
         th->interrupt (true);
       }

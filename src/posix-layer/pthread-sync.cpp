@@ -66,7 +66,7 @@ namespace
     }
 
     /** @brief The mutex that protects the members. */
-    rtos::mutex mutex;
+    rtos::mutex mutex{ os::posix_layer::uninterruptible_mutex_attributes{} };
     /** @brief Signalled when the barrier opens. */
     rtos::condition_variable condition;
     /** @brief The number of threads that open the barrier. */
@@ -83,7 +83,7 @@ namespace
   struct rwlock_object
   {
     /** @brief The mutex that protects the members. */
-    rtos::mutex mutex;
+    rtos::mutex mutex{ os::posix_layer::uninterruptible_mutex_attributes{} };
     /** @brief Signalled when the lock is released. */
     rtos::condition_variable condition;
     /** @brief The number of readers that hold the lock. */
@@ -167,6 +167,7 @@ namespace
         return EINVAL;
       }
 
+    posix_layer::interruption_deferrer deferrer;
     o->mutex.lock ();
     for (;;)
       {
@@ -188,6 +189,7 @@ namespace
             o->waiting_writers++;
           }
 
+        deferrer.defer ();
         int res = static_cast<int> (
             timed ? o->condition.wait_until (
                         o->mutex,
@@ -458,6 +460,7 @@ extern "C"
         return EINVAL;
       }
 
+    posix_layer::interruption_deferrer deferrer;
     o->mutex.lock ();
     const unsigned int generation = o->generation;
     if (++o->waiting == o->count)
@@ -471,6 +474,7 @@ extern "C"
 
     while (generation == o->generation)
       {
+        deferrer.defer ();
         o->condition.wait (o->mutex);
       }
     o->mutex.unlock ();
