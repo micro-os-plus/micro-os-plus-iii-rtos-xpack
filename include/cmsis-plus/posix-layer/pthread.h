@@ -89,6 +89,33 @@ extern "C"
    */
 
   int
+  __posix_pthread_mutexattr_getrobust (const __posix_pthread_mutexattr_t* attr,
+                                       int* robust);
+
+  int
+  __posix_pthread_mutexattr_setrobust (__posix_pthread_mutexattr_t* attr,
+                                       int robust);
+
+  int
+  __posix_pthread_mutexattr_getprioceiling (
+      const __posix_pthread_mutexattr_t* attr, int* prioceiling);
+
+  int
+  __posix_pthread_mutexattr_setprioceiling (__posix_pthread_mutexattr_t* attr,
+                                            int prioceiling);
+
+  int
+  __posix_pthread_mutex_getprioceiling (const __posix_pthread_mutex_t* mutex,
+                                        int* prioceiling);
+
+  int
+  __posix_pthread_mutex_setprioceiling (__posix_pthread_mutex_t* mutex,
+                                        int prioceiling, int* old_ceiling);
+
+  int
+  __posix_pthread_mutex_consistent (__posix_pthread_mutex_t* mutex);
+
+  int
   __posix_pthread_mutex_init (__posix_pthread_mutex_t* mutex,
                               const __posix_pthread_mutexattr_t* attr);
 

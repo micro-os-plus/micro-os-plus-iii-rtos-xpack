@@ -101,11 +101,14 @@ extern "C"
    * @param [in] attr Pointer to the attributes, or `nullptr` for the
    *  defaults.
    * @retval 0 The mutex was initialised.
-   * @retval EINVAL A pointer is null.
+   * @retval EINVAL A pointer is null, or the priority ceiling of a
+   *  protect mutex is not valid.
    *
    * @details
    * The mutex is constructed in the storage of the layer type, with the
-   * type and the protocol of the attributes. The protocol defaults to
+   * type, the protocol, the robustness, and, for the protocol
+   * `PTHREAD_PRIO_PROTECT`, the priority ceiling of the attributes. The
+   * protocol defaults to
    * `PTHREAD_PRIO_NONE`, as POSIX requires. The mutex is not
    * interruptible.
    */
@@ -124,6 +127,22 @@ extern "C"
     a.mx_protocol = static_cast<rtos::mutex::protocol_t> (
         attr != nullptr ? attr->protocol : __POSIX_PTHREAD_PRIO_NONE);
     a.mx_interruptible = false;
+    if (attr != nullptr)
+      {
+        a.mx_robustness
+            = static_cast<rtos::mutex::robustness_t> (attr->robust);
+        if (attr->protocol == __POSIX_PTHREAD_PRIO_PROTECT)
+          {
+            // The constructor asserts the range.
+            if (attr->prioceiling < __POSIX_SCHED_PRIORITY_MIN
+                || attr->prioceiling > __POSIX_SCHED_PRIORITY_MAX)
+              {
+                return EINVAL;
+              }
+            a.mx_priority_ceiling
+                = static_cast<rtos::thread::priority_t> (attr->prioceiling);
+          }
+      }
 
     new (static_cast<void*> (mutex->storage)) rtos::mutex (a);
     mutex->state = __POSIX_PTHREAD_MUTEX_STATE_READY;
@@ -180,6 +199,11 @@ extern "C"
    * @retval EDEADLK The mutex is error-checking, and is already owned by
    *  the calling thread.
    * @retval EAGAIN The recursive count is at the maximum.
+   * @retval EOWNERDEAD The mutex is robust, and its previous owner
+   *  terminated while holding it; the mutex is locked, and the new owner
+   *  must call `pthread_mutex_consistent()`.
+   * @retval ENOTRECOVERABLE The state protected by the mutex is not
+   *  recoverable.
    *
    * @details
    * Blocks until the mutex is available. Cannot be invoked from
@@ -272,6 +296,117 @@ extern "C"
   {
     return __posix_pthread_mutex_clocklock (
         mutex, static_cast<clockid_t> (__POSIX_CLOCK_REALTIME), abstime);
+  }
+
+  /**
+   * @brief Get the priority ceiling of a mutex.
+   * @param [in] mutex Pointer to the mutex.
+   * @param [out] prioceiling Pointer to the result.
+   * @retval 0 The priority ceiling was returned.
+   * @retval EINVAL A pointer is null, the mutex was destroyed, or its
+   *  protocol is not `PTHREAD_PRIO_PROTECT`.
+   *
+   * @details
+   * The mutex is not locked by the call.
+   */
+  int
+  __posix_pthread_mutex_getprioceiling (const __posix_pthread_mutex_t* mutex,
+                                        int* prioceiling)
+  {
+    if (mutex == nullptr || prioceiling == nullptr)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex* m = get_mutex (const_cast<__posix_pthread_mutex_t*> (mutex));
+    if (m == nullptr || m->protocol () != rtos::mutex::protocol::protect)
+      {
+        return EINVAL;
+      }
+
+    *prioceiling = static_cast<int> (m->prio_ceiling ());
+    return 0;
+  }
+
+  /**
+   * @brief Set the priority ceiling of a mutex.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @param [in] prioceiling The new priority ceiling.
+   * @param [out] old_ceiling Pointer to the previous ceiling, or
+   *  `nullptr`.
+   * @retval 0 The priority ceiling was set.
+   * @retval EINVAL The mutex pointer is null, the mutex was destroyed,
+   *  its protocol is not `PTHREAD_PRIO_PROTECT`, or the priority is
+   *  outside the range of the thread priorities.
+   *
+   * @details
+   * The core locks the mutex while it changes the ceiling, so the call
+   * can block.
+   */
+  int
+  __posix_pthread_mutex_setprioceiling (__posix_pthread_mutex_t* mutex,
+                                        int prioceiling, int* old_ceiling)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    if (prioceiling < __POSIX_SCHED_PRIORITY_MIN
+        || prioceiling > __POSIX_SCHED_PRIORITY_MAX)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex* m = get_mutex (mutex);
+    if (m == nullptr || m->protocol () != rtos::mutex::protocol::protect)
+      {
+        return EINVAL;
+      }
+
+    rtos::thread::priority_t old = 0;
+    int res = static_cast<int> (m->prio_ceiling (
+        static_cast<rtos::thread::priority_t> (prioceiling), &old));
+    if (res == 0 && old_ceiling != nullptr)
+      {
+        *old_ceiling = static_cast<int> (old);
+      }
+    return res;
+  }
+
+  /**
+   * @brief Mark the state protected by a robust mutex as consistent.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @retval 0 The mutex was marked as consistent.
+   * @retval EINVAL The pointer is null, the mutex was destroyed, it is
+   *  not robust, or it does not protect an inconsistent state.
+   *
+   * @details
+   * To be called by the owner that received `EOWNERDEAD`, before
+   * unlocking the mutex; otherwise the mutex becomes unrecoverable.
+   */
+  int
+  __posix_pthread_mutex_consistent (__posix_pthread_mutex_t* mutex)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex* m = get_mutex (mutex);
+    if (m == nullptr)
+      {
+        return EINVAL;
+      }
+
+    // The core asserts these conditions, POSIX requires `EINVAL`.
+    if (m->robustness () != rtos::mutex::robustness::robust
+        || m->is_consistent ())
+      {
+        return EINVAL;
+      }
+
+    return static_cast<int> (m->consistent ());
   }
 
   /**

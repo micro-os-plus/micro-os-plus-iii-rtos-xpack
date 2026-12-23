@@ -311,6 +311,15 @@ plan of 8.0.0, or wait for 8.1.0:
   `<sys/types.h>`, which they include themselves, so the storage is a number of
   pointer-sized words (`OS_INTEGER_POSIX_LAYER_MUTEX_STORAGE_WORDS`, 16 by
   default), checked by a `static_assert` in the sources;
+- **`pthread_mutex_consistent()`:** the core asserts, in the debug builds, that
+  the mutex is robust and inconsistent, instead of only returning `EINVAL`, so
+  the layer tests both conditions first; the second one needed the new public
+  `mutex::is_consistent()`, the only change of the core made for the layer so
+  far;
+- **the priorities:** the priorities of the layer are the values of the core
+  (`__POSIX_SCHED_PRIORITY_MIN` is `thread::priority::lowest`, and
+  `__POSIX_SCHED_PRIORITY_MAX` is `thread::priority::highest`, checked by
+  `static_assert`), which the `sched_*` functions will also use;
 - **the scheduling policy:** decided: `SCHED_FIFO` is accepted and runs as
   `SCHED_RR` (see the decisions);
 - **`timer_gettime()`:** the core has no remaining time of a timer; the layer

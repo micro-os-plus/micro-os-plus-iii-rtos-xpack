@@ -53,6 +53,12 @@
 #define PTHREAD_MUTEX_RECURSIVE __POSIX_PTHREAD_MUTEX_RECURSIVE
 #define PTHREAD_MUTEX_DEFAULT __POSIX_PTHREAD_MUTEX_DEFAULT
 
+// Some hosts (macOS) do not define the robust mutex constants.
+#undef PTHREAD_MUTEX_STALLED
+#undef PTHREAD_MUTEX_ROBUST
+#define PTHREAD_MUTEX_STALLED __POSIX_PTHREAD_MUTEX_STALLED
+#define PTHREAD_MUTEX_ROBUST __POSIX_PTHREAD_MUTEX_ROBUST
+
 #undef PTHREAD_PRIO_NONE
 #undef PTHREAD_PRIO_INHERIT
 #undef PTHREAD_PRIO_PROTECT
@@ -66,6 +72,17 @@
 #define pthread_mutexattr_settype __posix_pthread_mutexattr_settype
 #define pthread_mutexattr_getprotocol __posix_pthread_mutexattr_getprotocol
 #define pthread_mutexattr_setprotocol __posix_pthread_mutexattr_setprotocol
+
+#define pthread_mutexattr_getrobust __posix_pthread_mutexattr_getrobust
+#define pthread_mutexattr_setrobust __posix_pthread_mutexattr_setrobust
+#define pthread_mutexattr_getprioceiling \
+  __posix_pthread_mutexattr_getprioceiling
+#define pthread_mutexattr_setprioceiling \
+  __posix_pthread_mutexattr_setprioceiling
+
+#define pthread_mutex_getprioceiling __posix_pthread_mutex_getprioceiling
+#define pthread_mutex_setprioceiling __posix_pthread_mutex_setprioceiling
+#define pthread_mutex_consistent __posix_pthread_mutex_consistent
 
 #define pthread_mutex_init __posix_pthread_mutex_init
 #define pthread_mutex_destroy __posix_pthread_mutex_destroy

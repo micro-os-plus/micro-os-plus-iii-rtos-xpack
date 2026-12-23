@@ -617,6 +617,19 @@ namespace os
       robustness (void);
 
       /**
+       * @brief Check if the protected state is consistent.
+       * @retval true The state is consistent.
+       * @retval false The owner terminated while holding the mutex, and
+       *  `consistent()` was not called yet.
+       *
+       * @details
+       * Allows the callers to avoid the assertion of `consistent()`
+       * for a mutex that does not protect an inconsistent state.
+       */
+      bool
+      is_consistent (void) const;
+
+      /**
        * @brief Reset the mutex.
        * @par Parameters
        *  None.
@@ -947,6 +960,16 @@ namespace os
     mutex::robustness (void)
     {
       return robustness_;
+    }
+
+    /**
+     * @details
+     * Always true for the mutexes which are not robust.
+     */
+    inline bool
+    mutex::is_consistent (void) const
+    {
+      return consistent_;
     }
 
     // ========================================================================

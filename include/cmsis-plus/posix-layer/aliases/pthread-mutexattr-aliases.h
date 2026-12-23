@@ -44,6 +44,22 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_pthread_mutexattr_setprotocol")))
   pthread_mutexattr_setprotocol (pthread_mutexattr_t* attr, int protocol);
 
+  int __attribute__ ((weak, alias ("__posix_pthread_mutexattr_getrobust")))
+  pthread_mutexattr_getrobust (const pthread_mutexattr_t* attr, int* robust);
+
+  int __attribute__ ((weak, alias ("__posix_pthread_mutexattr_setrobust")))
+  pthread_mutexattr_setrobust (pthread_mutexattr_t* attr, int robust);
+
+  int __attribute__ ((weak,
+                      alias ("__posix_pthread_mutexattr_getprioceiling")))
+  pthread_mutexattr_getprioceiling (const pthread_mutexattr_t* attr,
+                                    int* prioceiling);
+
+  int __attribute__ ((weak,
+                      alias ("__posix_pthread_mutexattr_setprioceiling")))
+  pthread_mutexattr_setprioceiling (pthread_mutexattr_t* attr,
+                                    int prioceiling);
+
 #ifdef __cplusplus
 }
 #endif

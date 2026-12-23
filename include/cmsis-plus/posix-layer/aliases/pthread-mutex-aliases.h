@@ -50,6 +50,17 @@ extern "C"
   pthread_mutex_clocklock (pthread_mutex_t* mutex, clockid_t clock_id,
                            const struct timespec* abstime);
 
+  int __attribute__ ((weak, alias ("__posix_pthread_mutex_getprioceiling")))
+  pthread_mutex_getprioceiling (const pthread_mutex_t* mutex,
+                                int* prioceiling);
+
+  int __attribute__ ((weak, alias ("__posix_pthread_mutex_setprioceiling")))
+  pthread_mutex_setprioceiling (pthread_mutex_t* mutex, int prioceiling,
+                                int* old_ceiling);
+
+  int __attribute__ ((weak, alias ("__posix_pthread_mutex_consistent")))
+  pthread_mutex_consistent (pthread_mutex_t* mutex);
+
   int __attribute__ ((weak, alias ("__posix_pthread_mutex_unlock")))
   pthread_mutex_unlock (pthread_mutex_t* mutex);
 

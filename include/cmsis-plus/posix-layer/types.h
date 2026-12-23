@@ -112,6 +112,8 @@ extern "C"
     /** @cond ignore */
     int type;
     int protocol;
+    int robust;
+    int prioceiling;
     /** @endcond */
   } __posix_pthread_mutexattr_t;
 
@@ -152,6 +154,39 @@ extern "C"
 #define __POSIX_CLOCK_REALTIME 1
   /** @brief The clock which counts from the start, and cannot be set. */
 #define __POSIX_CLOCK_MONOTONIC 4
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Mutex robustness
+   * @{
+   */
+
+  /** @brief The owner that terminates leaves the mutex locked. */
+#define __POSIX_PTHREAD_MUTEX_STALLED 0
+  /** @brief The death of the owner is reported to the next owner. */
+#define __POSIX_PTHREAD_MUTEX_ROBUST 1
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Priorities
+   *
+   * @details
+   * The priorities of the layer are the priorities of the core, and the
+   * range excludes the idle and the interrupt priorities; the sources
+   * check the values.
+   * @{
+   */
+
+  /** @brief The lowest priority of a thread. */
+#define __POSIX_SCHED_PRIORITY_MIN 32
+  /** @brief The highest priority of a thread. */
+#define __POSIX_SCHED_PRIORITY_MAX 223
 
   /**
    * @}

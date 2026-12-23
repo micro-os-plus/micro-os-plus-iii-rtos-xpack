@@ -47,6 +47,16 @@ static_assert (__POSIX_PTHREAD_PRIO_INHERIT == rtos::mutex::protocol::inherit,
 static_assert (__POSIX_PTHREAD_PRIO_PROTECT == rtos::mutex::protocol::protect,
                "the mutex protocols must match");
 
+static_assert (__POSIX_PTHREAD_MUTEX_STALLED
+                   == rtos::mutex::robustness::stalled,
+               "the mutex robustness values must match");
+static_assert (__POSIX_PTHREAD_MUTEX_ROBUST == rtos::mutex::robustness::robust,
+               "the mutex robustness values must match");
+static_assert (__POSIX_SCHED_PRIORITY_MIN == rtos::thread::priority::lowest,
+               "the priority range must match");
+static_assert (__POSIX_SCHED_PRIORITY_MAX == rtos::thread::priority::highest,
+               "the priority range must match");
+
 // ----------------------------------------------------------------------------
 
 #pragma GCC diagnostic push
@@ -78,6 +88,8 @@ extern "C"
 
     attr->type = __POSIX_PTHREAD_MUTEX_DEFAULT;
     attr->protocol = __POSIX_PTHREAD_PRIO_NONE;
+    attr->robust = __POSIX_PTHREAD_MUTEX_STALLED;
+    attr->prioceiling = __POSIX_SCHED_PRIORITY_MAX;
     return 0;
   }
 
@@ -212,6 +224,114 @@ extern "C"
       }
 
     attr->protocol = protocol;
+    return 0;
+  }
+
+  /**
+   * @brief Get the robustness of a mutex attributes object.
+   * @param [in] attr Pointer to the attributes object.
+   * @param [out] robust Pointer to the result.
+   * @retval 0 The robustness was returned.
+   * @retval EINVAL A pointer is null.
+   *
+   * @details
+   * The robustness is `PTHREAD_MUTEX_STALLED`, the default, or
+   * `PTHREAD_MUTEX_ROBUST`.
+   */
+  int
+  __posix_pthread_mutexattr_getrobust (const __posix_pthread_mutexattr_t* attr,
+                                       int* robust)
+  {
+    if (attr == nullptr || robust == nullptr)
+      {
+        return EINVAL;
+      }
+
+    *robust = attr->robust;
+    return 0;
+  }
+
+  /**
+   * @brief Set the robustness of a mutex attributes object.
+   * @param [in,out] attr Pointer to the attributes object.
+   * @param [in] robust The new robustness.
+   * @retval 0 The robustness was set.
+   * @retval EINVAL The pointer is null, or the value is not valid.
+   *
+   * @details
+   * A robust mutex reports `EOWNERDEAD` to the next owner when its owner
+   * terminates while holding it.
+   */
+  int
+  __posix_pthread_mutexattr_setrobust (__posix_pthread_mutexattr_t* attr,
+                                       int robust)
+  {
+    if (attr == nullptr)
+      {
+        return EINVAL;
+      }
+
+    if (robust != __POSIX_PTHREAD_MUTEX_STALLED
+        && robust != __POSIX_PTHREAD_MUTEX_ROBUST)
+      {
+        return EINVAL;
+      }
+
+    attr->robust = robust;
+    return 0;
+  }
+
+  /**
+   * @brief Get the priority ceiling of a mutex attributes object.
+   * @param [in] attr Pointer to the attributes object.
+   * @param [out] prioceiling Pointer to the result.
+   * @retval 0 The priority ceiling was returned.
+   * @retval EINVAL A pointer is null.
+   *
+   * @details
+   * The default is the highest priority of a thread.
+   */
+  int
+  __posix_pthread_mutexattr_getprioceiling (
+      const __posix_pthread_mutexattr_t* attr, int* prioceiling)
+  {
+    if (attr == nullptr || prioceiling == nullptr)
+      {
+        return EINVAL;
+      }
+
+    *prioceiling = attr->prioceiling;
+    return 0;
+  }
+
+  /**
+   * @brief Set the priority ceiling of a mutex attributes object.
+   * @param [in,out] attr Pointer to the attributes object.
+   * @param [in] prioceiling The new priority ceiling.
+   * @retval 0 The priority ceiling was set.
+   * @retval EINVAL The pointer is null, or the priority is outside the
+   *  range of the thread priorities.
+   *
+   * @details
+   * The ceiling is used only by mutexes with the protocol
+   * `PTHREAD_PRIO_PROTECT`.
+   */
+  int
+  __posix_pthread_mutexattr_setprioceiling (__posix_pthread_mutexattr_t* attr,
+                                            int prioceiling)
+  {
+    if (attr == nullptr)
+      {
+        return EINVAL;
+      }
+
+    if (prioceiling < __POSIX_SCHED_PRIORITY_MIN
+        || prioceiling > __POSIX_SCHED_PRIORITY_MAX)
+      {
+        return EINVAL;
+      }
+
+    attr->prioceiling = prioceiling;
     return 0;
   }
 }

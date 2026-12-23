@@ -54,6 +54,9 @@
 #define PTHREAD_MUTEX_RECURSIVE __POSIX_PTHREAD_MUTEX_RECURSIVE
 #define PTHREAD_MUTEX_DEFAULT __POSIX_PTHREAD_MUTEX_DEFAULT
 
+#define PTHREAD_MUTEX_STALLED __POSIX_PTHREAD_MUTEX_STALLED
+#define PTHREAD_MUTEX_ROBUST __POSIX_PTHREAD_MUTEX_ROBUST
+
 #define PTHREAD_PRIO_NONE __POSIX_PTHREAD_PRIO_NONE
 #define PTHREAD_PRIO_INHERIT __POSIX_PTHREAD_PRIO_INHERIT
 #define PTHREAD_PRIO_PROTECT __POSIX_PTHREAD_PRIO_PROTECT
@@ -86,6 +89,31 @@ extern "C"
 
   int
   pthread_mutexattr_setprotocol (pthread_mutexattr_t* attr, int protocol);
+
+  int
+  pthread_mutexattr_getrobust (const pthread_mutexattr_t* attr, int* robust);
+
+  int
+  pthread_mutexattr_setrobust (pthread_mutexattr_t* attr, int robust);
+
+  int
+  pthread_mutexattr_getprioceiling (const pthread_mutexattr_t* attr,
+                                    int* prioceiling);
+
+  int
+  pthread_mutexattr_setprioceiling (pthread_mutexattr_t* attr,
+                                    int prioceiling);
+
+  int
+  pthread_mutex_getprioceiling (const pthread_mutex_t* mutex,
+                                int* prioceiling);
+
+  int
+  pthread_mutex_setprioceiling (pthread_mutex_t* mutex, int prioceiling,
+                                int* old_ceiling);
+
+  int
+  pthread_mutex_consistent (pthread_mutex_t* mutex);
 
   int
   pthread_mutex_init (pthread_mutex_t* mutex, const pthread_mutexattr_t* attr);
