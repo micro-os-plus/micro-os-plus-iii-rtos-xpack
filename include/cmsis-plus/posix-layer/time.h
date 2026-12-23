@@ -267,7 +267,9 @@ extern "C"
    * @details
    * The times are rounded up to a whole tick. A relative first expiration
    * is delayed by one more tick, since the current one is partly elapsed,
-   * so the timer does not expire early.
+   * so the timer does not expire early. An interval longer than
+   * 2<sup>32</sup> - 1 ticks, the longest duration of the core, is also
+   * rounded up to a multiple of the number of core periods which it needs.
    */
   int
   __posix_timer_settime (__posix_timer_t timerid, int flags,

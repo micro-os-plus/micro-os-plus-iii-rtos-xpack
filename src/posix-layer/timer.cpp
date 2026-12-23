@@ -90,6 +90,24 @@ namespace
     volatile bool deleted;
   };
 
+  /**
+   * @brief The longest core duration, in ticks.
+   *
+   * @details
+   * The core durations have 32 bits, while the time stamps have 64.
+   */
+  constexpr uint64_t max_duration
+      = std::numeric_limits<rtos::clock::duration_t>::max ();
+
+  /**
+   * @brief The longest sleep, time, or interval of the layer, in ticks.
+   *
+   * @details
+   * Longer ones are shortened to it, so that the sums with the time stamps
+   * do not overflow; no program can tell the difference.
+   */
+  constexpr uint64_t max_ticks = std::numeric_limits<uint64_t>::max () / 2;
+
   /** @brief The list of the records; protected by the scheduler lock. */
   record* timers = nullptr;
 
@@ -110,12 +128,20 @@ namespace
    * @details
    * Called from the interrupt of the system clock. It updates the time
    * of the next expiration, and, for `SIGEV_THREAD`, counts the
-   * expiration and wakes up the notification thread.
+   * expiration and wakes up the notification thread. The core timer of a
+   * time longer than the core durations expires also before the deadline,
+   * and after the end of a timer armed only once; these expirations are
+   * ignored.
    */
   void
   expired (rtos::timer::func_args_t args)
   {
     record* r = static_cast<record*> (args);
+    if (!r->armed || rtos::sysclock.now () < r->deadline)
+      {
+        return;
+      }
+
     if (r->interval != 0)
       {
         r->deadline += r->interval;
@@ -362,24 +388,22 @@ namespace
    * @return Zero, or `EINTR`.
    *
    * @details
-   * The core sleeps up to one tick less than requested, so one is added.
+   * The sleep is until a time stamp, since the core durations, with 32
+   * bits, are too short for long sleeps. The current tick is partly
+   * elapsed, so one more is needed.
    */
   int
   sleep_ticks (uint64_t ticks, timespec* rmtp)
   {
-    const uint64_t max_duration
-        = std::numeric_limits<rtos::clock::duration_t>::max ();
-    const uint64_t start = rtos::sysclock.now ();
-    const uint64_t duration = ticks >= max_duration ? max_duration : ticks + 1;
+    const uint64_t end
+        = rtos::sysclock.now () + (ticks < max_ticks ? ticks : max_ticks);
 
-    rtos::result_t res = rtos::sysclock.sleep_for (
-        static_cast<rtos::clock::duration_t> (duration));
+    rtos::result_t res = rtos::sysclock.sleep_until (end + 1);
     if (res == EINTR)
       {
         if (rmtp != nullptr)
           {
             const uint64_t now = rtos::sysclock.now ();
-            const uint64_t end = start + ticks;
             __posix_ticks_to_timespec (end > now ? end - now : 0, rmtp);
           }
         return EINTR;
@@ -688,21 +712,40 @@ extern "C"
         first = 1;
       }
 
-    const uint64_t max_duration
-        = std::numeric_limits<rtos::clock::duration_t>::max ();
-    if (first > max_duration)
+    if (first > max_ticks)
       {
-        first = max_duration;
+        first = max_ticks;
       }
     // The current tick is partly elapsed, so one more is needed for a
     // relative timer not to expire early, as in `sleep_ticks()`.
-    if (flags == 0 && first < max_duration)
+    if (flags == 0)
       {
         ++first;
       }
-    if (interval > max_duration)
+    if (interval > max_ticks)
       {
-        interval = max_duration;
+        interval = max_ticks;
+      }
+
+    // The core durations have 32 bits, and a core timer cannot be restarted
+    // from its function. For longer times the core timer is periodic, and
+    // expires several times before the deadline; `expired()` ignores these
+    // expirations. All the deadlines must be among the core expirations, so
+    // the interval is a multiple of the core period, to which it is rounded
+    // up.
+    uint64_t period = max_duration;
+    if (interval != 0)
+      {
+        const uint64_t parts = (interval - 1) / max_duration + 1;
+        period = (interval - 1) / parts + 1;
+        interval = period * parts;
+      }
+    uint64_t core_first = first;
+    uint64_t core_interval = interval != 0 ? period : 0;
+    if (first > max_duration)
+      {
+        core_first = (first - 1) % period + 1;
+        core_interval = period;
       }
 
     {
@@ -712,8 +755,8 @@ extern "C"
       r->armed = true;
     }
 
-    r->object->start (static_cast<rtos::clock::duration_t> (first),
-                      static_cast<rtos::clock::duration_t> (interval));
+    r->object->start (static_cast<rtos::clock::duration_t> (core_first),
+                      static_cast<rtos::clock::duration_t> (core_interval));
     return 0;
   }
 

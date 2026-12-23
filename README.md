@@ -307,6 +307,9 @@ The incompatible changes, in reverse chronological order, are:
     stopping the other notifications
   - the first expiration of a relative timer is one tick later, so that it is
     never early
+  - sleeps and timers longer than 2^32 - 1 ticks, about 49.7 days at 1000 Hz,
+    are no longer shortened to that; an interval as long as this is rounded up
+    by a few ticks
 - v8.0.0: the architecture dependent code moved to the ports
   - the RTOS requires an architecture port 3.0.0 or later (Cortex-M or
     synthetic POSIX), and these ports require the RTOS 8.0.0; they must
