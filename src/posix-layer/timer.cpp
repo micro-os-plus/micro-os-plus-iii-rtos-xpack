@@ -536,18 +536,14 @@ extern "C"
         return fail (EAGAIN);
       }
 
-    record* r;
-    {
-      // The global operator new uses the application memory resource.
-      posix_layer::no_out_of_memory_handler quiet{
-        estd::pmr::get_default_resource ()
-      };
-      r = new (std::nothrow)
-          record{ nullptr, nullptr, function,
-                  value,   0,       0,
-                  0,       0,       static_cast<int> (clock_id),
-                  false,   false,   false };
-    }
+    record* r = posix_layer::try_new ([&]
+      {
+        return new (std::nothrow)
+            record{ nullptr, nullptr, function,
+                    value,   0,       0,
+                    0,       0,       static_cast<int> (clock_id),
+                    false,   false,   false };
+      });
     if (r == nullptr)
       {
         return fail (EAGAIN);

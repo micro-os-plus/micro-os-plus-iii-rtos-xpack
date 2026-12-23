@@ -97,22 +97,25 @@ namespace
   /**
    * @brief Get the object of a read-write lock, creating it if needed.
    * @param [in,out] rw Pointer to the lock.
-   * @return The object, or `nullptr` if the lock was destroyed, or there
-   *  is no memory.
+   * @param [out] object The object of the lock.
+   * @retval 0 The object was stored.
+   * @retval EINVAL The lock was destroyed, or not initialised.
+   * @retval ENOMEM There is no memory for the object.
    *
    * @details
    * A lock initialised with the static initialiser is constructed by the
    * first function that uses it.
    */
-  rwlock_object*
-  get_rwlock (__posix_pthread_rwlock_t* rw)
+  int
+  get_rwlock (__posix_pthread_rwlock_t* rw, rwlock_object*& object)
   {
     if (rw->state == __POSIX_STATE_STATIC)
       {
-        rwlock_object* created = new (std::nothrow) rwlock_object;
+        rwlock_object* created = os::posix_layer::try_new ([]
+          { return new (std::nothrow) rwlock_object; });
         if (created == nullptr)
           {
-            return nullptr;
+            return ENOMEM;
           }
 
         bool lost = false;
@@ -134,9 +137,13 @@ namespace
           }
       }
 
-    return rw->state == __POSIX_STATE_READY
-               ? static_cast<rwlock_object*> (rw->storage[0])
-               : nullptr;
+    if (rw->state != __POSIX_STATE_READY)
+      {
+        return EINVAL;
+      }
+
+    object = static_cast<rwlock_object*> (rw->storage[0]);
+    return 0;
   }
 
   /**
@@ -161,10 +168,11 @@ namespace
         return EINVAL;
       }
 
-    rwlock_object* o = get_rwlock (rw);
-    if (o == nullptr)
+    rwlock_object* o = nullptr;
+    const int error = get_rwlock (rw, o);
+    if (error != 0)
       {
-        return EINVAL;
+        return error;
       }
 
     posix_layer::interruption_deferrer deferrer;
@@ -395,7 +403,8 @@ extern "C"
         return ENOTSUP;
       }
 
-    barrier_object* o = new (std::nothrow) barrier_object (count);
+    barrier_object* o = os::posix_layer::try_new ([&]
+      { return new (std::nothrow) barrier_object (count); });
     if (o == nullptr)
       {
         return ENOMEM;
@@ -595,7 +604,8 @@ extern "C"
         return ENOTSUP;
       }
 
-    rwlock_object* o = new (std::nothrow) rwlock_object;
+    rwlock_object* o = os::posix_layer::try_new ([]
+      { return new (std::nothrow) rwlock_object; });
     if (o == nullptr)
       {
         return ENOMEM;
@@ -655,6 +665,8 @@ extern "C"
    * @param [in,out] rwlock Pointer to the lock.
    * @retval 0 The lock was acquired.
    * @retval EINVAL The lock is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * Waits while a writer holds the lock, or waits for it. Cannot be
@@ -672,6 +684,8 @@ extern "C"
    * @retval 0 The lock was acquired.
    * @retval EBUSY The lock cannot be acquired without waiting.
    * @retval EINVAL The lock is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * Does not wait.
@@ -689,6 +703,8 @@ extern "C"
    * @retval 0 The lock was acquired.
    * @retval ETIMEDOUT The deadline expired.
    * @retval EINVAL The lock or the deadline is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * The deadline is absolute.
@@ -710,6 +726,8 @@ extern "C"
    * @retval 0 The lock was acquired.
    * @retval ETIMEDOUT The deadline expired.
    * @retval EINVAL The lock, the clock, or the deadline is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * The deadline is absolute.
@@ -727,6 +745,8 @@ extern "C"
    * @param [in,out] rwlock Pointer to the lock.
    * @retval 0 The lock was acquired.
    * @retval EINVAL The lock is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * Waits while any thread holds the lock. Cannot be invoked from
@@ -744,6 +764,8 @@ extern "C"
    * @retval 0 The lock was acquired.
    * @retval EBUSY The lock cannot be acquired without waiting.
    * @retval EINVAL The lock is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * Does not wait.
@@ -761,6 +783,8 @@ extern "C"
    * @retval 0 The lock was acquired.
    * @retval ETIMEDOUT The deadline expired.
    * @retval EINVAL The lock or the deadline is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * The deadline is absolute.
@@ -782,6 +806,8 @@ extern "C"
    * @retval 0 The lock was acquired.
    * @retval ETIMEDOUT The deadline expired.
    * @retval EINVAL The lock, the clock, or the deadline is not valid.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * The deadline is absolute.
@@ -800,6 +826,8 @@ extern "C"
    * @retval 0 The lock was released.
    * @retval EINVAL The lock is not valid.
    * @retval EPERM The lock is not held.
+   * @retval ENOMEM There is no memory for the object of a lock initialised
+   *  with the static initialiser.
    *
    * @details
    * Releases the write lock, or one of the read locks, and wakes up the
@@ -813,10 +841,11 @@ extern "C"
         return EINVAL;
       }
 
-    rwlock_object* o = get_rwlock (rwlock);
-    if (o == nullptr)
+    rwlock_object* o = nullptr;
+    const int error = get_rwlock (rwlock, o);
+    if (error != 0)
       {
-        return EINVAL;
+        return error;
       }
 
     o->mutex.lock ();

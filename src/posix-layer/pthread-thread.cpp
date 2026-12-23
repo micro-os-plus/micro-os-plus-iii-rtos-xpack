@@ -683,26 +683,22 @@ extern "C"
         ta.th_priority = rtos::this_thread::thread ().priority_assigned ();
       }
 
-    record* r;
-    {
-      // The global operator new uses the application memory resource.
-      posix_layer::no_out_of_memory_handler quiet{
-        estd::pmr::get_default_resource ()
-      };
-      r = new (std::nothrow) record{ nullptr,
-                                     nullptr,
-                                     nullptr,
-                                     start_routine,
-                                     arg,
-                                     detached,
-                                     nullptr,
-                                     nullptr,
-                                     __POSIX_PTHREAD_CANCEL_ENABLE,
-                                     false,
-                                     false,
-                                     0,
-                                     {} };
-    }
+    record* r = posix_layer::try_new ([&]
+      {
+        return new (std::nothrow) record{ nullptr,
+                                          nullptr,
+                                          nullptr,
+                                          start_routine,
+                                          arg,
+                                          detached,
+                                          nullptr,
+                                          nullptr,
+                                          __POSIX_PTHREAD_CANCEL_ENABLE,
+                                          false,
+                                          false,
+                                          0,
+                                          {} };
+      });
     if (r == nullptr)
       {
         return EAGAIN;
@@ -717,35 +713,53 @@ extern "C"
     // The thread may use the identifier at once.
     *thread = reinterpret_cast<__posix_pthread_t> (r);
 
-    // Without memory, `new` and the constructor of the core do not report
-    // the failure, so both allocations are done, and tested, here.
+    // A new thread of higher priority must not run before its record is
+    // complete, since it could terminate, and be joined, leaving the record
+    // and the object never released. The switch to it is done when the
+    // scheduler is unlocked.
     rtos::thread* object = nullptr;
-    if (ta.th_stack_address != nullptr
-        && ta.th_stack_size_bytes > rtos::thread::stack::min_size ())
-      {
-        object
-            = posix_layer::create_object<rtos::thread> ("posix", entry, r, ta);
-      }
-    else
-      {
-        // The same size as the core would allocate.
-        ta.th_stack_address = nullptr;
-        if (ta.th_stack_size_bytes <= rtos::thread::stack::min_size ())
-          {
-            ta.th_stack_size_bytes = rtos::thread::stack::default_size ();
-          }
+    {
+      rtos::scheduler::critical_section cs;
 
-        if (r->allocator.prepare (ta.th_stack_size_bytes))
-          {
-            object = posix_layer::create_object<
-                rtos::thread_allocated<prepared_stack_allocator>> (
-                "posix", entry, r, ta, r->allocator);
-            if (object == nullptr)
-              {
-                r->allocator.discard ();
-              }
-          }
-      }
+      // Without memory, `new` and the constructor of the core do not report
+      // the failure, so both allocations are done, and tested, here.
+      if (ta.th_stack_address != nullptr
+          && ta.th_stack_size_bytes > rtos::thread::stack::min_size ())
+        {
+          object = posix_layer::create_object<rtos::thread> ("posix", entry, r,
+                                                             ta);
+        }
+      else
+        {
+          // The same size as the core would allocate.
+          ta.th_stack_address = nullptr;
+          if (ta.th_stack_size_bytes <= rtos::thread::stack::min_size ())
+            {
+              ta.th_stack_size_bytes = rtos::thread::stack::default_size ();
+            }
+
+          if (r->allocator.prepare (ta.th_stack_size_bytes))
+            {
+              object = posix_layer::create_object<
+                  rtos::thread_allocated<prepared_stack_allocator>> (
+                  "posix", entry, r, ta, r->allocator);
+              if (object == nullptr)
+                {
+                  r->allocator.discard ();
+                }
+            }
+        }
+
+      if (object != nullptr)
+        {
+          r->object = object;
+          if (detached)
+            {
+              // It cannot fail for a thread that was just created.
+              object->detach ();
+            }
+        }
+    }
 
     if (object == nullptr)
       {
@@ -755,13 +769,6 @@ extern "C"
         }
         delete r;
         return EAGAIN;
-      }
-
-    r->object = object;
-    if (detached)
-      {
-        // It cannot fail for a thread that was just created.
-        object->detach ();
       }
 
     return 0;
@@ -940,12 +947,15 @@ extern "C"
         }
     }
 
-    record* r = new (std::nothrow)
-        record{ nullptr, me,      nullptr,
-                nullptr, nullptr, false,
-                nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
-                false,   false,   0,
-                {} };
+    record* r = posix_layer::try_new ([&]
+      {
+        return new (std::nothrow)
+            record{ nullptr, me,      nullptr,
+                    nullptr, nullptr, false,
+                    nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
+                    false,   false,   0,
+                    {} };
+      });
     if (r == nullptr)
       {
         return 0;

@@ -234,6 +234,25 @@ namespace os
     create_object (Args&&... args);
 
     /**
+     * @brief Allocate from the application memory, without the
+     *  out-of-memory handler.
+     * @tparam Allocation The type of the function object.
+     * @param [in] allocation A function which allocates with the nothrow
+     *  `new` operator, and returns the pointer.
+     * @return The pointer returned by the function, `nullptr` without
+     *  memory.
+     *
+     * @details
+     * The global nothrow `new` uses the application memory resource, whose
+     * handler would throw, or abort, instead of returning null. The
+     * function, including the constructor of the object, runs with the
+     * scheduler locked, so it must not block.
+     */
+    template <typename Allocation>
+    auto
+    try_new (Allocation&& allocation);
+
+    /**
      * @brief The attributes of the internal mutexes of the layer.
      *
      * @details
@@ -347,6 +366,14 @@ namespace os
           return nullptr;
         }
       return new (storage) T (std::forward<Args> (args)...);
+    }
+
+    template <typename Allocation>
+    auto
+    try_new (Allocation&& allocation)
+    {
+      no_out_of_memory_handler quiet{ estd::pmr::get_default_resource () };
+      return std::forward<Allocation> (allocation) ();
     }
 
     constexpr uninterruptible_mutex_attributes::

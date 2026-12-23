@@ -276,6 +276,37 @@ backwards incompatible changes are introduced to the public API.
 
 The incompatible changes, in reverse chronological order, are:
 
+- v8.1.0 (in preparation): the POSIX layer
+  - `condition_variable::wait()`, `timed_wait()`, and `wait_until()` return at
+    once, as for a spurious wakeup, if the interrupted flag of the thread is
+    already set; before, they ignored it. A loop which waits for a predicate
+    must clear the flag, with `thread::interrupt (false)`, or leave the loop,
+    otherwise it does not block
+  - the changes below are in the POSIX layer, which is new in this version;
+    they matter only to code which used it during its development
+  - without memory, `pthread_create()` and `timer_create()` fail with
+    `EAGAIN`, and `pthread_barrier_init()`, `pthread_rwlock_init()`,
+    `pthread_setspecific()`, and the lock functions of a statically
+    initialised read-write lock fail with `ENOMEM`; before, they aborted, or
+    threw `std::bad_alloc`. The out-of-memory hooks are not called for the
+    allocations of these functions
+  - for a thread not created with `pthread_create()`, `pthread_self()` returns
+    0 without memory, and a cleanup handler pushed then is not run by
+    `pthread_exit()`
+  - a new thread runs only after `pthread_create()` has completed its record,
+    even if its priority is higher; its stack is initialised with the
+    scheduler locked
+  - the routines of different `pthread_once()` controls are no longer
+    serialised, and a routine abandoned by a cancellation, or by
+    `pthread_exit()`, runs again at the next call
+  - a cancelled waiter of a condition variable signals it once more, so another
+    waiter may wake up spuriously
+  - the cancellation is disabled while a thread terminates
+  - `timer_delete()` does not wait for the end of a notification in progress
+  - the function of a timer notification may call `pthread_exit()`, without
+    stopping the other notifications
+  - the first expiration of a relative timer is one tick later, so that it is
+    never early
 - v8.0.0: the architecture dependent code moved to the ports
   - the RTOS requires an architecture port 3.0.0 or later (Cortex-M or
     synthetic POSIX), and these ports require the RTOS 8.0.0; they must

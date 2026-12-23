@@ -274,7 +274,8 @@ extern "C"
 
     if (*slot == nullptr)
       {
-        block* nb = new (std::nothrow) block{};
+        block* nb = os::posix_layer::try_new ([]
+          { return new (std::nothrow) block{}; });
         if (nb == nullptr)
           {
             return ENOMEM;
