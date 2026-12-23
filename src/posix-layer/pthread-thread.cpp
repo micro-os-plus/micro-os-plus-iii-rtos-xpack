@@ -23,6 +23,7 @@
 
 #include <cerrno>
 #include <cstdint>
+#include <limits>
 #include <new>
 
 // ----------------------------------------------------------------------------
@@ -47,6 +48,91 @@ using namespace os;
 
 namespace
 {
+  /**
+   * @brief The allocator of the stack of a thread of the layer, which holds
+   *  the stack before the thread is constructed.
+   *
+   * @details
+   * The constructor of the core thread cannot report that there is no
+   * memory for the stack, so the layer allocates it first, with
+   * `prepare()`, and the constructor takes it with `allocate()`. The core
+   * releases the stack when the thread terminates, as usual, with
+   * `deallocate()`; the object must exist as long as the thread.
+   */
+  class prepared_stack_allocator
+  {
+  public:
+    /** @brief The type of the elements of a stack. */
+    using value_type = rtos::thread::stack::allocation_element_t;
+
+    /**
+     * @brief Allocate the stack.
+     * @param [in] bytes The size of the stack, in bytes.
+     * @return True if there is memory for the stack.
+     */
+    bool
+    prepare (std::size_t bytes)
+    {
+      // The allocators add their overhead to the size, which must not
+      // overflow; a larger stack cannot exist anyway.
+      if (bytes > std::numeric_limits<std::size_t>::max () / 2)
+        {
+          return false;
+        }
+
+      elements_ = (bytes + sizeof (value_type) - 1) / sizeof (value_type);
+      posix_layer::no_out_of_memory_handler quiet{
+        rtos::memory::get_default_resource ()
+      };
+      stack_ = default_allocator{}.allocate (elements_);
+      return stack_ != nullptr;
+    }
+
+    /**
+     * @brief Release a stack which was not given to a thread.
+     */
+    void
+    discard (void)
+    {
+      if (stack_ != nullptr)
+        {
+          deallocate (stack_, elements_);
+          stack_ = nullptr;
+        }
+    }
+
+    /**
+     * @brief Get the prepared stack; called by the thread constructor.
+     * @param [in] elements The number of elements requested.
+     * @return The stack, or `nullptr` if it is smaller than requested.
+     */
+    value_type*
+    allocate (std::size_t elements)
+    {
+      return elements <= elements_ ? stack_ : nullptr;
+    }
+
+    /**
+     * @brief Release the stack; called when the thread terminates.
+     * @param [in] stack Pointer to the stack.
+     * @param [in] elements The number of elements of the stack.
+     */
+    void
+    deallocate (value_type* stack, std::size_t elements)
+    {
+      default_allocator{}.deallocate (stack, elements);
+    }
+
+  private:
+    /** @brief The allocator of the stacks of the core. */
+    using default_allocator = rtos::memory::allocator<value_type>;
+
+    /** @brief The prepared stack, or `nullptr`. */
+    value_type* stack_ = nullptr;
+    /** @brief The number of elements of the stack. */
+    std::size_t elements_ = 0;
+  };
+
   /**
    * @brief The record of a thread known to the layer.
    *
@@ -85,6 +171,8 @@ namespace
     bool cancel_woke;
     /** @brief The number of cancellation points where the thread is. */
     unsigned int cancel_depth;
+    /** @brief The allocator of the stack, used by the thread object. */
+    prepared_stack_allocator allocator;
   };
 
   /**
@@ -553,7 +641,8 @@ extern "C"
    * @param [in] arg The argument of the function.
    * @retval 0 The thread was created.
    * @retval EINVAL A pointer is null.
-   * @retval EAGAIN There was no memory for the thread.
+   * @retval EAGAIN There was no memory for the record, the object, or the
+   *  stack of the thread.
    *
    * @details
    * The identifier is written before the thread starts. A thread with
@@ -594,11 +683,26 @@ extern "C"
         ta.th_priority = rtos::this_thread::thread ().priority_assigned ();
       }
 
-    record* r = new (std::nothrow)
-        record{ nullptr,       nullptr, nullptr,
-                start_routine, arg,     detached,
-                nullptr,       nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
-                false,         false,   0 };
+    record* r;
+    {
+      // The global operator new uses the application memory resource.
+      posix_layer::no_out_of_memory_handler quiet{
+        estd::pmr::get_default_resource ()
+      };
+      r = new (std::nothrow) record{ nullptr,
+                                     nullptr,
+                                     nullptr,
+                                     start_routine,
+                                     arg,
+                                     detached,
+                                     nullptr,
+                                     nullptr,
+                                     __POSIX_PTHREAD_CANCEL_ENABLE,
+                                     false,
+                                     false,
+                                     0,
+                                     {} };
+    }
     if (r == nullptr)
       {
         return EAGAIN;
@@ -613,14 +717,34 @@ extern "C"
     // The thread may use the identifier at once.
     *thread = reinterpret_cast<__posix_pthread_t> (r);
 
-    rtos::thread* object;
-    if (ta.th_stack_address != nullptr)
+    // Without memory, `new` and the constructor of the core do not report
+    // the failure, so both allocations are done, and tested, here.
+    rtos::thread* object = nullptr;
+    if (ta.th_stack_address != nullptr
+        && ta.th_stack_size_bytes > rtos::thread::stack::min_size ())
       {
-        object = new rtos::thread ("posix", entry, r, ta);
+        object
+            = posix_layer::create_object<rtos::thread> ("posix", entry, r, ta);
       }
     else
       {
-        object = new rtos::thread_allocated<> ("posix", entry, r, ta);
+        // The same size as the core would allocate.
+        ta.th_stack_address = nullptr;
+        if (ta.th_stack_size_bytes <= rtos::thread::stack::min_size ())
+          {
+            ta.th_stack_size_bytes = rtos::thread::stack::default_size ();
+          }
+
+        if (r->allocator.prepare (ta.th_stack_size_bytes))
+          {
+            object = posix_layer::create_object<
+                rtos::thread_allocated<prepared_stack_allocator>> (
+                "posix", entry, r, ta, r->allocator);
+            if (object == nullptr)
+              {
+                r->allocator.discard ();
+              }
+          }
       }
 
     if (object == nullptr)
@@ -820,7 +944,8 @@ extern "C"
         record{ nullptr, me,      nullptr,
                 nullptr, nullptr, false,
                 nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
-                false,   false,   0 };
+                false,   false,   0,
+                {} };
     if (r == nullptr)
       {
         return 0;

@@ -536,18 +536,30 @@ extern "C"
         return fail (EAGAIN);
       }
 
-    record* r = new (std::nothrow)
-        record{ nullptr, nullptr, function,
-                value,   0,       0,
-                0,       0,       static_cast<int> (clock_id),
-                false,   false,   false };
+    record* r;
+    {
+      // The global operator new uses the application memory resource.
+      posix_layer::no_out_of_memory_handler quiet{
+        estd::pmr::get_default_resource ()
+      };
+      r = new (std::nothrow)
+          record{ nullptr, nullptr, function,
+                  value,   0,       0,
+                  0,       0,       static_cast<int> (clock_id),
+                  false,   false,   false };
+    }
     if (r == nullptr)
       {
         return fail (EAGAIN);
       }
 
-    r->object = new rtos::timer ("posix", expired, r,
-                                 rtos::timer::periodic_initializer);
+    r->object = posix_layer::create_object<rtos::timer> (
+        "posix", expired, r, rtos::timer::periodic_initializer);
+    if (r->object == nullptr)
+      {
+        delete r;
+        return fail (EAGAIN);
+      }
     {
       rtos::scheduler::critical_section cs;
       r->next = timers;

@@ -24,6 +24,11 @@
 
 #include <cmsis-plus/posix-layer/types.h>
 #include <cmsis-plus/rtos/os.h>
+// After os.h, which it needs.
+#include <cmsis-plus/estd/memory_resource>
+
+#include <new>
+#include <utility>
 
 /**
  * @file
@@ -139,6 +144,96 @@ namespace os
     cancellation_reset (void);
 
     /**
+     * @brief Scope in which a memory resource returns null when it is out
+     *  of memory.
+     *
+     * @details
+     * The default memory resources of the cross builds have an
+     * out-of-memory handler, which throws `std::bad_alloc`, or aborts, so
+     * their `allocate()` never returns null. The functions of the layer
+     * must report an error instead, hence the handler is removed for the
+     * duration of their own allocations; the other allocations of the
+     * application are not affected.
+     *
+     * The scheduler is locked while the object exists, so that no other
+     * thread allocates without the handler.
+     */
+    class no_out_of_memory_handler
+    {
+    public:
+      /**
+       * @brief Lock the scheduler and remove the handler.
+       * @param [in] resource The memory resource.
+       *
+       * @details
+       * The handler is remembered, to be restored by the destructor.
+       */
+      explicit no_out_of_memory_handler (
+          rtos::memory::memory_resource* resource) noexcept;
+
+      /**
+       * @brief Restore the handler and unlock the scheduler.
+       *
+       * @details
+       * The handler is restored before the scheduler is unlocked.
+       */
+      ~no_out_of_memory_handler ();
+
+      no_out_of_memory_handler (const no_out_of_memory_handler&) = delete;
+      no_out_of_memory_handler (no_out_of_memory_handler&&) = delete;
+      no_out_of_memory_handler&
+      operator= (const no_out_of_memory_handler&)
+          = delete;
+      no_out_of_memory_handler&
+      operator= (no_out_of_memory_handler&&)
+          = delete;
+
+    private:
+      /**
+       * @brief Locks the scheduler.
+       *
+       * @details
+       * The first member, so that it is constructed before the handler is
+       * removed, and destroyed after it is restored.
+       */
+      rtos::scheduler::critical_section critical_section_;
+
+      /**
+       * @brief The memory resource.
+       *
+       * @details
+       * The resource given to the constructor.
+       */
+      rtos::memory::memory_resource* resource_;
+
+      /**
+       * @brief The removed handler.
+       *
+       * @details
+       * May be `nullptr`, if the resource had no handler.
+       */
+      rtos::memory::out_of_memory_handler_t handler_;
+    };
+
+    /**
+     * @brief Create a core object in dynamic memory, if there is memory.
+     * @tparam T The class of the object, derived from a named system
+     *  object.
+     * @param [in] args The arguments of the constructor.
+     * @return A pointer to the object, or `nullptr` without memory.
+     *
+     * @details
+     * The `new` operator of the core classes cannot report the lack of
+     * memory: it calls the out-of-memory handler, and, without one, runs
+     * the constructor on a null pointer. The storage is taken from the same
+     * system allocator, without the handler, and tested before the object
+     * is constructed; `delete` releases it as usual.
+     */
+    template <typename T, typename... Args>
+    T*
+    create_object (Args&&... args);
+
+    /**
      * @brief The attributes of the internal mutexes of the layer.
      *
      * @details
@@ -224,6 +319,36 @@ namespace os
 {
   namespace posix_layer
   {
+    inline no_out_of_memory_handler::no_out_of_memory_handler (
+        rtos::memory::memory_resource* resource) noexcept
+        : resource_{ resource },
+          handler_{ resource->out_of_memory_handler (nullptr) }
+    {
+    }
+
+    inline no_out_of_memory_handler::~no_out_of_memory_handler ()
+    {
+      resource_->out_of_memory_handler (handler_);
+    }
+
+    template <typename T, typename... Args>
+    T*
+    create_object (Args&&... args)
+    {
+      void* storage;
+      {
+        no_out_of_memory_handler quiet{
+          rtos::memory::get_default_resource ()
+        };
+        storage = rtos::memory::allocator<char>{}.allocate (sizeof (T));
+      }
+      if (storage == nullptr)
+        {
+          return nullptr;
+        }
+      return new (storage) T (std::forward<Args> (args)...);
+    }
+
     constexpr uninterruptible_mutex_attributes::
         uninterruptible_mutex_attributes ()
     {
