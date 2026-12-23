@@ -34,6 +34,13 @@
 
 // ----------------------------------------------------------------------------
 
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+// The casts are needed where the types have other sizes (32-bit targets).
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif // defined(__GNUC__) && !defined(__clang__)
+
+// ----------------------------------------------------------------------------
+
 using namespace os;
 using os::posix_layer::get_mutex;
 
@@ -297,7 +304,7 @@ extern "C"
                                    const timespec* abstime)
   {
     return __posix_pthread_mutex_clocklock (
-        mutex, static_cast<clockid_t> (__POSIX_CLOCK_REALTIME), abstime);
+        mutex, __posix_to_clockid (__POSIX_CLOCK_REALTIME), abstime);
   }
 
   /**

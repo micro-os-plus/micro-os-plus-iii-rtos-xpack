@@ -34,6 +34,13 @@
 
 // ----------------------------------------------------------------------------
 
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+// The casts are needed where the types have other sizes (32-bit targets).
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif // defined(__GNUC__) && !defined(__clang__)
+
+// ----------------------------------------------------------------------------
+
 using namespace os;
 
 // The storage of the layer must hold the C++ object.
@@ -184,7 +191,7 @@ extern "C"
         return EINVAL;
       }
 
-    *clock_id = static_cast<clockid_t> (attr->clock);
+    *clock_id = __posix_to_clockid (attr->clock);
     return 0;
   }
 
@@ -369,8 +376,7 @@ extern "C"
         return EINVAL;
       }
 
-    return timed_wait (cond, mutex, static_cast<clockid_t> (cond->clock),
-                       abstime);
+    return timed_wait (cond, mutex, __posix_to_clockid (cond->clock), abstime);
   }
 
   /**

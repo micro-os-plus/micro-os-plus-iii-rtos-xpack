@@ -38,6 +38,13 @@
 
 // ----------------------------------------------------------------------------
 
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+// The casts are needed where the types have other sizes (32-bit targets).
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif // defined(__GNUC__) && !defined(__clang__)
+
+// ----------------------------------------------------------------------------
+
 using namespace os;
 
 namespace
@@ -321,8 +328,8 @@ extern "C"
   __posix_clock_nanosleep (clockid_t clock_id, int flags, const timespec* rqtp,
                            timespec* rmtp)
   {
-    if (clock_id != static_cast<clockid_t> (__POSIX_CLOCK_REALTIME)
-        && clock_id != static_cast<clockid_t> (__POSIX_CLOCK_MONOTONIC))
+    if (clock_id != __posix_to_clockid (__POSIX_CLOCK_REALTIME)
+        && clock_id != __posix_to_clockid (__POSIX_CLOCK_MONOTONIC))
       {
         return EINVAL;
       }
@@ -362,8 +369,8 @@ extern "C"
                         __posix_timer_t* timerid)
   {
     if (timerid == nullptr
-        || (clock_id != static_cast<clockid_t> (__POSIX_CLOCK_REALTIME)
-            && clock_id != static_cast<clockid_t> (__POSIX_CLOCK_MONOTONIC)))
+        || (clock_id != __posix_to_clockid (__POSIX_CLOCK_REALTIME)
+            && clock_id != __posix_to_clockid (__POSIX_CLOCK_MONOTONIC)))
       {
         return fail (EINVAL);
       }
@@ -491,7 +498,7 @@ extern "C"
           {
             uint64_t timestamp;
             if (__posix_timespec_to_timestamp (
-                    static_cast<clockid_t> (r->clock_id), &value->it_value,
+                    __posix_to_clockid (r->clock_id), &value->it_value,
                     &timestamp)
                 != 0)
               {

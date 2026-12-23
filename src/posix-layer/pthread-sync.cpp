@@ -38,6 +38,13 @@
 
 // ----------------------------------------------------------------------------
 
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+// The casts are needed where the types have other sizes (32-bit targets).
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif // defined(__GNUC__) && !defined(__clang__)
+
+// ----------------------------------------------------------------------------
+
 using namespace os;
 
 static_assert (sizeof (__posix_pthread_barrier_t::storage) >= sizeof (void*),
@@ -686,9 +693,8 @@ extern "C"
   __posix_pthread_rwlock_timedrdlock (__posix_pthread_rwlock_t* rwlock,
                                       const timespec* abstime)
   {
-    return acquire_until (rwlock, false,
-                          static_cast<clockid_t> (__POSIX_CLOCK_REALTIME),
-                          abstime);
+    return acquire_until (
+        rwlock, false, __posix_to_clockid (__POSIX_CLOCK_REALTIME), abstime);
   }
 
   /**
@@ -759,9 +765,8 @@ extern "C"
   __posix_pthread_rwlock_timedwrlock (__posix_pthread_rwlock_t* rwlock,
                                       const timespec* abstime)
   {
-    return acquire_until (rwlock, true,
-                          static_cast<clockid_t> (__POSIX_CLOCK_REALTIME),
-                          abstime);
+    return acquire_until (
+        rwlock, true, __posix_to_clockid (__POSIX_CLOCK_REALTIME), abstime);
   }
 
   /**

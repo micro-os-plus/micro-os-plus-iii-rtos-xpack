@@ -61,6 +61,34 @@ struct itimerspec
 #endif // defined(__clang__)
 
 #ifdef __cplusplus
+
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif // defined(__GNUC__) && !defined(__clang__)
+
+/**
+ * @brief Convert an integer to a `clockid_t`.
+ * @param [in] id The identifier of the clock.
+ * @return The identifier, with the type of the C library.
+ *
+ * @details
+ * The type is an integer on some systems, and an enumeration on others
+ * (macOS), so the cast is needed on some, and useless on others.
+ */
+inline clockid_t
+__posix_to_clockid (int id)
+{
+  return static_cast<clockid_t> (id);
+}
+
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+#pragma GCC diagnostic pop
+#endif // defined(__GNUC__) && !defined(__clang__)
+
+#endif // __cplusplus
+
+#ifdef __cplusplus
 extern "C"
 {
 #endif

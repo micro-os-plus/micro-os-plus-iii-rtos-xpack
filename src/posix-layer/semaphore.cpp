@@ -35,6 +35,13 @@
 
 // ----------------------------------------------------------------------------
 
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+// The casts are needed where the types have other sizes (32-bit targets).
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif // defined(__GNUC__) && !defined(__clang__)
+
+// ----------------------------------------------------------------------------
+
 using namespace os;
 
 // The storage of the layer must hold the C++ object.
@@ -288,7 +295,7 @@ extern "C"
   int
   __posix_sem_timedwait (__posix_sem_t* sem, const timespec* abstime)
   {
-    return timed_wait (sem, static_cast<clockid_t> (__POSIX_CLOCK_REALTIME),
+    return timed_wait (sem, __posix_to_clockid (__POSIX_CLOCK_REALTIME),
                        abstime);
   }
 

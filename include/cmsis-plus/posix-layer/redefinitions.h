@@ -243,8 +243,8 @@
 // The identifiers of the clocks have other values on some hosts.
 #undef CLOCK_REALTIME
 #undef CLOCK_MONOTONIC
-#define CLOCK_REALTIME static_cast<clockid_t> (__POSIX_CLOCK_REALTIME)
-#define CLOCK_MONOTONIC static_cast<clockid_t> (__POSIX_CLOCK_MONOTONIC)
+#define CLOCK_REALTIME __posix_to_clockid (__POSIX_CLOCK_REALTIME)
+#define CLOCK_MONOTONIC __posix_to_clockid (__POSIX_CLOCK_MONOTONIC)
 
 #define clock_gettime __posix_clock_gettime
 #define clock_getres __posix_clock_getres
