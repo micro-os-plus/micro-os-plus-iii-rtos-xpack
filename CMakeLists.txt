@@ -133,6 +133,7 @@ target_sources (
             "src/posix-io/net-stack.cpp"
             "src/posix-io/socket.cpp"
             "src/posix-io/tty.cpp"
+            "src/posix-layer/clock.cpp"
             "src/posix-layer/pthread-mutex.cpp"
             "src/posix-layer/pthread-mutexattr.cpp"
             "src/rtos/internal/os-flags.cpp"

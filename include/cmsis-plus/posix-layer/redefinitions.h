@@ -23,6 +23,7 @@
 // ----------------------------------------------------------------------------
 
 #include <cmsis-plus/posix-layer/pthread.h>
+#include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/posix-layer/types.h>
 
 /**
@@ -71,6 +72,18 @@
 #define pthread_mutex_lock __posix_pthread_mutex_lock
 #define pthread_mutex_trylock __posix_pthread_mutex_trylock
 #define pthread_mutex_unlock __posix_pthread_mutex_unlock
+#define pthread_mutex_timedlock __posix_pthread_mutex_timedlock
+#define pthread_mutex_clocklock __posix_pthread_mutex_clocklock
+
+// The identifiers of the clocks have other values on some hosts.
+#undef CLOCK_REALTIME
+#undef CLOCK_MONOTONIC
+#define CLOCK_REALTIME static_cast<clockid_t> (__POSIX_CLOCK_REALTIME)
+#define CLOCK_MONOTONIC static_cast<clockid_t> (__POSIX_CLOCK_MONOTONIC)
+
+#define clock_gettime __posix_clock_gettime
+#define clock_getres __posix_clock_getres
+#define clock_settime __posix_clock_settime
 
 // ----------------------------------------------------------------------------
 

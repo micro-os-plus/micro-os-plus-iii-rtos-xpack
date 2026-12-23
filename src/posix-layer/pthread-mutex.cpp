@@ -18,9 +18,11 @@
 // ----------------------------------------------------------------------------
 
 #include <cmsis-plus/posix-layer/pthread.h>
+#include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/rtos/os.h>
 
 #include <cerrno>
+#include <cstdint>
 #include <new>
 
 // ----------------------------------------------------------------------------
@@ -229,6 +231,47 @@ extern "C"
 
     int res = static_cast<int> (m->try_lock ());
     return res == EWOULDBLOCK ? EBUSY : res;
+  }
+
+  int
+  __posix_pthread_mutex_clocklock (__posix_pthread_mutex_t* mutex,
+                                   clockid_t clock_id, const timespec* abstime)
+  {
+    if (mutex == nullptr)
+      {
+        return EINVAL;
+      }
+
+    rtos::mutex* m = get_mutex (mutex);
+    if (m == nullptr)
+      {
+        return EINVAL;
+      }
+
+    // POSIX: the deadline is not checked if the mutex can be locked at once.
+    int res = static_cast<int> (m->try_lock ());
+    if (res != EWOULDBLOCK)
+      {
+        return res;
+      }
+
+    uint64_t timestamp;
+    res = __posix_timespec_to_timestamp (clock_id, abstime, &timestamp);
+    if (res != 0)
+      {
+        return res;
+      }
+
+    return static_cast<int> (m->lock_until (
+        static_cast<rtos::clock::timestamp_t> (timestamp), rtos::sysclock));
+  }
+
+  int
+  __posix_pthread_mutex_timedlock (__posix_pthread_mutex_t* mutex,
+                                   const timespec* abstime)
+  {
+    return __posix_pthread_mutex_clocklock (
+        mutex, static_cast<clockid_t> (__POSIX_CLOCK_REALTIME), abstime);
   }
 
   /**

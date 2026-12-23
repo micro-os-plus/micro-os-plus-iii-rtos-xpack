@@ -20,6 +20,11 @@
 
 #include <cmsis-plus/posix-layer/standard/pthread.h>
 
+#pragma GCC diagnostic push
+#if defined(__GNUC__) && !defined(__clang__) // GCC only.
+#pragma GCC diagnostic ignored "-Wredundant-tags"
+#endif // defined(__GNUC__) && !defined(__clang__)
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -37,12 +42,22 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_pthread_mutex_trylock")))
   pthread_mutex_trylock (pthread_mutex_t* mutex);
 
+  int __attribute__ ((weak, alias ("__posix_pthread_mutex_timedlock")))
+  pthread_mutex_timedlock (pthread_mutex_t* mutex,
+                           const struct timespec* abstime);
+
+  int __attribute__ ((weak, alias ("__posix_pthread_mutex_clocklock")))
+  pthread_mutex_clocklock (pthread_mutex_t* mutex, clockid_t clock_id,
+                           const struct timespec* abstime);
+
   int __attribute__ ((weak, alias ("__posix_pthread_mutex_unlock")))
   pthread_mutex_unlock (pthread_mutex_t* mutex);
 
 #ifdef __cplusplus
 }
 #endif
+
+#pragma GCC diagnostic pop
 
 // ----------------------------------------------------------------------------
 

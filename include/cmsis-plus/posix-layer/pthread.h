@@ -24,6 +24,9 @@
 
 #include <cmsis-plus/posix-layer/types.h>
 
+#include <sys/types.h>
+#include <time.h>
+
 // ----------------------------------------------------------------------------
 
 /**
@@ -40,6 +43,8 @@
 #if defined(__clang__) // Clang only.
 #pragma clang diagnostic ignored "-Wreserved-identifier"
 #pragma clang diagnostic ignored "-Wreserved-macro-identifier"
+#elif defined(__GNUC__) // GCC only, since Clang is handled above.
+#pragma GCC diagnostic ignored "-Wredundant-tags"
 #endif // defined(__clang__)
 
 #ifdef __cplusplus
@@ -98,6 +103,49 @@ extern "C"
 
   int
   __posix_pthread_mutex_unlock (__posix_pthread_mutex_t* mutex);
+
+  /**
+   * @brief Lock a mutex, waiting until an absolute `CLOCK_REALTIME` time.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @param [in] abstime Pointer to the deadline.
+   * @retval 0 The mutex was locked.
+   * @retval ETIMEDOUT The mutex could not be locked before the deadline.
+   * @retval EINVAL A pointer is null, the mutex was destroyed, or the
+   *  deadline is not valid and the mutex could not be locked at once.
+   * @retval EDEADLK The mutex is error-checking, and is already owned by
+   *  the calling thread.
+   *
+   * @details
+   * Same as `__posix_pthread_mutex_clocklock()` with `CLOCK_REALTIME`.
+   */
+  int
+  __posix_pthread_mutex_timedlock (__posix_pthread_mutex_t* mutex,
+                                   const struct timespec* abstime);
+
+  /**
+   * @brief Lock a mutex, waiting until an absolute time of a clock.
+   * @param [in,out] mutex Pointer to the mutex.
+   * @param [in] clock_id The clock of the deadline, `CLOCK_REALTIME` or
+   *  `CLOCK_MONOTONIC`.
+   * @param [in] abstime Pointer to the deadline.
+   * @retval 0 The mutex was locked.
+   * @retval ETIMEDOUT The mutex could not be locked before the deadline.
+   * @retval EINVAL A pointer is null, the mutex was destroyed, the clock
+   *  is not supported, or the deadline is not valid and the mutex could
+   *  not be locked at once.
+   * @retval EDEADLK The mutex is error-checking, and is already owned by
+   *  the calling thread.
+   *
+   * @details
+   * The mutex is tried first, so the deadline is not checked when it can be
+   * locked at once. Otherwise the deadline is converted to the time stamp
+   * of `sysclock`, rounded up to a whole tick, and the function waits
+   * until it, without returning `EINTR`.
+   */
+  int
+  __posix_pthread_mutex_clocklock (__posix_pthread_mutex_t* mutex,
+                                   clockid_t clock_id,
+                                   const struct timespec* abstime);
 
   /**
    * @}

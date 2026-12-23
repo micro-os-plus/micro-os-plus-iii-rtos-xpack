@@ -140,6 +140,24 @@ extern "C"
    */
 
   /**
+   * @name Clocks
+   *
+   * @details
+   * The values are those of newlib, so that the cross builds can use the
+   * standard names directly; the sources check it.
+   * @{
+   */
+
+  /** @brief The clock of the time of the day, which can be set. */
+#define __POSIX_CLOCK_REALTIME 1
+  /** @brief The clock which counts from the start, and cannot be set. */
+#define __POSIX_CLOCK_MONOTONIC 4
+
+  /**
+   * @}
+   */
+
+  /**
    * @name Mutex protocols
    * @{
    */
