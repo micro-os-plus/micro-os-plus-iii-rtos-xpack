@@ -1766,3 +1766,11 @@ All the breaking changes must be in 8.0.0; otherwise they must wait for 9.0.0.
   standards, and were not reviewed.
 - The asynchronous cancellation, several cores, and the delegation of the
   objects to the port (`OS_USE_RTOS_PORT_*`).
+- One unexplained failure of the `deadlock` priority test of the `unit` test
+  (the priorities of `th-pi-d1` and `th-pi-d2` were 128, expected 160) was seen
+  once, on `qemu-cortex-m55-cmake-gcc-debug`, in the first run after a build,
+  with the POSIX layer of phases 3 and 4; it did not repeat in 156 later runs
+  (150 in a loop and 6 separate ones), and the earlier 150-run loops, before
+  the test fixes, had shown only other timing-sensitive tests. It was not
+  reproduced, so its cause (the test, or the propagation of the priority
+  inheritance, #4) is not known.

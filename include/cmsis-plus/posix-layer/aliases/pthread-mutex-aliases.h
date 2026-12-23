@@ -23,6 +23,7 @@
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__) // GCC only.
 #pragma GCC diagnostic ignored "-Wredundant-tags"
+#pragma GCC diagnostic ignored "-Wredundant-decls"
 #endif // defined(__GNUC__) && !defined(__clang__)
 
 #ifdef __cplusplus

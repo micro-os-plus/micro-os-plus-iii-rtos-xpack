@@ -340,16 +340,37 @@ plan of 8.0.0, or wait for 8.1.0:
   cancellation (phase 5);
 - **the scheduling policy:** decided: `SCHED_FIFO` is accepted and runs as
   `SCHED_RR` (see the decisions);
-- **`timer_gettime()`:** the core has no remaining time of a timer; the layer
-  can compute it from the time stamp of the start;
+- **`timer_gettime()`:** the core has no remaining time of a timer; the record
+  of the layer keeps the time stamp of the next expiration, updated by the core
+  timer function, and the remaining time is computed from it;
 - **the thread-specific data:** the core has no slot, except `errno`, which is
-  thread-specific (`thread::__errno()`); the layer keeps a table in its object;
+  thread-specific (`thread::__errno()`); the layer keeps a global table of
+  `OS_INTEGER_POSIX_LAYER_KEYS_MAX` keys (16 by default, less than the 128
+  required by POSIX), and a table of values in the record of each thread, with
+  a sequence number so that the values of a deleted key are ignored; the
+  destructors run, up to four rounds, when the start routine returns and in
+  `pthread_exit()`; the key destructors do not run for a thread that terminates
+  by other means, such as the main thread;
+- **the barriers and the read-write locks:** their objects (a mutex, a condition
+  variable, and counters) are allocated with `new` by the `init` function, or
+  by the first use of a static initialiser, and deleted by `destroy`, so the
+  opaque type holds only a pointer; the read-write locks prefer the writers, and
+  do not check the owner of a write lock at unlock; the spin locks are a flag
+  tested with the interrupts disabled, and yield the processor while waiting;
+- **`nanosleep()`, `clock_nanosleep()`:** one tick is added to the sleep of the
+  core, which can be one tick short; the functions are not interrupted by
+  signals, so `EINTR` is returned only if the core reports it;
 - **the names of the semaphores and of the message queues** (`sem_open()`,
   `mq_open()`) need a name space; if it is not accepted, only the unnamed ones
   are provided;
-- **the timer notification** is by thread (`SIGEV_THREAD`), with a thread of the
-  layer, since there are no signals; the context in which the callback of a core
-  timer runs was not checked;
+- **the timer notification** is by thread (`SIGEV_THREAD`), or none
+  (`SIGEV_NONE`, also used for a null `sigevent`); `SIGEV_SIGNAL` is not
+  supported, since there are no signals; the callback of a core timer runs in
+  the interrupt of the system clock, so it only counts the expiration and posts
+  a semaphore, and one thread of the layer, created at the first timer with
+  `SIGEV_THREAD` and running at the priority `high`, calls the functions of the
+  application, one at a time; the overrun count is the number of expirations
+  that were not yet notified, less one;
 - **`sysconf()`, `fdatasync()`:** whether newlib or the POSIX I/O layer provides
   them;
 - **the stubs** (`pthread_atfork()`, the guard size): a function that accepts
@@ -374,6 +395,9 @@ plan of 8.0.0, or wait for 8.1.0:
 5. **Cancellation.**
 6. **Later, if accepted:** the signals, the named objects, and the shared
    memory.
+
+Status: phases 1 to 3 are implemented, and phase 4 except the message queues,
+which wait for the decision on the name space (`mq_open()`, `sem_open()`).
 
 Each phase ends with the tests of the host and of the 12 QEMU configurations,
 and with the update of the review, of the mapping, and of this plan.

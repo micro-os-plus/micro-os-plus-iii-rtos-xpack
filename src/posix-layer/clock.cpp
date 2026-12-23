@@ -213,6 +213,39 @@ extern "C"
     *timestamp = sec * f + (n * f + billion - 1) / billion;
     return 0;
   }
+
+  int
+  __posix_timespec_to_ticks (const timespec* interval, uint64_t* ticks)
+  {
+    if (ticks == nullptr || !is_valid (interval) || interval->tv_sec < 0)
+      {
+        return EINVAL;
+      }
+
+    const uint64_t max_ticks = std::numeric_limits<uint64_t>::max ();
+    const uint64_t f = rtos::clock_systick::frequency_hz;
+    const uint64_t sec = static_cast<uint64_t> (interval->tv_sec);
+    if (sec > (max_ticks - f) / f)
+      {
+        *ticks = max_ticks;
+        return 0;
+      }
+
+    // Round up the fraction of a tick.
+    const uint64_t n = static_cast<uint64_t> (interval->tv_nsec);
+    const uint64_t billion = static_cast<uint64_t> (nanoseconds_per_second);
+    *ticks = sec * f + (n * f + billion - 1) / billion;
+    return 0;
+  }
+
+  void
+  __posix_ticks_to_timespec (uint64_t ticks, timespec* interval)
+  {
+    const uint64_t f = rtos::clock_systick::frequency_hz;
+    interval->tv_sec = static_cast<time_t> (ticks / f);
+    interval->tv_nsec = static_cast<long> (
+        ((ticks % f) * static_cast<uint64_t> (nanoseconds_per_second)) / f);
+  }
 }
 
 #pragma GCC diagnostic pop

@@ -49,6 +49,13 @@
 #endif
 
 #define PTHREAD_MUTEX_INITIALIZER __POSIX_PTHREAD_MUTEX_INITIALIZER
+#define PTHREAD_RWLOCK_INITIALIZER __POSIX_PTHREAD_RWLOCK_INITIALIZER
+#undef PTHREAD_BARRIER_SERIAL_THREAD
+#define PTHREAD_BARRIER_SERIAL_THREAD __POSIX_PTHREAD_BARRIER_SERIAL_THREAD
+#undef PTHREAD_PROCESS_PRIVATE
+#undef PTHREAD_PROCESS_SHARED
+#define PTHREAD_PROCESS_PRIVATE __POSIX_PTHREAD_PROCESS_PRIVATE
+#define PTHREAD_PROCESS_SHARED __POSIX_PTHREAD_PROCESS_SHARED
 
 #define PTHREAD_MUTEX_NORMAL __POSIX_PTHREAD_MUTEX_NORMAL
 #define PTHREAD_MUTEX_ERRORCHECK __POSIX_PTHREAD_MUTEX_ERRORCHECK
@@ -298,6 +305,107 @@ extern "C"
   int
   pthread_mutex_clocklock (pthread_mutex_t* mutex, clockid_t clock_id,
                            const struct timespec* abstime);
+
+  int
+  pthread_key_create (pthread_key_t* key, void (*destructor) (void*));
+
+  int
+  pthread_key_delete (pthread_key_t key);
+
+  void*
+  pthread_getspecific (pthread_key_t key);
+
+  int
+  pthread_setspecific (pthread_key_t key, const void* value);
+
+  int
+  pthread_barrierattr_init (pthread_barrierattr_t* attr);
+
+  int
+  pthread_barrierattr_destroy (pthread_barrierattr_t* attr);
+
+  int
+  pthread_barrierattr_getpshared (const pthread_barrierattr_t* attr,
+                                  int* pshared);
+
+  int
+  pthread_barrierattr_setpshared (pthread_barrierattr_t* attr, int pshared);
+
+  int
+  pthread_barrier_init (pthread_barrier_t* barrier,
+                        const pthread_barrierattr_t* attr, unsigned int count);
+
+  int
+  pthread_barrier_destroy (pthread_barrier_t* barrier);
+
+  int
+  pthread_barrier_wait (pthread_barrier_t* barrier);
+
+  int
+  pthread_rwlockattr_init (pthread_rwlockattr_t* attr);
+
+  int
+  pthread_rwlockattr_destroy (pthread_rwlockattr_t* attr);
+
+  int
+  pthread_rwlockattr_getpshared (const pthread_rwlockattr_t* attr,
+                                 int* pshared);
+
+  int
+  pthread_rwlockattr_setpshared (pthread_rwlockattr_t* attr, int pshared);
+
+  int
+  pthread_rwlock_init (pthread_rwlock_t* rwlock,
+                       const pthread_rwlockattr_t* attr);
+
+  int
+  pthread_rwlock_destroy (pthread_rwlock_t* rwlock);
+
+  int
+  pthread_rwlock_rdlock (pthread_rwlock_t* rwlock);
+
+  int
+  pthread_rwlock_tryrdlock (pthread_rwlock_t* rwlock);
+
+  int
+  pthread_rwlock_timedrdlock (pthread_rwlock_t* rwlock,
+                              const struct timespec* abstime);
+
+  int
+  pthread_rwlock_clockrdlock (pthread_rwlock_t* rwlock, clockid_t clock_id,
+                              const struct timespec* abstime);
+
+  int
+  pthread_rwlock_wrlock (pthread_rwlock_t* rwlock);
+
+  int
+  pthread_rwlock_trywrlock (pthread_rwlock_t* rwlock);
+
+  int
+  pthread_rwlock_timedwrlock (pthread_rwlock_t* rwlock,
+                              const struct timespec* abstime);
+
+  int
+  pthread_rwlock_clockwrlock (pthread_rwlock_t* rwlock, clockid_t clock_id,
+                              const struct timespec* abstime);
+
+  int
+  pthread_rwlock_unlock (pthread_rwlock_t* rwlock);
+
+  int
+  pthread_spin_init (pthread_spinlock_t* lock, int pshared);
+
+  int
+  pthread_spin_destroy (pthread_spinlock_t* lock);
+
+  int
+  pthread_spin_lock (pthread_spinlock_t* lock);
+
+  int
+  pthread_spin_trylock (pthread_spinlock_t* lock);
+
+  int
+  pthread_spin_unlock (pthread_spinlock_t* lock);
 
 #ifdef __cplusplus
 }

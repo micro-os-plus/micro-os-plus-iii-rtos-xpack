@@ -23,6 +23,8 @@
 // ----------------------------------------------------------------------------
 
 #include <cmsis-plus/posix-layer/pthread.h>
+#include <cmsis-plus/posix-layer/sched.h>
+#include <cmsis-plus/posix-layer/semaphore.h>
 #include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/posix-layer/types.h>
 
@@ -163,6 +165,80 @@
 #define pthread_mutex_unlock __posix_pthread_mutex_unlock
 #define pthread_mutex_timedlock __posix_pthread_mutex_timedlock
 #define pthread_mutex_clocklock __posix_pthread_mutex_clocklock
+
+#define sem_t __posix_sem_t
+#define timer_t __posix_timer_t
+#define pthread_key_t __posix_pthread_key_t
+#define pthread_barrier_t __posix_pthread_barrier_t
+#define pthread_barrierattr_t __posix_pthread_barrierattr_t
+#define pthread_rwlock_t __posix_pthread_rwlock_t
+#define pthread_rwlockattr_t __posix_pthread_rwlockattr_t
+#define pthread_spinlock_t __posix_pthread_spinlock_t
+
+#undef PTHREAD_RWLOCK_INITIALIZER
+#define PTHREAD_RWLOCK_INITIALIZER __POSIX_PTHREAD_RWLOCK_INITIALIZER
+#undef PTHREAD_BARRIER_SERIAL_THREAD
+#define PTHREAD_BARRIER_SERIAL_THREAD __POSIX_PTHREAD_BARRIER_SERIAL_THREAD
+#undef PTHREAD_PROCESS_PRIVATE
+#undef PTHREAD_PROCESS_SHARED
+#define PTHREAD_PROCESS_PRIVATE __POSIX_PTHREAD_PROCESS_PRIVATE
+#define PTHREAD_PROCESS_SHARED __POSIX_PTHREAD_PROCESS_SHARED
+#undef SEM_VALUE_MAX
+#define SEM_VALUE_MAX __POSIX_SEM_VALUE_MAX
+
+#define pthread_key_create __posix_pthread_key_create
+#define pthread_key_delete __posix_pthread_key_delete
+#define pthread_getspecific __posix_pthread_getspecific
+#define pthread_setspecific __posix_pthread_setspecific
+#define pthread_barrierattr_init __posix_pthread_barrierattr_init
+#define pthread_barrierattr_destroy __posix_pthread_barrierattr_destroy
+#define pthread_barrierattr_getpshared __posix_pthread_barrierattr_getpshared
+#define pthread_barrierattr_setpshared __posix_pthread_barrierattr_setpshared
+#define pthread_barrier_init __posix_pthread_barrier_init
+#define pthread_barrier_destroy __posix_pthread_barrier_destroy
+#define pthread_barrier_wait __posix_pthread_barrier_wait
+#define pthread_rwlockattr_init __posix_pthread_rwlockattr_init
+#define pthread_rwlockattr_destroy __posix_pthread_rwlockattr_destroy
+#define pthread_rwlockattr_getpshared __posix_pthread_rwlockattr_getpshared
+#define pthread_rwlockattr_setpshared __posix_pthread_rwlockattr_setpshared
+#define pthread_rwlock_init __posix_pthread_rwlock_init
+#define pthread_rwlock_destroy __posix_pthread_rwlock_destroy
+#define pthread_rwlock_rdlock __posix_pthread_rwlock_rdlock
+#define pthread_rwlock_tryrdlock __posix_pthread_rwlock_tryrdlock
+#define pthread_rwlock_timedrdlock __posix_pthread_rwlock_timedrdlock
+#define pthread_rwlock_clockrdlock __posix_pthread_rwlock_clockrdlock
+#define pthread_rwlock_wrlock __posix_pthread_rwlock_wrlock
+#define pthread_rwlock_trywrlock __posix_pthread_rwlock_trywrlock
+#define pthread_rwlock_timedwrlock __posix_pthread_rwlock_timedwrlock
+#define pthread_rwlock_clockwrlock __posix_pthread_rwlock_clockwrlock
+#define pthread_rwlock_unlock __posix_pthread_rwlock_unlock
+#define pthread_spin_init __posix_pthread_spin_init
+#define pthread_spin_destroy __posix_pthread_spin_destroy
+#define pthread_spin_lock __posix_pthread_spin_lock
+#define pthread_spin_trylock __posix_pthread_spin_trylock
+#define pthread_spin_unlock __posix_pthread_spin_unlock
+
+#define sem_init __posix_sem_init
+#define sem_destroy __posix_sem_destroy
+#define sem_wait __posix_sem_wait
+#define sem_trywait __posix_sem_trywait
+#define sem_post __posix_sem_post
+#define sem_getvalue __posix_sem_getvalue
+#define sem_timedwait __posix_sem_timedwait
+#define sem_clockwait __posix_sem_clockwait
+
+#define sched_yield __posix_sched_yield
+#define sched_get_priority_max __posix_sched_get_priority_max
+#define sched_get_priority_min __posix_sched_get_priority_min
+#define sched_rr_get_interval __posix_sched_rr_get_interval
+
+#define nanosleep __posix_nanosleep
+#define clock_nanosleep __posix_clock_nanosleep
+#define timer_create __posix_timer_create
+#define timer_delete __posix_timer_delete
+#define timer_settime __posix_timer_settime
+#define timer_gettime __posix_timer_gettime
+#define timer_getoverrun __posix_timer_getoverrun
 
 // The identifiers of the clocks have other values on some hosts.
 #undef CLOCK_REALTIME

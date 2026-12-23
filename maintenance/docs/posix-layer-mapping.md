@@ -135,7 +135,7 @@ Required by PSE51.
 | `timer_create`                                           | B      | `timer`; `SIGEV_THREAD` through a thread of the layer; `SIGEV_SIGNAL` needs signals; `SIGEV_NONE` is possible |
 | `timer_delete`                                           | A      | timer destructor                                                                                              |
 | `timer_settime`                                          | A      | `timer::start (first, interval)` (#24), `stop()`; the absolute flag is converted                              |
-| `timer_gettime`                                          | C      | the core has no remaining time of a timer; the layer can compute it from the start time stamp                 |
+| `timer_gettime`                                          | C      | the core has no remaining time of a timer; the layer computes it from the time stamp of the next expiration   |
 | `timer_getoverrun`                                       | B      | the layer counts the expirations not yet delivered                                                            |
 | `pthread_condattr_getclock`, `pthread_condattr_setclock` | A      | the clock of `condition_variable::attributes`                                                                 |
 

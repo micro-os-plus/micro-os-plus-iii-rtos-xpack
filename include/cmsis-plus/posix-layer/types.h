@@ -358,6 +358,170 @@ extern "C"
    */
 #define __POSIX_PTHREAD_ONCE_INIT { 0 }
 
+  /**
+   * @name Process sharing
+   * @{
+   */
+
+  /** @brief The object is used only by the threads of the application. */
+#define __POSIX_PTHREAD_PROCESS_PRIVATE 0
+  /** @brief Not supported; there is only one process. */
+#define __POSIX_PTHREAD_PROCESS_SHARED 1
+
+  /**
+   * @}
+   */
+
+  /**
+   * @brief The state of the objects of the layer which have no static
+   *  initialiser, or have one that uses the state zero.
+   */
+  enum
+  {
+    /** @brief Not constructed; the value of a static initialiser. */
+    __POSIX_STATE_STATIC = 0,
+    /** @brief Constructed, ready to use. */
+    __POSIX_STATE_READY = 1,
+    /** @brief Destroyed; the functions return `EINVAL`. */
+    __POSIX_STATE_DESTROYED = 2
+  };
+
+  /**
+   * @brief The largest value of a semaphore.
+   *
+   * @details
+   * It is the largest value of the semaphores of the core, and the
+   * smallest value that POSIX allows.
+   */
+#define __POSIX_SEM_VALUE_MAX 32767
+
+  /**
+   * @brief The number of pointer-sized words of the storage of a
+   *  semaphore.
+   */
+#if !defined(OS_INTEGER_POSIX_LAYER_SEM_STORAGE_WORDS)
+#define OS_INTEGER_POSIX_LAYER_SEM_STORAGE_WORDS (12)
+#endif
+
+  /**
+   * @brief The type of a semaphore of the layer.
+   *
+   * @details
+   * The `storage` member holds an `os::rtos::semaphore`. There is no
+   * static initialiser.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    void* storage[OS_INTEGER_POSIX_LAYER_SEM_STORAGE_WORDS];
+    int state;
+    /** @endcond */
+  } __posix_sem_t;
+
+  /**
+   * @brief The type of the identifier of a timer of the layer.
+   *
+   * @details
+   * It holds the address of a record of the layer, and has the type of
+   * `timer_t` of newlib.
+   */
+  typedef unsigned long __posix_timer_t;
+
+  /**
+   * @brief The type of the key of the thread-specific data.
+   */
+  typedef unsigned int __posix_pthread_key_t;
+
+  /**
+   * @brief The number of keys of the thread-specific data.
+   *
+   * @details
+   * POSIX requires at least 128, which is too much for the memory of
+   * the small devices, so the application can define it.
+   */
+#if !defined(OS_INTEGER_POSIX_LAYER_KEYS_MAX)
+#define OS_INTEGER_POSIX_LAYER_KEYS_MAX (16)
+#endif
+
+  /**
+   * @brief The number of rounds of the calls of the destructors of the
+   *  thread-specific data, when a thread terminates.
+   */
+#define __POSIX_PTHREAD_DESTRUCTOR_ITERATIONS 4
+
+  /**
+   * @brief The type of the attributes of a barrier.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    int pshared;
+    /** @endcond */
+  } __posix_pthread_barrierattr_t;
+
+  /**
+   * @brief The number of pointer-sized words of the storage of a barrier,
+   *  or of a read-write lock.
+   *
+   * @details
+   * Both are built from a mutex and a condition variable, and a few
+   * counters; the sizes are checked at compile time by the sources.
+   */
+#if !defined(OS_INTEGER_POSIX_LAYER_SYNC_STORAGE_WORDS)
+#define OS_INTEGER_POSIX_LAYER_SYNC_STORAGE_WORDS (1)
+#endif
+
+  /**
+   * @brief The type of a barrier of the layer.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    void* storage[OS_INTEGER_POSIX_LAYER_SYNC_STORAGE_WORDS];
+    int state;
+    /** @endcond */
+  } __posix_pthread_barrier_t;
+
+  /** @brief The result of `pthread_barrier_wait()` of one thread. */
+#define __POSIX_PTHREAD_BARRIER_SERIAL_THREAD (-1)
+
+  /**
+   * @brief The type of the attributes of a read-write lock.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    int pshared;
+    /** @endcond */
+  } __posix_pthread_rwlockattr_t;
+
+  /**
+   * @brief The type of a read-write lock of the layer.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    void* storage[OS_INTEGER_POSIX_LAYER_SYNC_STORAGE_WORDS];
+    int state;
+    /** @endcond */
+  } __posix_pthread_rwlock_t;
+
+  /**
+   * @brief The static initialiser of a read-write lock of the layer.
+   */
+#define __POSIX_PTHREAD_RWLOCK_INITIALIZER { {}, __POSIX_STATE_STATIC }
+
+  /**
+   * @brief The type of a spin lock of the layer.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    volatile int locked;
+    int state;
+    /** @endcond */
+  } __posix_pthread_spinlock_t;
+
 #ifdef __cplusplus
 }
 #endif

@@ -371,6 +371,122 @@ extern "C"
    * @}
    */
 
+  /**
+   * @name Thread-specific data, barriers, read-write locks, and spin locks
+   * @{
+   */
+
+  int
+  __posix_pthread_key_create (__posix_pthread_key_t* key,
+                              void (*destructor) (void*));
+
+  int
+  __posix_pthread_key_delete (__posix_pthread_key_t key);
+
+  void*
+  __posix_pthread_getspecific (__posix_pthread_key_t key);
+
+  int
+  __posix_pthread_setspecific (__posix_pthread_key_t key, const void* value);
+
+  int
+  __posix_pthread_barrierattr_init (__posix_pthread_barrierattr_t* attr);
+
+  int
+  __posix_pthread_barrierattr_destroy (__posix_pthread_barrierattr_t* attr);
+
+  int
+  __posix_pthread_barrierattr_getpshared (
+      const __posix_pthread_barrierattr_t* attr, int* pshared);
+
+  int
+  __posix_pthread_barrierattr_setpshared (__posix_pthread_barrierattr_t* attr,
+                                          int pshared);
+
+  int
+  __posix_pthread_barrier_init (__posix_pthread_barrier_t* barrier,
+                                const __posix_pthread_barrierattr_t* attr,
+                                unsigned int count);
+
+  int
+  __posix_pthread_barrier_destroy (__posix_pthread_barrier_t* barrier);
+
+  int
+  __posix_pthread_barrier_wait (__posix_pthread_barrier_t* barrier);
+
+  int
+  __posix_pthread_rwlockattr_init (__posix_pthread_rwlockattr_t* attr);
+
+  int
+  __posix_pthread_rwlockattr_destroy (__posix_pthread_rwlockattr_t* attr);
+
+  int
+  __posix_pthread_rwlockattr_getpshared (
+      const __posix_pthread_rwlockattr_t* attr, int* pshared);
+
+  int
+  __posix_pthread_rwlockattr_setpshared (__posix_pthread_rwlockattr_t* attr,
+                                         int pshared);
+
+  int
+  __posix_pthread_rwlock_init (__posix_pthread_rwlock_t* rwlock,
+                               const __posix_pthread_rwlockattr_t* attr);
+
+  int
+  __posix_pthread_rwlock_destroy (__posix_pthread_rwlock_t* rwlock);
+
+  int
+  __posix_pthread_rwlock_rdlock (__posix_pthread_rwlock_t* rwlock);
+
+  int
+  __posix_pthread_rwlock_tryrdlock (__posix_pthread_rwlock_t* rwlock);
+
+  int
+  __posix_pthread_rwlock_timedrdlock (__posix_pthread_rwlock_t* rwlock,
+                                      const struct timespec* abstime);
+
+  int
+  __posix_pthread_rwlock_clockrdlock (__posix_pthread_rwlock_t* rwlock,
+                                      clockid_t clock_id,
+                                      const struct timespec* abstime);
+
+  int
+  __posix_pthread_rwlock_wrlock (__posix_pthread_rwlock_t* rwlock);
+
+  int
+  __posix_pthread_rwlock_trywrlock (__posix_pthread_rwlock_t* rwlock);
+
+  int
+  __posix_pthread_rwlock_timedwrlock (__posix_pthread_rwlock_t* rwlock,
+                                      const struct timespec* abstime);
+
+  int
+  __posix_pthread_rwlock_clockwrlock (__posix_pthread_rwlock_t* rwlock,
+                                      clockid_t clock_id,
+                                      const struct timespec* abstime);
+
+  int
+  __posix_pthread_rwlock_unlock (__posix_pthread_rwlock_t* rwlock);
+
+  int
+  __posix_pthread_spin_init (__posix_pthread_spinlock_t* lock, int pshared);
+
+  int
+  __posix_pthread_spin_destroy (__posix_pthread_spinlock_t* lock);
+
+  int
+  __posix_pthread_spin_lock (__posix_pthread_spinlock_t* lock);
+
+  int
+  __posix_pthread_spin_trylock (__posix_pthread_spinlock_t* lock);
+
+  int
+  __posix_pthread_spin_unlock (__posix_pthread_spinlock_t* lock);
+
+  /**
+   * @}
+   */
+
 #ifdef __cplusplus
 }
 #endif

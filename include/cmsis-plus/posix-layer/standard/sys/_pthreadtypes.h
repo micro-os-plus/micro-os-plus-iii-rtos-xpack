@@ -49,6 +49,12 @@
 #define pthread_cond_t __newlib_pthread_cond_t
 #define pthread_condattr_t __newlib_pthread_condattr_t
 #define pthread_once_t __newlib_pthread_once_t
+#define pthread_key_t __newlib_pthread_key_t
+#define pthread_barrier_t __newlib_pthread_barrier_t
+#define pthread_barrierattr_t __newlib_pthread_barrierattr_t
+#define pthread_rwlock_t __newlib_pthread_rwlock_t
+#define pthread_rwlockattr_t __newlib_pthread_rwlockattr_t
+#define pthread_spinlock_t __newlib_pthread_spinlock_t
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -64,6 +70,12 @@
 #undef pthread_cond_t
 #undef pthread_condattr_t
 #undef pthread_once_t
+#undef pthread_key_t
+#undef pthread_barrier_t
+#undef pthread_barrierattr_t
+#undef pthread_rwlock_t
+#undef pthread_rwlockattr_t
+#undef pthread_spinlock_t
 
 #ifdef __cplusplus
 extern "C"
@@ -77,6 +89,12 @@ extern "C"
   typedef __posix_pthread_cond_t pthread_cond_t;
   typedef __posix_pthread_condattr_t pthread_condattr_t;
   typedef __posix_pthread_once_t pthread_once_t;
+  typedef __posix_pthread_key_t pthread_key_t;
+  typedef __posix_pthread_barrier_t pthread_barrier_t;
+  typedef __posix_pthread_barrierattr_t pthread_barrierattr_t;
+  typedef __posix_pthread_rwlock_t pthread_rwlock_t;
+  typedef __posix_pthread_rwlockattr_t pthread_rwlockattr_t;
+  typedef __posix_pthread_spinlock_t pthread_spinlock_t;
 
 #ifdef __cplusplus
 }

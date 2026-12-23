@@ -24,9 +24,22 @@
 
 #include <cmsis-plus/posix-layer/types.h>
 
+#include <signal.h>
 #include <stdint.h>
 #include <sys/types.h>
 #include <time.h>
+
+// The hosts without POSIX timers (macOS) do not define these.
+#if defined(__APPLE__)
+struct itimerspec
+{
+  struct timespec it_interval;
+  struct timespec it_value;
+};
+#endif
+#if !defined(TIMER_ABSTIME)
+#define TIMER_ABSTIME 1
+#endif
 
 /**
  * @file
@@ -112,6 +125,138 @@ extern "C"
   __posix_timespec_to_timestamp (clockid_t clock_id,
                                  const struct timespec* abstime,
                                  uint64_t* timestamp);
+
+  /**
+   * @brief Convert a time interval to a number of ticks.
+   * @param [in] interval Pointer to the interval.
+   * @param [out] ticks Pointer where to store the number of ticks.
+   * @retval 0 The number of ticks was stored.
+   * @retval EINVAL The interval is not valid.
+   *
+   * @details
+   * Not a function of POSIX; used by the layer. The result is rounded
+   * up to a whole tick, so that a wait is never shorter than requested,
+   * and is limited to the largest value of the clock.
+   */
+  int
+  __posix_timespec_to_ticks (const struct timespec* interval, uint64_t* ticks);
+
+  /**
+   * @brief Convert a number of ticks to a time interval.
+   * @param [in] ticks The number of ticks.
+   * @param [out] interval Pointer where to store the interval.
+   *
+   * @details
+   * Not a function of POSIX; used by the layer.
+   */
+  void
+  __posix_ticks_to_timespec (uint64_t ticks, struct timespec* interval);
+
+  /**
+   * @brief Suspend the calling thread for an interval.
+   * @param [in] rqtp Pointer to the interval.
+   * @param [out] rmtp Pointer where to store the remaining time, if the
+   *  sleep is interrupted, or `nullptr`.
+   * @retval 0 The interval elapsed.
+   * @retval -1 The interval is not valid, or the sleep was interrupted;
+   *  `errno` is `EINVAL` or `EINTR`.
+   *
+   * @details
+   * The sleep is never shorter than the interval. Cannot be invoked from
+   * interrupt handlers.
+   */
+  int
+  __posix_nanosleep (const struct timespec* rqtp, struct timespec* rmtp);
+
+  /**
+   * @brief Suspend the calling thread, with the selection of the clock.
+   * @param [in] clock_id The clock, `CLOCK_REALTIME` or
+   *  `CLOCK_MONOTONIC`.
+   * @param [in] flags Zero for an interval, or `TIMER_ABSTIME` for a
+   *  deadline.
+   * @param [in] rqtp Pointer to the interval or to the deadline.
+   * @param [out] rmtp Pointer where to store the remaining time of an
+   *  interrupted relative sleep, or `nullptr`.
+   * @return Zero, or the error number: `EINVAL` for a bad clock, flag, or
+   *  time, and `EINTR` for an interrupted sleep.
+   *
+   * @details
+   * Unlike most of the functions, it returns the error number, and does
+   * not set `errno`. A deadline on `CLOCK_REALTIME` is converted when the
+   * sleep starts, so a later change of the clock does not move it.
+   */
+  int
+  __posix_clock_nanosleep (clockid_t clock_id, int flags,
+                           const struct timespec* rqtp, struct timespec* rmtp);
+
+  /**
+   * @brief Create a timer.
+   * @param [in] clock_id The clock, `CLOCK_REALTIME` or
+   *  `CLOCK_MONOTONIC`.
+   * @param [in] evp Pointer to the notification, or `nullptr`.
+   * @param [out] timerid Pointer to the identifier of the timer.
+   * @retval 0 The timer was created.
+   * @retval -1 The clock or the notification is not supported;
+   *  `errno` is `EINVAL`, or `EAGAIN` if there is no memory.
+   *
+   * @details
+   * The notifications are `SIGEV_NONE` and `SIGEV_THREAD`; the function
+   * of `SIGEV_THREAD` is called by a thread of the layer, one at a time.
+   * There are no signals, so a null pointer is treated as `SIGEV_NONE`,
+   * and `SIGEV_SIGNAL` is not supported.
+   */
+  int
+  __posix_timer_create (clockid_t clock_id, struct sigevent* evp,
+                        __posix_timer_t* timerid);
+
+  /**
+   * @brief Delete a timer.
+   * @param [in] timerid The identifier of the timer.
+   * @retval 0 The timer was deleted.
+   * @retval -1 The timer is not known; `errno` is `EINVAL`.
+   */
+  int
+  __posix_timer_delete (__posix_timer_t timerid);
+
+  /**
+   * @brief Arm or disarm a timer.
+   * @param [in] timerid The identifier of the timer.
+   * @param [in] flags Zero for a relative first expiration, or
+   *  `TIMER_ABSTIME`.
+   * @param [in] value Pointer to the new value; a zero `it_value`
+   *  disarms the timer.
+   * @param [out] ovalue Pointer where to store the previous value, or
+   *  `nullptr`.
+   * @retval 0 The timer was set.
+   * @retval -1 The timer is not known, or the value is not valid;
+   *  `errno` is `EINVAL`.
+   *
+   * @details
+   * The times are rounded up to a whole tick.
+   */
+  int
+  __posix_timer_settime (__posix_timer_t timerid, int flags,
+                         const struct itimerspec* value,
+                         struct itimerspec* ovalue);
+
+  /**
+   * @brief Get the time to the next expiration of a timer.
+   * @param [in] timerid The identifier of the timer.
+   * @param [out] value Pointer where to store the time and the interval.
+   * @retval 0 The value was stored.
+   * @retval -1 The timer is not known; `errno` is `EINVAL`.
+   */
+  int
+  __posix_timer_gettime (__posix_timer_t timerid, struct itimerspec* value);
+
+  /**
+   * @brief Get the overrun count of a timer.
+   * @param [in] timerid The identifier of the timer.
+   * @return The number of expirations that did not get a notification,
+   *  at the last notification, or `-1` with `errno` `EINVAL`.
+   */
+  int
+  __posix_timer_getoverrun (__posix_timer_t timerid);
 
 #ifdef __cplusplus
 }

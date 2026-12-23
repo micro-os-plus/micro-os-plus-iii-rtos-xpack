@@ -17,6 +17,7 @@
 
 // ----------------------------------------------------------------------------
 
+#include <cmsis-plus/posix-layer/internal.h>
 #include <cmsis-plus/posix-layer/pthread.h>
 #include <cmsis-plus/rtos/os.h>
 
@@ -65,6 +66,8 @@ namespace
     void* arg;
     /** @brief True if the thread was detached. */
     bool detached;
+    /** @brief The thread-specific data, owned by `pthread-key.cpp`. */
+    void* tsd;
   };
 
   /**
@@ -191,9 +194,21 @@ namespace
   {
     record* r = static_cast<record*> (args);
     r->thread = &rtos::this_thread::thread ();
-    return r->start (r->arg);
+    void* value = r->start (r->arg);
+    os::posix_layer::run_key_destructors ();
+    return value;
   }
 } // namespace
+
+namespace os::posix_layer
+{
+  void**
+  thread_data_slot (void)
+  {
+    record* r = reinterpret_cast<record*> (__posix_pthread_self ());
+    return r != nullptr ? &r->tsd : nullptr;
+  }
+} // namespace os::posix_layer
 
 // ----------------------------------------------------------------------------
 
@@ -257,8 +272,9 @@ extern "C"
         ta.th_priority = rtos::this_thread::thread ().priority_assigned ();
       }
 
-    record* r = new (std::nothrow)
-        record{ nullptr, nullptr, nullptr, start_routine, arg, detached };
+    record* r
+        = new (std::nothrow) record{ nullptr, nullptr,  nullptr, start_routine,
+                                     arg,     detached, nullptr };
     if (r == nullptr)
       {
         return EAGAIN;
@@ -371,6 +387,7 @@ extern "C"
   void
   __posix_pthread_exit (void* value_ptr)
   {
+    os::posix_layer::run_key_destructors ();
     rtos::this_thread::exit (value_ptr);
   }
 
@@ -464,7 +481,7 @@ extern "C"
     }
 
     record* r = new (std::nothrow)
-        record{ nullptr, me, nullptr, nullptr, nullptr, false };
+        record{ nullptr, me, nullptr, nullptr, nullptr, false, nullptr };
     if (r == nullptr)
       {
         return 0;

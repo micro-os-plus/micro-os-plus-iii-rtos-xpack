@@ -51,6 +51,31 @@ namespace os
      */
     rtos::mutex*
     get_mutex (__posix_pthread_mutex_t* m);
+
+    /**
+     * @brief Get the slot of the thread-specific data of the calling
+     *  thread.
+     * @return A pointer to the slot, or `nullptr` if the record of the
+     *  thread could not be allocated.
+     *
+     * @details
+     * The slot is owned by `pthread-key.cpp`, which stores there a
+     * pointer to its table of values; it is `nullptr` until the thread
+     * uses a key.
+     */
+    void**
+    thread_data_slot (void);
+
+    /**
+     * @brief Call the destructors of the thread-specific data of the
+     *  calling thread, and release its table.
+     *
+     * @details
+     * Called when the thread terminates, after the start routine returns
+     * or from `pthread_exit()`.
+     */
+    void
+    run_key_destructors (void);
   } // namespace posix_layer
 } // namespace os
 
