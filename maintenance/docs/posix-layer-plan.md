@@ -124,12 +124,14 @@ skill); the existing files are not changed:
   (`pthread-thread.cpp`, `pthread-mutex.cpp`, `pthread-cond.cpp`, and so on);
 - the headers with the standard names (`pthread.h`, `semaphore.h`, `mqueue.h`,
   `sched.h`, the additions to `time.h`, and a replacement of
-  `sys/_pthreadtypes.h`, see "Newlib") go in the existing folder
-  `include/cmsis-plus/posix/`, which already holds the POSIX headers missing
-  from newlib (`dirent.h`, `termios.h`, `sys/socket.h`, and the others); they
-  follow the pattern of `dirent.h`, which forwards to the header of the
-  toolchain with `#include_next` when `_POSIX_VERSION` is defined (see "The
-  include path");
+  `sys/_pthreadtypes.h`, see "Newlib") go in
+  `include/cmsis-plus/posix-layer/standard/`, a folder of their own, not in
+  `include/cmsis-plus/posix/` as first decided: that folder holds replacements
+  of newlib headers (`sys/select.h`, `sys/socket.h`, and others) that break the
+  headers of newlib when the folder is on the include path (found in phase 1:
+  `fd_set`, `mode_t`, and `pid_t` were no longer defined); the new headers
+  forward to the header of the toolchain with `#include_next` when the layer is
+  not enabled (see "The include path");
 - the layer is enabled by a macro, `OS_INCLUDE_POSIX_LAYER`, with a default of
   `false`.
 
@@ -162,8 +164,8 @@ __posix_pthread_mutex_trylock (__posix_pthread_mutex_t* mutex)
 
 ### The cross builds
 
-- the headers of `include/cmsis-plus/posix/` define the standard types as the
-  prefixed ones (`typedef __posix_pthread_mutex_t pthread_mutex_t;`), declare
+- the headers of `include/cmsis-plus/posix-layer/standard/` define the standard
+  types as the prefixed ones (`typedef __posix_pthread_mutex_t pthread_mutex_t;`), declare
   the standard names, and define the constants and the initialisers;
 - the alias headers, included at the end of the source files, define the
   standard names as weak aliases of the prefixed functions, so that an
@@ -202,7 +204,10 @@ The costs of this structure:
 
 ### The include path
 
-The folder `include/cmsis-plus/posix/` is not on the public include path
+Phase 1 showed that the folder `include/cmsis-plus/posix/` cannot be on the
+include path (see "Files"); the rest of this section is about the folder
+`include/cmsis-plus/posix-layer/standard/` that replaced it. The folder
+`include/cmsis-plus/posix/` is not on the public include path
 (`publicIncludeFolders` of `xcdl-package.jsonc` lists only `include` and
 `include/cmsis-plus/legacy`). The sources of the RTOS include its headers by the
 full path (`<cmsis-plus/posix/sys/uio.h>`), and an application that includes
@@ -212,8 +217,14 @@ applications unchanged:
 
 - the folder is not added to `publicIncludeFolders`, since it would change
   `<dirent.h>` and `<sys/socket.h>` for every application;
-- it is added only for the applications that enable `OS_INCLUDE_POSIX_LAYER`, by
-  the project, or by an option of the generated CMake files (to be checked);
+- it is added only for the applications that use the layer: it is the include
+  folder of a separate xcdl component of the RTOS package,
+  `micro-os-plus.iii.rtos.posix-layer-standard` (CMake target
+  `micro-os-plus::iii-rtos-posix-layer-standard`), on which the application, or
+  the test, depends; the test platforms are not changed;
+- on a host the headers also forward to those of the host, since the tests use
+  `posix-layer/redefinitions.h` there, so a host build may depend on the
+  component too;
 - the new headers forward to those of the toolchain with `#include_next` when
   the layer is not enabled, as `dirent.h` does.
 
@@ -291,6 +302,15 @@ of the review):
 From the mapping; a gap that needs a change in the core must be decided with the
 plan of 8.0.0, or wait for 8.1.0:
 
+- **`pthread_mutex_trylock()`:** the core reports a busy mutex with
+  `EWOULDBLOCK`, which equals `EAGAIN` on newlib and on the hosts, so the layer
+  translates it to `EBUSY`, and the overflow of the count of a recursive mutex,
+  for which POSIX requires `EAGAIN`, is also reported as `EBUSY`;
+- **the size of the mutex storage:** the type of the layer cannot include the C
+  API declarations, since newlib includes `<sys/_pthreadtypes.h>` from
+  `<sys/types.h>`, which they include themselves, so the storage is a number of
+  pointer-sized words (`OS_INTEGER_POSIX_LAYER_MUTEX_STORAGE_WORDS`, 16 by
+  default), checked by a `static_assert` in the sources;
 - **the scheduling policy:** decided: `SCHED_FIFO` is accepted and runs as
   `SCHED_RR` (see the decisions);
 - **`timer_gettime()`:** the core has no remaining time of a timer; the layer

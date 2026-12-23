@@ -1,0 +1,88 @@
+/*
+ * This file is part of the µOS++ project (https://micro-os-plus.github.io/).
+ * Copyright (c) 2026 Liviu Ionescu. All rights reserved.
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose is hereby granted, under the terms of the MIT license.
+ *
+ * If a copy of the license was not distributed with this file, it can be
+ * obtained from https://opensource.org/licenses/mit.
+ */
+
+#ifndef CMSIS_PLUS_POSIX_LAYER_STANDARD_SYS__PTHREADTYPES_H_
+#define CMSIS_PLUS_POSIX_LAYER_STANDARD_SYS__PTHREADTYPES_H_
+
+// ----------------------------------------------------------------------------
+
+#if defined(OS_USE_OS_APP_CONFIG_H)
+#include <cmsis-plus/os-app-config.h>
+#endif
+
+/**
+ * @file
+ * @brief Replacement of the `<sys/_pthreadtypes.h>` header of newlib.
+ *
+ * @details
+ * Newlib defines the `pthread_*` types as integers, which conflict with the
+ * types of the POSIX layer. When the layer is enabled, this header, which
+ * must precede the one of newlib on the include path, defines the types
+ * of the layer under the standard names; otherwise it forwards to the
+ * header of the toolchain.
+ */
+
+#include <cmsis-plus/os-versions.h>
+
+// On a host, the C library defines the standard names, and the tests use
+// `posix-layer/redefinitions.h`, so the header of the host is used.
+#if defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD)
+
+// ----------------------------------------------------------------------------
+
+#include <cmsis-plus/posix-layer/types.h>
+
+// Newlib defines the other types of the header (`pthread_t`, which other
+// headers of newlib use), so include it, with the types of the layer
+// renamed out of the way.
+#define pthread_mutex_t __newlib_pthread_mutex_t
+#define pthread_mutexattr_t __newlib_pthread_mutexattr_t
+
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wgnu-include-next"
+#endif
+#include_next <sys/_pthreadtypes.h>
+#pragma GCC diagnostic pop
+
+#undef pthread_mutex_t
+#undef pthread_mutexattr_t
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+  typedef __posix_pthread_mutex_t pthread_mutex_t;
+  typedef __posix_pthread_mutexattr_t pthread_mutexattr_t;
+
+#ifdef __cplusplus
+}
+#endif
+
+// ----------------------------------------------------------------------------
+
+#else
+
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wgnu-include-next"
+#endif
+#include_next <sys/_pthreadtypes.h>
+#pragma GCC diagnostic pop
+
+#endif /* defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD) */
+
+// ----------------------------------------------------------------------------
+
+#endif /* CMSIS_PLUS_POSIX_LAYER_STANDARD_SYS__PTHREADTYPES_H_ */
+
+// ----------------------------------------------------------------------------

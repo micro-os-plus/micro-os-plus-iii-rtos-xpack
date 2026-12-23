@@ -20,6 +20,7 @@
 # This creates dependencies that can be linked to a target with:
 #
 # `dependencies: [micro_os_plus_iii_rtos_dependency],`
+# `dependencies: [micro_os_plus_iii_rtos_posix_layer_standard_dependency],`
 
 # Note: the Meson configuration is provided only as a proof of concept;
 # for production it might need some refinements.
@@ -145,5 +146,60 @@ foreach name : _local_sources + _local_compile_definitions + _local_compile_args
   message('+ ' + name)
 endforeach
 message('> micro_os_plus_iii_rtos_dependency')
+
+# -----------------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+
+# The headers that define the standard names of the POSIX layer (<pthread.h> and <sys/_pthreadtypes.h>), for the cross builds; they must precede the headers of the toolchain, so only the applications that use the layer depend on this component.
+
+_local_compile_args = [] # Common C/C++ args.
+_local_compile_c_args = [] # C only args.
+_local_compile_cpp_args = [] # C++ only args.
+_local_include_directories = []
+_local_sources = []
+_local_compile_definitions = []
+_local_dependencies = []
+_local_link_args = []
+_local_link_with = []
+
+_local_include_directories += [
+  'include/cmsis-plus/posix-layer/standard',
+]
+
+# The dependencies are single objects; enclose them in brackets,
+# to append them as elements of the list.
+_local_dependencies += [
+  micro_os_plus_iii_rtos_dependency,
+]
+
+# The dependencies' C/C++ args are lists; add them without brackets,
+# to concatenate their elements rather than nest the lists.
+_local_compile_c_args += micro_os_plus_iii_rtos_dependency_compile_c_args
+_local_compile_cpp_args += micro_os_plus_iii_rtos_dependency_compile_cpp_args
+
+# https://mesonbuild.com/Reference-manual_functions.html#declare_dependency
+micro_os_plus_iii_rtos_posix_layer_standard_dependency = declare_dependency(
+  include_directories: include_directories(_local_include_directories),
+  compile_args: _local_compile_args + _local_compile_definitions,
+  sources: files(_local_sources),
+  dependencies: _local_dependencies,
+  link_args: _local_link_args,
+  link_with: _local_link_with,
+)
+
+# Meson dependencies cannot differentiate between C and C++ compile args;
+# they are therefore exposed as separate variables alongside the dependency.
+micro_os_plus_iii_rtos_posix_layer_standard_dependency_compile_c_args = _local_compile_c_args
+micro_os_plus_iii_rtos_posix_layer_standard_dependency_compile_cpp_args = _local_compile_cpp_args
+
+foreach name : _local_include_directories
+  message('+ -I ' + name)
+endforeach
+foreach name : _local_sources + _local_compile_definitions + _local_compile_args + _local_compile_c_args + _local_compile_cpp_args + _local_link_args
+  message('+ ' + name)
+endforeach
+message('> micro_os_plus_iii_rtos_posix_layer_standard_dependency')
 
 # -----------------------------------------------------------------------------

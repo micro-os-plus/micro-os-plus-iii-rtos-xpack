@@ -22,8 +22,6 @@
 
 // ----------------------------------------------------------------------------
 
-#include <cmsis-plus/rtos/os-c-decls.h>
-
 // ----------------------------------------------------------------------------
 
 /**
@@ -37,8 +35,10 @@
  * `cmsis-plus/posix/` (for the cross builds), or by
  * `cmsis-plus/posix-layer/redefinitions.h` (for the tests on a host).
  *
- * The objects are built on the opaque structures of the C API, which have
- * size checks against the C++ objects.
+ * The mutex type has opaque storage for an `os::rtos::mutex`, whose size
+ * is checked by the sources of the layer. The header cannot include the
+ * C API declarations, since the standard names are defined by
+ * `<sys/types.h>`, which they include themselves.
  */
 
 #pragma GCC diagnostic push
@@ -74,17 +74,29 @@ extern "C"
   };
 
   /**
+   * @brief The number of pointer-sized words of the storage of a mutex.
+   *
+   * @details
+   * It must be large enough for an `os::rtos::mutex`, which is checked at
+   * compile time by the sources of the layer; an application can define
+   * it, if the default is too small.
+   */
+#if !defined(OS_INTEGER_POSIX_LAYER_MUTEX_STORAGE_WORDS)
+#define OS_INTEGER_POSIX_LAYER_MUTEX_STORAGE_WORDS (16)
+#endif
+
+  /**
    * @brief The type of a mutex of the layer.
    *
    * @details
-   * The `mutex` member is the storage of an `os::rtos::mutex`, constructed
-   * by `pthread_mutex_init()`, or at the first use of a mutex initialised
+   * The `storage` member holds an `os::rtos::mutex`, constructed by
+   * `pthread_mutex_init()`, or at the first use of a mutex initialised
    * statically. The members must be treated as opaque.
    */
   typedef struct
   {
     /** @cond ignore */
-    os_mutex_t mutex;
+    void* storage[OS_INTEGER_POSIX_LAYER_MUTEX_STORAGE_WORDS];
     int state;
     /** @endcond */
   } __posix_pthread_mutex_t;

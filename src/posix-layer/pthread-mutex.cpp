@@ -34,10 +34,11 @@
 using namespace os;
 
 // The storage of the layer must hold the C++ object.
-static_assert (sizeof (os_mutex_t) == sizeof (rtos::mutex),
-               "the storage of the mutex must match the object");
-static_assert (alignof (os_mutex_t) >= alignof (rtos::mutex),
-               "the storage of the mutex must be aligned");
+static_assert (sizeof (__posix_pthread_mutex_t::storage)
+                   >= sizeof (rtos::mutex),
+               "the storage of the mutex is too small");
+static_assert (alignof (__posix_pthread_mutex_t) >= alignof (rtos::mutex),
+               "the storage of the mutex is not aligned");
 
 // ----------------------------------------------------------------------------
 
@@ -68,7 +69,7 @@ namespace
             attr.mx_type = rtos::mutex::type::normal;
             attr.mx_protocol = rtos::mutex::protocol::none;
             attr.mx_interruptible = false;
-            new (static_cast<void*> (&m->mutex)) rtos::mutex (attr);
+            new (static_cast<void*> (m->storage)) rtos::mutex (attr);
             m->state = __POSIX_PTHREAD_MUTEX_STATE_READY;
           }
       }
@@ -78,7 +79,7 @@ namespace
         return nullptr;
       }
 
-    return static_cast<rtos::mutex*> (static_cast<void*> (&m->mutex));
+    return static_cast<rtos::mutex*> (static_cast<void*> (m->storage));
   }
 } // namespace
 
@@ -122,7 +123,7 @@ extern "C"
         attr != nullptr ? attr->protocol : __POSIX_PTHREAD_PRIO_NONE);
     a.mx_interruptible = false;
 
-    new (static_cast<void*> (&mutex->mutex)) rtos::mutex (a);
+    new (static_cast<void*> (mutex->storage)) rtos::mutex (a);
     mutex->state = __POSIX_PTHREAD_MUTEX_STATE_READY;
     return 0;
   }
@@ -262,6 +263,15 @@ extern "C"
 }
 
 #pragma GCC diagnostic pop
+
+// ----------------------------------------------------------------------------
+
+// For all cross (embedded) builds with a hosted C library.
+#if defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0)
+
+#include <cmsis-plus/posix-layer/aliases/pthread-mutex-aliases.h>
+
+#endif /* defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0) */
 
 // ----------------------------------------------------------------------------
 

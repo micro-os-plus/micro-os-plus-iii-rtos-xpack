@@ -220,6 +220,15 @@ extern "C"
 
 // ----------------------------------------------------------------------------
 
+// For all cross (embedded) builds with a hosted C library.
+#if defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0)
+
+#include <cmsis-plus/posix-layer/aliases/pthread-mutexattr-aliases.h>
+
+#endif /* defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0) */
+
+// ----------------------------------------------------------------------------
+
 #endif /* defined(OS_INCLUDE_POSIX_LAYER) */
 
 // ----------------------------------------------------------------------------

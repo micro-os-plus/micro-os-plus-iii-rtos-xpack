@@ -86,6 +86,17 @@
         "src/driver/usbd-wrapper.cpp",
         "src/driver/usbh-wrapper.cpp"
       ]
+    },
+    {
+      "id": "micro-os-plus.iii.rtos.posix-layer-standard",
+      "display": "µOS++ IIIe POSIX layer, standard names",
+      "description": "The headers that define the standard names of the POSIX layer (<pthread.h> and <sys/_pthreadtypes.h>), for the cross builds; they must precede the headers of the toolchain, so only the applications that use the layer depend on this component",
+      "publicIncludeFolders": [
+        "include/cmsis-plus/posix-layer/standard"
+      ],
+      "dependencies": [
+        "micro-os-plus.iii.rtos"
+      ]
     }
   ]
 }

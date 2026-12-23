@@ -21,6 +21,7 @@
 #
 # ~~~
 # target_link_libraries(your-target PUBLIC micro-os-plus::iii-rtos)
+# target_link_libraries(your-target PUBLIC micro-os-plus::iii-rtos-posix-layer-standard)
 # ~~~
 
 # -----------------------------------------------------------------------------
@@ -191,6 +192,88 @@ endif ()
 add_library (micro-os-plus::iii-rtos ALIAS micro-os-plus-iii-rtos-interface)
 message (VERBOSE
          "> micro-os-plus::iii-rtos -> micro-os-plus-iii-rtos-interface"
+)
+
+# -----------------------------------------------------------------------------
+
+# The headers that define the standard names of the POSIX layer (<pthread.h> and <sys/_pthreadtypes.h>), for the cross builds; they must precede the headers of the toolchain, so only the applications that use the layer depend on this component.
+
+# The XCDL definitions are split into two libraries, one public and one private.
+
+# The public part: the definitions also needed by the consumers, and the
+# public parts of the dependencies.
+add_library (
+  micro-os-plus-iii-rtos-posix-layer-standard-public-interface INTERFACE
+  EXCLUDE_FROM_ALL
+)
+
+target_include_directories (
+  micro-os-plus-iii-rtos-posix-layer-standard-public-interface
+  INTERFACE "include/cmsis-plus/posix-layer/standard"
+)
+
+target_link_libraries (
+  micro-os-plus-iii-rtos-posix-layer-standard-public-interface
+  INTERFACE "micro-os-plus-iii-rtos-public-interface"
+)
+
+# The private part: the sources, and the definitions used only to compile
+# them.
+add_library (
+  micro-os-plus-iii-rtos-posix-layer-standard-private-interface INTERFACE
+  EXCLUDE_FROM_ALL
+)
+
+# The full interface library: the public and the private parts, and the full
+# interface libraries of the dependencies; the sources are compiled by each
+# consumer.
+add_library (
+  micro-os-plus-iii-rtos-posix-layer-standard-interface INTERFACE
+  EXCLUDE_FROM_ALL
+)
+
+target_link_libraries (
+  micro-os-plus-iii-rtos-posix-layer-standard-interface
+  INTERFACE micro-os-plus-iii-rtos-posix-layer-standard-public-interface
+            micro-os-plus-iii-rtos-posix-layer-standard-private-interface
+)
+
+target_link_libraries (
+  micro-os-plus-iii-rtos-posix-layer-standard-interface
+  INTERFACE "micro-os-plus::iii-rtos"
+)
+
+if (COMMAND xpack_display_target_lists)
+  xpack_display_target_lists (
+    micro-os-plus-iii-rtos-posix-layer-standard-public-interface
+  )
+  xpack_display_target_lists (
+    micro-os-plus-iii-rtos-posix-layer-standard-private-interface
+  )
+  xpack_display_target_lists (
+    micro-os-plus-iii-rtos-posix-layer-standard-interface
+  )
+endif ()
+
+# -----------------------------------------------------------------------------
+# Alias.
+
+# Export an alias target using namespaced syntax (Project::Target). This is the
+# canonical pattern for consumption via target_link_libraries(), whether the
+# dependency is added via add_subdirectory(), FetchContent, or an installed
+# package via find_package(). Using "::" lets CMake detect an invalid or
+# misspelled target name at configure time, rather than silently passing it
+# through to the linker as a plain string or flag. Note: alias targets are
+# read-only; properties must be set on the underlying target, not on the alias
+# itself.
+# https://cmake.org/cmake/help/v3.20/command/add_library.html#alias-libraries
+add_library (
+  micro-os-plus::iii-rtos-posix-layer-standard ALIAS
+  micro-os-plus-iii-rtos-posix-layer-standard-interface
+)
+message (
+  VERBOSE
+  "> micro-os-plus::iii-rtos-posix-layer-standard -> micro-os-plus-iii-rtos-posix-layer-standard-interface"
 )
 
 # -----------------------------------------------------------------------------
