@@ -118,7 +118,7 @@ Required by PSE51.
 | `sem_post`                            | A      | `post()`, with `EAGAIN` at the maximum returned as `EOVERFLOW` (#20)         |
 | `sem_getvalue`                        | A      | `value()`                                                                    |
 | `sem_timedwait`, `sem_clockwait`      | A      | `wait_until()`; the time stamp is converted (#9, #22)                        |
-| `sem_open`, `sem_close`, `sem_unlink` | B      | needs a name space: a registry of named semaphores in the layer (decision)   |
+| `sem_open`, `sem_close`, `sem_unlink` | -      | deferred (2026-12-23): needs a registry of names; `sem_init()` is provided   |
 
 ### Clocks, timers, and sleeping (_POSIX_TIMERS, _POSIX_CLOCK_SELECTION, _POSIX_MONOTONIC_CLOCK)
 
@@ -195,14 +195,16 @@ Provided by the toolchain, not by the layer.
 ### Not required by PSE51, offered as extras
 
 Message queues were required by the 1998 edition, and removed from the 2003
-draft; the others are not in PSE51.
+draft; the others are not in PSE51. All the `mq_*` functions are deferred with
+the named objects (2026-12-23), since `mq_open()` is the only way to create a
+queue.
 
 | Function                                                                                 | Status | In IIIe                                                                                              |
 | ---------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
-| `mq_open`, `mq_close`, `mq_unlink`                                                       | B      | needs a name space                                                                                   |
-| `mq_send`, `mq_receive`, `mq_timedsend`, `mq_timedreceive`                               | A      | `message_queue`, with the length of each message kept in front of it (#2); `_until()` functions (#9) |
-| `mq_getattr`, `mq_setattr`                                                               | B      | the attributes of the layer                                                                          |
-| `mq_notify`                                                                              | B      | `SIGEV_THREAD` through a thread of the layer                                                         |
+| `mq_open`, `mq_close`, `mq_unlink`                                                       | -      | deferred (2026-12-23): needs a registry of names; without them no `mq_*` function is provided        |
+| `mq_send`, `mq_receive`, `mq_timedsend`, `mq_timedreceive`                               | -      | `message_queue`, with the length of each message kept in front of it (#2); `_until()` functions (#9) |
+| `mq_getattr`, `mq_setattr`                                                               | -      | the attributes of the layer                                                                          |
+| `mq_notify`                                                                              | -      | `SIGEV_THREAD` through a thread of the layer                                                         |
 | `pthread_barrier_*`                                                                      | B      | a mutex and a condition variable                                                                     |
 | `pthread_rwlock_*`                                                                       | B      | a mutex and condition variables                                                                      |
 | `pthread_spin_*`                                                                         | B      | a flag, with the scheduler locked on a single core; to be reviewed for SMP                           |
@@ -244,8 +246,8 @@ functions written with a wildcard, such as `pthread_rwlock_*`, counts once):
   provided by the core.
 - **C, `sysconf()`, `fdatasync()`:** whether newlib provides them, and whether
   the layer defines them.
-- **B, the name space** for `sem_open()`, `mq_open()`, and `shm_open()`: a
-  registry in the layer, or no named objects in the first version.
+- **B, the name space** for `sem_open()`, `mq_open()`, and `shm_open()`:
+  decided, no named objects in the first version (see "Gaps" in the plan).
 - **E, the stubs:** `pthread_atfork()` and the guard size could be stubs that
   accept the call, or return `ENOSYS` and `ENOTSUP`.
 

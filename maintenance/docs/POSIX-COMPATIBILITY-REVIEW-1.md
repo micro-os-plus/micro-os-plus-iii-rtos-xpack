@@ -1497,7 +1497,13 @@ and the C11 `thrd_*()`, `mtx_*()`, `cnd_*()`, and `tss_*()` functions, which
 Issue 8 includes.
 
 Semaphores and queues: the named objects (`sem_open()`, `mq_open()`, and so on),
-and `mq_notify()`.
+and `mq_notify()`. The named objects are deferred, on 2026-12-23: they need a
+registry of names, which has no use in a single program, since the pointer of
+an object does the same, and `sem_init()` provides the semaphores. POSIX has no
+unnamed message queue, so none of the `mq_*` functions is provided; the message
+queues are an extra, not required by PSE51. The compatibility with the programs
+that use `mq_*` is therefore lost until the registry is added, which does not
+change any released function.
 
 Clocks and timers: the `timespec` functions, the CPU-time clocks, and
 `timer_gettime()` and `timer_getoverrun()`.

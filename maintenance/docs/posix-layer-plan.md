@@ -101,6 +101,9 @@ layer and of newlib.
   written without them;
 - the **sporadic server** (`SCHED_SPORADIC`), which the draft requires;
 - the **shared memory objects** (`shm_open()`, `mmap()`);
+- the **named objects** (`sem_open()`, `sem_close()`, `sem_unlink()`, and, since
+  `mq_open()` is the only way to create a queue, all the `mq_*` functions),
+  deferred: see "Gaps";
 - processes, `fork()`, `exec()`, asynchronous cancellation, and the
   process-shared attributes (which return `ENOTSUP`).
 
@@ -407,8 +410,20 @@ plan of 8.0.0, or wait for 8.1.0:
   core, which can be one tick short; the functions are not interrupted by
   signals, so `EINTR` is returned only if the core reports it;
 - **the names of the semaphores and of the message queues** (`sem_open()`,
-  `mq_open()`) need a name space; if it is not accepted, only the unnamed ones
-  are provided;
+  `mq_open()`): decided, on 2026-12-23, to defer them. A name is useful to find
+  an object from another process; in a single program the pointer of the object
+  does the same, and `sem_init()` covers the semaphores. POSIX has no unnamed
+  message queue, so the `mq_*` functions are not provided either; they are an
+  extra, not required by PSE51. The design, if they are accepted later: a
+  registry in the layer, as in Zephyr (a list under a lock, a reference count,
+  and unlinking that clears the name; NuttX uses the inodes of its pseudo file
+  system, RTEMS its table of objects); a class derived from the core object,
+  with a node of `utils::double_list_links`, the reference count, and the name
+  in the same allocation, without changes to the core (a global list of
+  semaphores and a count in the core would change the size of the C structures,
+  and cost every semaphore); a descriptor for each open of a queue, since
+  `O_NONBLOCK` belongs to the open description. It can be added without
+  changing any released function;
 - **the timer notification** is by thread (`SIGEV_THREAD`), or none
   (`SIGEV_NONE`, also used for a null `sigevent`); `SIGEV_SIGNAL` is not
   supported, since there are no signals; the callback of a core timer runs in
@@ -443,7 +458,7 @@ plan of 8.0.0, or wait for 8.1.0:
    memory.
 
 Status: phases 1 to 3 are implemented, phase 4 except the message queues,
-which wait for the decision on the name space (`mq_open()`, `sem_open()`), and
+which are deferred with the named objects (see "Gaps"), and
 phase 5 (the cleanup handlers and the deferred cancellation; the asynchronous
 type is not supported).
 
