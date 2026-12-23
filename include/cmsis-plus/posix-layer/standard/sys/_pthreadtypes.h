@@ -40,11 +40,15 @@
 
 #include <cmsis-plus/posix-layer/types.h>
 
-// Newlib defines the other types of the header (`pthread_t`, which other
-// headers of newlib use), so include it, with the types of the layer
-// renamed out of the way.
+// Newlib defines the other types of the header, and the constants, so
+// include it, with the types of the layer renamed out of the way.
 #define pthread_mutex_t __newlib_pthread_mutex_t
 #define pthread_mutexattr_t __newlib_pthread_mutexattr_t
+#define pthread_t __newlib_pthread_t
+#define pthread_attr_t __newlib_pthread_attr_t
+#define pthread_cond_t __newlib_pthread_cond_t
+#define pthread_condattr_t __newlib_pthread_condattr_t
+#define pthread_once_t __newlib_pthread_once_t
 
 #pragma GCC diagnostic push
 #if defined(__clang__)
@@ -55,6 +59,11 @@
 
 #undef pthread_mutex_t
 #undef pthread_mutexattr_t
+#undef pthread_t
+#undef pthread_attr_t
+#undef pthread_cond_t
+#undef pthread_condattr_t
+#undef pthread_once_t
 
 #ifdef __cplusplus
 extern "C"
@@ -63,6 +72,11 @@ extern "C"
 
   typedef __posix_pthread_mutex_t pthread_mutex_t;
   typedef __posix_pthread_mutexattr_t pthread_mutexattr_t;
+  typedef __posix_pthread_t pthread_t;
+  typedef __posix_pthread_attr_t pthread_attr_t;
+  typedef __posix_pthread_cond_t pthread_cond_t;
+  typedef __posix_pthread_condattr_t pthread_condattr_t;
+  typedef __posix_pthread_once_t pthread_once_t;
 
 #ifdef __cplusplus
 }

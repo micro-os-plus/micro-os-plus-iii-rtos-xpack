@@ -320,6 +320,24 @@ plan of 8.0.0, or wait for 8.1.0:
   (`__POSIX_SCHED_PRIORITY_MIN` is `thread::priority::lowest`, and
   `__POSIX_SCHED_PRIORITY_MAX` is `thread::priority::highest`, checked by
   `static_assert`), which the `sched_*` functions will also use;
+- **the thread identifier:** `pthread_t` is the address of a record of the layer,
+  so that it can hold a pointer on the 64-bit ports, and the replacement of
+  `sys/_pthreadtypes.h` redefines it, as the other types; the record of a
+  thread that the layer did not create (the main thread) is created at the first
+  `pthread_self()`, and never released;
+- **the release of the detached threads:** the core has no hook at the end of a
+  thread, and the thread cannot free itself, so the record, the thread object,
+  and the stack of a detached thread are released by the first call of
+  `pthread_create()`, `pthread_join()`, or `pthread_detach()` that follows its
+  termination;
+- **the thread attributes:** `pthread_attr_setstack()` is supported;
+  `pthread_attr_setstackaddr()`, obsolescent, is not; the guard size is always
+  zero, and `pthread_attr_setguardsize()` accepts only zero; the default of
+  `inheritsched` is `PTHREAD_INHERIT_SCHED`;
+- **`pthread_atfork()`:** accepts the handlers and ignores them, since there is
+  no `fork()`;
+- **`pthread_exit()`:** does not run cleanup handlers yet; they belong to the
+  cancellation (phase 5);
 - **the scheduling policy:** decided: `SCHED_FIFO` is accepted and runs as
   `SCHED_RR` (see the decisions);
 - **`timer_gettime()`:** the core has no remaining time of a timer; the layer

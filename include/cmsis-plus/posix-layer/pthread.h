@@ -24,6 +24,7 @@
 
 #include <cmsis-plus/posix-layer/types.h>
 
+#include <sched.h>
 #include <sys/types.h>
 #include <time.h>
 
@@ -173,6 +174,198 @@ extern "C"
   __posix_pthread_mutex_clocklock (__posix_pthread_mutex_t* mutex,
                                    clockid_t clock_id,
                                    const struct timespec* abstime);
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Thread attributes
+   * @{
+   */
+
+  int
+  __posix_pthread_attr_init (__posix_pthread_attr_t* attr);
+
+  int
+  __posix_pthread_attr_destroy (__posix_pthread_attr_t* attr);
+
+  int
+  __posix_pthread_attr_getdetachstate (const __posix_pthread_attr_t* attr,
+                                       int* detachstate);
+
+  int
+  __posix_pthread_attr_setdetachstate (__posix_pthread_attr_t* attr,
+                                       int detachstate);
+
+  int
+  __posix_pthread_attr_getschedparam (const __posix_pthread_attr_t* attr,
+                                      struct sched_param* param);
+
+  int
+  __posix_pthread_attr_setschedparam (__posix_pthread_attr_t* attr,
+                                      const struct sched_param* param);
+
+  int
+  __posix_pthread_attr_getschedpolicy (const __posix_pthread_attr_t* attr,
+                                       int* policy);
+
+  int
+  __posix_pthread_attr_setschedpolicy (__posix_pthread_attr_t* attr,
+                                       int policy);
+
+  int
+  __posix_pthread_attr_getinheritsched (const __posix_pthread_attr_t* attr,
+                                        int* inheritsched);
+
+  int
+  __posix_pthread_attr_setinheritsched (__posix_pthread_attr_t* attr,
+                                        int inheritsched);
+
+  int
+  __posix_pthread_attr_getscope (const __posix_pthread_attr_t* attr,
+                                 int* scope);
+
+  int
+  __posix_pthread_attr_setscope (__posix_pthread_attr_t* attr, int scope);
+
+  int
+  __posix_pthread_attr_getstacksize (const __posix_pthread_attr_t* attr,
+                                     size_t* stacksize);
+
+  int
+  __posix_pthread_attr_setstacksize (__posix_pthread_attr_t* attr,
+                                     size_t stacksize);
+
+  int
+  __posix_pthread_attr_getstack (const __posix_pthread_attr_t* attr,
+                                 void** stackaddr, size_t* stacksize);
+
+  int
+  __posix_pthread_attr_setstack (__posix_pthread_attr_t* attr, void* stackaddr,
+                                 size_t stacksize);
+
+  int
+  __posix_pthread_attr_getguardsize (const __posix_pthread_attr_t* attr,
+                                     size_t* guardsize);
+
+  int
+  __posix_pthread_attr_setguardsize (__posix_pthread_attr_t* attr,
+                                     size_t guardsize);
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Threads
+   * @{
+   */
+
+  int
+  __posix_pthread_create (__posix_pthread_t* thread,
+                          const __posix_pthread_attr_t* attr,
+                          void* (*start_routine) (void*), void* arg);
+
+  int
+  __posix_pthread_detach (__posix_pthread_t thread);
+
+  int
+  __posix_pthread_equal (__posix_pthread_t thread1, __posix_pthread_t thread2);
+
+  void
+  __posix_pthread_exit (void* value_ptr) __attribute__ ((noreturn));
+
+  int
+  __posix_pthread_join (__posix_pthread_t thread, void** value_ptr);
+
+  __posix_pthread_t
+  __posix_pthread_self (void);
+
+  int
+  __posix_pthread_getschedparam (__posix_pthread_t thread, int* policy,
+                                 struct sched_param* param);
+
+  int
+  __posix_pthread_setschedparam (__posix_pthread_t thread, int policy,
+                                 const struct sched_param* param);
+
+  int
+  __posix_pthread_setschedprio (__posix_pthread_t thread, int prio);
+
+  int
+  __posix_pthread_getconcurrency (void);
+
+  int
+  __posix_pthread_setconcurrency (int new_level);
+
+  int
+  __posix_pthread_once (__posix_pthread_once_t* once_control,
+                        void (*init_routine) (void));
+
+  int
+  __posix_pthread_atfork (void (*prepare) (void), void (*parent) (void),
+                          void (*child) (void));
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Condition variable attributes
+   * @{
+   */
+
+  int
+  __posix_pthread_condattr_init (__posix_pthread_condattr_t* attr);
+
+  int
+  __posix_pthread_condattr_destroy (__posix_pthread_condattr_t* attr);
+
+  int
+  __posix_pthread_condattr_getclock (const __posix_pthread_condattr_t* attr,
+                                     clockid_t* clock_id);
+
+  int
+  __posix_pthread_condattr_setclock (__posix_pthread_condattr_t* attr,
+                                     clockid_t clock_id);
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Condition variables
+   * @{
+   */
+
+  int
+  __posix_pthread_cond_init (__posix_pthread_cond_t* cond,
+                             const __posix_pthread_condattr_t* attr);
+
+  int
+  __posix_pthread_cond_destroy (__posix_pthread_cond_t* cond);
+
+  int
+  __posix_pthread_cond_signal (__posix_pthread_cond_t* cond);
+
+  int
+  __posix_pthread_cond_broadcast (__posix_pthread_cond_t* cond);
+
+  int
+  __posix_pthread_cond_wait (__posix_pthread_cond_t* cond,
+                             __posix_pthread_mutex_t* mutex);
+
+  int
+  __posix_pthread_cond_timedwait (__posix_pthread_cond_t* cond,
+                                  __posix_pthread_mutex_t* mutex,
+                                  const struct timespec* abstime);
+
+  int
+  __posix_pthread_cond_clockwait (__posix_pthread_cond_t* cond,
+                                  __posix_pthread_mutex_t* mutex,
+                                  clockid_t clock_id,
+                                  const struct timespec* abstime);
 
   /**
    * @}

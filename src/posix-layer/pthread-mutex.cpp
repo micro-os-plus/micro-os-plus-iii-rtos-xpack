@@ -17,6 +17,7 @@
 
 // ----------------------------------------------------------------------------
 
+#include <cmsis-plus/posix-layer/internal.h>
 #include <cmsis-plus/posix-layer/pthread.h>
 #include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/rtos/os.h>
@@ -34,6 +35,7 @@
 // ----------------------------------------------------------------------------
 
 using namespace os;
+using os::posix_layer::get_mutex;
 
 // The storage of the layer must hold the C++ object.
 static_assert (sizeof (__posix_pthread_mutex_t::storage)
@@ -44,7 +46,7 @@ static_assert (alignof (__posix_pthread_mutex_t) >= alignof (rtos::mutex),
 
 // ----------------------------------------------------------------------------
 
-namespace
+namespace os::posix_layer
 {
   /**
    * @brief Get the mutex object of a layer mutex, constructing it if
@@ -83,7 +85,7 @@ namespace
 
     return static_cast<rtos::mutex*> (static_cast<void*> (m->storage));
   }
-} // namespace
+} // namespace os::posix_layer
 
 // ----------------------------------------------------------------------------
 

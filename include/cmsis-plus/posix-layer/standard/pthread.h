@@ -37,6 +37,7 @@
 
 // ----------------------------------------------------------------------------
 
+#include <sched.h>
 #include <sys/_pthreadtypes.h>
 #include <sys/types.h>
 #include <time.h>
@@ -56,6 +57,29 @@
 
 #define PTHREAD_MUTEX_STALLED __POSIX_PTHREAD_MUTEX_STALLED
 #define PTHREAD_MUTEX_ROBUST __POSIX_PTHREAD_MUTEX_ROBUST
+
+#ifndef SCHED_FIFO
+#define SCHED_FIFO __POSIX_SCHED_FIFO
+#endif
+#ifndef SCHED_RR
+#define SCHED_RR __POSIX_SCHED_RR
+#endif
+
+#define PTHREAD_COND_INITIALIZER __POSIX_PTHREAD_COND_INITIALIZER
+#define PTHREAD_ONCE_INIT __POSIX_PTHREAD_ONCE_INIT
+
+#undef PTHREAD_CREATE_JOINABLE
+#undef PTHREAD_CREATE_DETACHED
+#undef PTHREAD_INHERIT_SCHED
+#undef PTHREAD_EXPLICIT_SCHED
+#undef PTHREAD_SCOPE_SYSTEM
+#undef PTHREAD_SCOPE_PROCESS
+#define PTHREAD_CREATE_JOINABLE __POSIX_PTHREAD_CREATE_JOINABLE
+#define PTHREAD_CREATE_DETACHED __POSIX_PTHREAD_CREATE_DETACHED
+#define PTHREAD_INHERIT_SCHED __POSIX_PTHREAD_INHERIT_SCHED
+#define PTHREAD_EXPLICIT_SCHED __POSIX_PTHREAD_EXPLICIT_SCHED
+#define PTHREAD_SCOPE_SYSTEM __POSIX_PTHREAD_SCOPE_SYSTEM
+#define PTHREAD_SCOPE_PROCESS __POSIX_PTHREAD_SCOPE_PROCESS
 
 #define PTHREAD_PRIO_NONE __POSIX_PTHREAD_PRIO_NONE
 #define PTHREAD_PRIO_INHERIT __POSIX_PTHREAD_PRIO_INHERIT
@@ -114,6 +138,143 @@ extern "C"
 
   int
   pthread_mutex_consistent (pthread_mutex_t* mutex);
+
+  int
+  pthread_attr_init (pthread_attr_t* attr);
+
+  int
+  pthread_attr_destroy (pthread_attr_t* attr);
+
+  int
+  pthread_attr_getdetachstate (const pthread_attr_t* attr, int* detachstate);
+
+  int
+  pthread_attr_setdetachstate (pthread_attr_t* attr, int detachstate);
+
+  int
+  pthread_attr_getschedparam (const pthread_attr_t* attr,
+                              struct sched_param* param);
+
+  int
+  pthread_attr_setschedparam (pthread_attr_t* attr,
+                              const struct sched_param* param);
+
+  int
+  pthread_attr_getschedpolicy (const pthread_attr_t* attr, int* policy);
+
+  int
+  pthread_attr_setschedpolicy (pthread_attr_t* attr, int policy);
+
+  int
+  pthread_attr_getinheritsched (const pthread_attr_t* attr, int* inheritsched);
+
+  int
+  pthread_attr_setinheritsched (pthread_attr_t* attr, int inheritsched);
+
+  int
+  pthread_attr_getscope (const pthread_attr_t* attr, int* scope);
+
+  int
+  pthread_attr_setscope (pthread_attr_t* attr, int scope);
+
+  int
+  pthread_attr_getstacksize (const pthread_attr_t* attr, size_t* stacksize);
+
+  int
+  pthread_attr_setstacksize (pthread_attr_t* attr, size_t stacksize);
+
+  int
+  pthread_attr_getstack (const pthread_attr_t* attr, void** stackaddr,
+                         size_t* stacksize);
+
+  int
+  pthread_attr_setstack (pthread_attr_t* attr, void* stackaddr,
+                         size_t stacksize);
+
+  int
+  pthread_attr_getguardsize (const pthread_attr_t* attr, size_t* guardsize);
+
+  int
+  pthread_attr_setguardsize (pthread_attr_t* attr, size_t guardsize);
+
+  int
+  pthread_create (pthread_t* thread, const pthread_attr_t* attr,
+                  void* (*start_routine) (void*), void* arg);
+
+  int
+  pthread_detach (pthread_t thread);
+
+  int
+  pthread_equal (pthread_t thread1, pthread_t thread2);
+
+  void
+  pthread_exit (void* value_ptr) __attribute__ ((noreturn));
+
+  int
+  pthread_join (pthread_t thread, void** value_ptr);
+
+  pthread_t
+  pthread_self (void);
+
+  int
+  pthread_getschedparam (pthread_t thread, int* policy,
+                         struct sched_param* param);
+
+  int
+  pthread_setschedparam (pthread_t thread, int policy,
+                         const struct sched_param* param);
+
+  int
+  pthread_setschedprio (pthread_t thread, int prio);
+
+  int
+  pthread_getconcurrency (void);
+
+  int
+  pthread_setconcurrency (int new_level);
+
+  int
+  pthread_once (pthread_once_t* once_control, void (*init_routine) (void));
+
+  int
+  pthread_atfork (void (*prepare) (void), void (*parent) (void),
+                  void (*child) (void));
+
+  int
+  pthread_condattr_init (pthread_condattr_t* attr);
+
+  int
+  pthread_condattr_destroy (pthread_condattr_t* attr);
+
+  int
+  pthread_condattr_getclock (const pthread_condattr_t* attr,
+                             clockid_t* clock_id);
+
+  int
+  pthread_condattr_setclock (pthread_condattr_t* attr, clockid_t clock_id);
+
+  int
+  pthread_cond_init (pthread_cond_t* cond, const pthread_condattr_t* attr);
+
+  int
+  pthread_cond_destroy (pthread_cond_t* cond);
+
+  int
+  pthread_cond_signal (pthread_cond_t* cond);
+
+  int
+  pthread_cond_broadcast (pthread_cond_t* cond);
+
+  int
+  pthread_cond_wait (pthread_cond_t* cond, pthread_mutex_t* mutex);
+
+  int
+  pthread_cond_timedwait (pthread_cond_t* cond, pthread_mutex_t* mutex,
+                          const struct timespec* abstime);
+
+  int
+  pthread_cond_clockwait (pthread_cond_t* cond, pthread_mutex_t* mutex,
+                          clockid_t clock_id, const struct timespec* abstime);
 
   int
   pthread_mutex_init (pthread_mutex_t* mutex, const pthread_mutexattr_t* attr);

@@ -208,6 +208,156 @@ extern "C"
    * @}
    */
 
+  /**
+   * @name Scheduling
+   * @{
+   */
+
+  /** @brief The policy `SCHED_FIFO`; accepted, and run as the round robin. */
+#define __POSIX_SCHED_FIFO 1
+  /** @brief The policy `SCHED_RR`, the only one that the scheduler has. */
+#define __POSIX_SCHED_RR 2
+
+  /** @brief The thread competes with all the threads of the system. */
+#define __POSIX_PTHREAD_SCOPE_SYSTEM 1
+  /** @brief Not supported. */
+#define __POSIX_PTHREAD_SCOPE_PROCESS 0
+
+  /** @brief The thread gets the scheduling of its creator. */
+#define __POSIX_PTHREAD_INHERIT_SCHED 1
+  /** @brief The thread gets the scheduling of the attributes. */
+#define __POSIX_PTHREAD_EXPLICIT_SCHED 2
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Detach state
+   * @{
+   */
+
+  /** @brief The thread must be detached or joined. */
+#define __POSIX_PTHREAD_CREATE_JOINABLE 1
+  /** @brief The thread is detached when created. */
+#define __POSIX_PTHREAD_CREATE_DETACHED 0
+
+  /**
+   * @}
+   */
+
+  /**
+   * @brief The type of the identifier of a thread of the layer.
+   *
+   * @details
+   * It holds the address of a record of the layer, and zero is never a
+   * valid identifier.
+   */
+  typedef __UINTPTR_TYPE__ __posix_pthread_t;
+
+  /**
+   * @brief The type of the attributes of a thread of the layer.
+   *
+   * @details
+   * The members must be treated as opaque.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    void* stackaddr;
+    unsigned long stacksize;
+    int detachstate;
+    int inheritsched;
+    int schedpolicy;
+    int priority;
+    int scope;
+    /** @endcond */
+  } __posix_pthread_attr_t;
+
+  /**
+   * @brief The type of the attributes of a condition variable.
+   *
+   * @details
+   * The members must be treated as opaque.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    int clock;
+    /** @endcond */
+  } __posix_pthread_condattr_t;
+
+  /**
+   * @brief The state of a condition variable of the layer.
+   *
+   * @details
+   * As for the mutexes, the state zero is the one of a variable
+   * initialised statically.
+   */
+  enum
+  {
+    /** @brief Not constructed; the value of a static initialiser. */
+    __POSIX_PTHREAD_COND_STATE_STATIC = 0,
+    /** @brief Constructed, ready to use. */
+    __POSIX_PTHREAD_COND_STATE_READY = 1,
+    /** @brief Destroyed; the functions return `EINVAL`. */
+    __POSIX_PTHREAD_COND_STATE_DESTROYED = 2
+  };
+
+  /**
+   * @brief The number of pointer-sized words of the storage of a
+   *  condition variable.
+   *
+   * @details
+   * It must be large enough for an `os::rtos::condition_variable`, which
+   * is checked at compile time by the sources of the layer.
+   */
+#if !defined(OS_INTEGER_POSIX_LAYER_COND_STORAGE_WORDS)
+#define OS_INTEGER_POSIX_LAYER_COND_STORAGE_WORDS (16)
+#endif
+
+  /**
+   * @brief The type of a condition variable of the layer.
+   *
+   * @details
+   * The `storage` member holds an `os::rtos::condition_variable`,
+   * constructed by `pthread_cond_init()`, or at the first use of a
+   * variable initialised statically.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    void* storage[OS_INTEGER_POSIX_LAYER_COND_STORAGE_WORDS];
+    int state;
+    int clock;
+    /** @endcond */
+  } __posix_pthread_cond_t;
+
+  /**
+   * @brief The static initialiser of a condition variable of the layer.
+   */
+#define __POSIX_PTHREAD_COND_INITIALIZER \
+  { {}, __POSIX_PTHREAD_COND_STATE_STATIC, __POSIX_CLOCK_REALTIME }
+
+  /**
+   * @brief The type of the control of a one-time initialisation.
+   *
+   * @details
+   * The state zero is the initial one, and the state of a completed
+   * initialisation is `2`.
+   */
+  typedef struct
+  {
+    /** @cond ignore */
+    int state;
+    /** @endcond */
+  } __posix_pthread_once_t;
+
+  /**
+   * @brief The static initialiser of a one-time initialisation control.
+   */
+#define __POSIX_PTHREAD_ONCE_INIT { 0 }
+
 #ifdef __cplusplus
 }
 #endif
