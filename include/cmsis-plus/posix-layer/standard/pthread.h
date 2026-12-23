@@ -49,6 +49,32 @@
 #endif
 
 #define PTHREAD_MUTEX_INITIALIZER __POSIX_PTHREAD_MUTEX_INITIALIZER
+#undef PTHREAD_CANCELED
+#undef PTHREAD_CANCEL_ENABLE
+#undef PTHREAD_CANCEL_DISABLE
+#undef PTHREAD_CANCEL_DEFERRED
+#undef PTHREAD_CANCEL_ASYNCHRONOUS
+#define PTHREAD_CANCELED __POSIX_PTHREAD_CANCELED
+#define PTHREAD_CANCEL_ENABLE __POSIX_PTHREAD_CANCEL_ENABLE
+#define PTHREAD_CANCEL_DISABLE __POSIX_PTHREAD_CANCEL_DISABLE
+#define PTHREAD_CANCEL_DEFERRED __POSIX_PTHREAD_CANCEL_DEFERRED
+#define PTHREAD_CANCEL_ASYNCHRONOUS __POSIX_PTHREAD_CANCEL_ASYNCHRONOUS
+
+// The handler is on the stack of the caller; the two macros must be used in
+// the same block, as required by POSIX.
+#define pthread_cleanup_push(routine, arg)                                   \
+  do                                                                         \
+    {                                                                        \
+      _Pragma ("GCC diagnostic push")                                        \
+      _Pragma ("GCC diagnostic ignored \"-Wshadow\"")                        \
+      __posix_pthread_cleanup_t posix_cleanup_node_;                         \
+      _Pragma ("GCC diagnostic pop")                                         \
+      __posix_pthread_cleanup_push (&posix_cleanup_node_, (routine), (arg))
+#define pthread_cleanup_pop(execute)                                         \
+  __posix_pthread_cleanup_pop (&posix_cleanup_node_, (execute));             \
+  }                                                                          \
+  while (0)
+
 #define PTHREAD_RWLOCK_INITIALIZER __POSIX_PTHREAD_RWLOCK_INITIALIZER
 #undef PTHREAD_BARRIER_SERIAL_THREAD
 #define PTHREAD_BARRIER_SERIAL_THREAD __POSIX_PTHREAD_BARRIER_SERIAL_THREAD
@@ -95,6 +121,7 @@
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__) // GCC only.
 #pragma GCC diagnostic ignored "-Wredundant-tags"
+#pragma GCC diagnostic ignored "-Wredundant-decls"
 #endif // defined(__GNUC__) && !defined(__clang__)
 
 #ifdef __cplusplus
@@ -406,6 +433,25 @@ extern "C"
 
   int
   pthread_spin_unlock (pthread_spinlock_t* lock);
+
+  int
+  pthread_cancel (pthread_t thread);
+
+  int
+  pthread_setcancelstate (int state, int* oldstate);
+
+  int
+  pthread_setcanceltype (int type, int* oldtype);
+
+  void
+  pthread_testcancel (void);
+
+  void
+  __posix_pthread_cleanup_push (__posix_pthread_cleanup_t* node,
+                                void (*routine) (void*), void* arg);
+
+  void
+  __posix_pthread_cleanup_pop (__posix_pthread_cleanup_t* node, int execute);
 
 #ifdef __cplusplus
 }

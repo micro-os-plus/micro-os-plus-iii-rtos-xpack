@@ -295,7 +295,52 @@ of the review):
 - Cancellation is deferred: `pthread_cancel()` sets a flag and calls
   `interrupt()`; the cancellation points are the functions that block, and
   `pthread_testcancel()`. The cleanup handlers (`pthread_cleanup_push()`) are a
-  list kept in the object of the layer. The asynchronous mode is not supported.
+  list kept in the object of the layer. The asynchronous mode is not supported
+  (see "Cancellation in other systems").
+
+### Cancellation in other systems
+
+Read in the sources of the main branches, on 2026-12-23:
+
+- **NuttX** (`sched/pthread/pthread_cancel.c`, `sched/task/task_cancelpt.c`):
+  deferred and asynchronous. With `CONFIG_CANCELLATION_POINTS`, each function of
+  the POSIX list (`sem_wait()`, `pthread_cond_wait()`, `pthread_join()`,
+  `mq_receive()`, `poll()`, `read()`, and the others) calls
+  `enter_cancellation_point()` and `leave_cancellation_point()`, which keep a
+  nesting count in the TLS of the thread. `pthread_cancel()` marks the request
+  as pending, and, if the thread waits inside a cancellation point, the kernel
+  ends the wait (semaphore, signal, event, message queue) with `ECANCELED`; the
+  thread ends when it leaves the point. The asynchronous mode is acted by the
+  caller, which runs the cleanup handlers of the target and terminates it. The
+  mechanism is the one of the prototype of the review;
+- **Zephyr** (`subsys/portability/posix/options/pthread.c`): `pthread_cancel()`
+  sets `cancelpending`; in the deferred mode it takes effect only in
+  `pthread_testcancel()`, since none of `cond.c`, `semaphore.c`, and `sleep.c`
+  checks the request, so the blocking functions are not cancellation points; in
+  the asynchronous mode the caller finalises the target (cleanup handlers, then
+  the destructors of the keys) and the target is aborted. The cleanup handlers
+  are nodes of three words on the stack of the caller, linked in a list of the
+  thread (`__z_pthread_cleanup_push()`);
+- **RTEMS** (`cpukit/posix/src/cancel.c` and the neighbours): the state and the
+  type are bits of the thread life of the score (`THREAD_LIFE_PROTECTED`,
+  `THREAD_LIFE_CHANGE_DEFERRED`); `pthread_cancel()` asks the score to
+  terminate the thread, which runs the cleanup handlers (a list in the thread
+  control block, nodes on the stack) and the user extensions; the sources of
+  `pthread_cond_wait()`, `sem_timedwait()`, `nanosleep()`, and `pthread_join()`
+  contain nothing about cancellation, so `pthread_testcancel()` seems to be the
+  only point of the deferred mode (not checked in the score);
+- **ESP-IDF:** `pthread_cancel()` returns `ENOSYS` (from its documentation, not
+  from the sources).
+
+All three support the asynchronous mode, by terminating the target from another
+thread, which is only safe if the target runs no function that is not
+async-cancel-safe, and the cleanup handlers then run in the context of the
+caller (NuttX, Zephyr). Only NuttX makes the blocking functions cancellation
+points, as POSIX requires; the other two reduce the deferred mode to
+`pthread_testcancel()`. A cleanup handler is a node on the stack of the caller
+in all of them, which the macros of `pthread_cleanup_push()` and
+`pthread_cleanup_pop()` declare; this is the design chosen for step 1 of
+phase 5.
 
 ## Gaps
 
@@ -336,8 +381,9 @@ plan of 8.0.0, or wait for 8.1.0:
   `inheritsched` is `PTHREAD_INHERIT_SCHED`;
 - **`pthread_atfork()`:** accepts the handlers and ignores them, since there is
   no `fork()`;
-- **`pthread_exit()`:** does not run cleanup handlers yet; they belong to the
-  cancellation (phase 5);
+- **`pthread_exit()`:** runs the cleanup handlers, then the destructors of the
+  keys; `pthread_cancel()` fails with `ENOTSUP` for the threads that the layer
+  did not create (for example the main thread), since they have no record;
 - **the scheduling policy:** decided: `SCHED_FIFO` is accepted and runs as
   `SCHED_RR` (see the decisions);
 - **`timer_gettime()`:** the core has no remaining time of a timer; the record
@@ -396,8 +442,10 @@ plan of 8.0.0, or wait for 8.1.0:
 6. **Later, if accepted:** the signals, the named objects, and the shared
    memory.
 
-Status: phases 1 to 3 are implemented, and phase 4 except the message queues,
-which wait for the decision on the name space (`mq_open()`, `sem_open()`).
+Status: phases 1 to 3 are implemented, phase 4 except the message queues,
+which wait for the decision on the name space (`mq_open()`, `sem_open()`), and
+phase 5 (the cleanup handlers and the deferred cancellation; the asynchronous
+type is not supported).
 
 Each phase ends with the tests of the host and of the 12 QEMU configurations,
 and with the update of the review, of the mapping, and of this plan.

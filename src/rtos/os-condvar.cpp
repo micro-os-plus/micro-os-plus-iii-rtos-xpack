@@ -494,7 +494,8 @@ namespace os
      * specified in the condition wait operation call from which it is
      * returning.
      *
-     * If `thread::interrupt()` is called for a thread which waits, the wait
+     * If `thread::interrupt()` is called for a thread which waits, or if the
+     * interrupted flag is already set when the function is called, the wait
      * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
      * flag remains set, and can be checked with `thread::interrupted()`.
      *
@@ -538,6 +539,7 @@ namespace os
       internal::suspended_thread_node node{ crt_thread };
 
       result_t res;
+      bool already_interrupted = false;
       {
         // ----- Enter critical section ---------------------------------------
         // The link and the unlock must be one step for this CPU's scheduler.
@@ -553,12 +555,30 @@ namespace os
           // ----- Enter critical section -------------------------------------
           interrupts::critical_section ics;
 
-          // Add this thread to the condition variable waiting list.
-          scheduler::internal_link_node (
-              list_, node, OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
-          // state::suspended set in above link().
+          if (crt_thread.interrupted ())
+            {
+              // The thread was interrupted before it waited; the request
+              // would be lost, so return at once, as for a spurious
+              // wakeup, with the mutex still locked.
+              already_interrupted = true;
+            }
+          else
+            {
+              // Add this thread to the condition variable waiting list.
+              scheduler::internal_link_node (
+                  list_, node,
+                  OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
+              // state::suspended set in above link().
+            }
           // ----- Exit critical section --------------------------------------
         }
+
+        if (already_interrupted)
+          {
+            instrumentation::condition_variable::wait_retval (this,
+                                                              result::ok);
+            return result::ok;
+          }
 
         res = mutex.unlock ();
 
@@ -652,7 +672,8 @@ namespace os
      * specified in the condition wait operation call from which it is
      * returning.
      *
-     * If `thread::interrupt()` is called for a thread which waits, the wait
+     * If `thread::interrupt()` is called for a thread which waits, or if the
+     * interrupted flag is already set when the function is called, the wait
      * ends as for a spurious wakeup, with _mutex_ locked again; the interrupted
      * flag remains set, and can be checked with `thread::interrupted()`.
      *
@@ -815,6 +836,7 @@ namespace os
                                                   crt_thread };
 
       result_t res;
+      bool already_interrupted = false;
       {
         // ----- Enter critical section ---------------------------------------
         // Link and unlock as one step for this CPU's scheduler; see wait().
@@ -824,14 +846,27 @@ namespace os
           // ----- Enter critical section -------------------------------------
           interrupts::critical_section ics;
 
-          // Add this thread to the condition variable waiting list,
-          // and the clock timeout list.
-          scheduler::internal_link_node (
-              list_, node, clock_list, timeout_node,
-              OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
-          // state::suspended set in above link().
+          if (crt_thread.interrupted ())
+            {
+              // Interrupted before the wait; see wait().
+              already_interrupted = true;
+            }
+          else
+            {
+              // Add this thread to the condition variable waiting list,
+              // and the clock timeout list.
+              scheduler::internal_link_node (
+                  list_, node, clock_list, timeout_node,
+                  OS_INTEGER_INSTRUMENTATION_SUSPEND_CAUSE_CONDVAR);
+              // state::suspended set in above link().
+            }
           // ----- Exit critical section --------------------------------------
         }
+
+        if (already_interrupted)
+          {
+            return result::ok;
+          }
 
         res = mutex.unlock ();
 

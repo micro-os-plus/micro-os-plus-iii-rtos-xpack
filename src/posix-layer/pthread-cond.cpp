@@ -129,6 +129,26 @@ namespace
         c->wait_until (*m, static_cast<rtos::clock::timestamp_t> (timestamp),
                        rtos::sysclock));
   }
+
+  /**
+   * @brief Wait for a condition variable with a deadline, at a
+   *  cancellation point.
+   * @param [in] cond Pointer to the condition variable.
+   * @param [in] mutex Pointer to the mutex, locked by the caller.
+   * @param [in] clock_id The clock of the deadline.
+   * @param [in] abstime Pointer to the deadline.
+   * @return Zero, or an error number.
+   */
+  int
+  cancellable_timed_wait (__posix_pthread_cond_t* cond,
+                          __posix_pthread_mutex_t* mutex, clockid_t clock_id,
+                          const timespec* abstime)
+  {
+    posix_layer::cancellation_enter ();
+    int res = timed_wait (cond, mutex, clock_id, abstime);
+    posix_layer::cancellation_leave (res == 0 || res == ETIMEDOUT);
+    return res;
+  }
 } // namespace
 
 // ----------------------------------------------------------------------------
@@ -349,7 +369,10 @@ extern "C"
         return EINVAL;
       }
 
-    return static_cast<int> (c->wait (*m));
+    posix_layer::cancellation_enter ();
+    int res = static_cast<int> (c->wait (*m));
+    posix_layer::cancellation_leave (true);
+    return res;
   }
 
   /**
@@ -376,7 +399,8 @@ extern "C"
         return EINVAL;
       }
 
-    return timed_wait (cond, mutex, __posix_to_clockid (cond->clock), abstime);
+    return cancellable_timed_wait (cond, mutex,
+                                   __posix_to_clockid (cond->clock), abstime);
   }
 
   /**
@@ -395,7 +419,7 @@ extern "C"
                                   __posix_pthread_mutex_t* mutex,
                                   clockid_t clock_id, const timespec* abstime)
   {
-    return timed_wait (cond, mutex, clock_id, abstime);
+    return cancellable_timed_wait (cond, mutex, clock_id, abstime);
   }
 }
 

@@ -1218,6 +1218,28 @@ namespace os
       result_t
       join (void** exit_ptr = nullptr);
 
+      /**
+       * @brief Wait for thread termination, unless interrupted.
+       * @param [in] exit_ptr Pointer to thread exit value. (Optional, may be
+       * nullptr).
+       * @retval result::ok The thread was terminated.
+       * @retval EINTR The calling thread was interrupted, or its interrupted
+       *  flag was set; the target thread was not joined, and can be joined
+       *  later.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       *
+       * @details
+       * Same as `join()`, but ended by `interrupt()`, as the other waits
+       * are. It is used by `pthread_join()` of the POSIX layer, which must
+       * be ended by the cancellation of the calling thread, while the public
+       * `join()` never returns `EINTR`, as `pthread_join()` does not. The
+       * interrupted flag is not cleared.
+       *
+       * @warning Cannot be invoked from Interrupt Service Routines.
+       */
+      result_t
+      join_interruptible (void** exit_ptr = nullptr);
+
       // Accessors & mutators.
 
       /**
@@ -1744,6 +1766,20 @@ namespace os
        */
       bool
       internal_reap_ (void);
+
+      /**
+       * @brief Wait for thread termination.
+       * @param [in] exit_ptr Pointer to thread exit value, or `nullptr`.
+       * @param [in] interruptible `true` if `interrupt()` ends the wait.
+       * @retval result::ok The thread was terminated.
+       * @retval EINTR The wait was interrupted; only if `interruptible`.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       *
+       * @details
+       * The common code of `join()` and `join_interruptible()`.
+       */
+      result_t
+      internal_join_ (void** exit_ptr, bool interruptible);
 
       /**
        * @brief Make ready the thread which waits to join this one.

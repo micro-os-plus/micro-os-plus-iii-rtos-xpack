@@ -76,6 +76,32 @@ namespace os
      */
     void
     run_key_destructors (void);
+
+    /**
+     * @brief Enter a cancellation point.
+     *
+     * @details
+     * Called by the functions of the layer that may block, before the call
+     * of the core. If the cancellation of the calling thread is pending, and
+     * enabled, the thread terminates here, and the function does not return;
+     * otherwise a request that arrives while the thread waits ends the wait.
+     */
+    void
+    cancellation_enter (void);
+
+    /**
+     * @brief Leave a cancellation point.
+     * @param [in] interrupted `true` if the wait ended, or may have ended,
+     *  because of an interruption.
+     *
+     * @details
+     * If the cancellation of the calling thread is pending and enabled, and
+     * the wait was interrupted, the thread terminates here, and the
+     * function does not return. A wait that completed normally does not
+     * act on the request, which stays pending for the next point.
+     */
+    void
+    cancellation_leave (bool interrupted);
   } // namespace posix_layer
 } // namespace os
 

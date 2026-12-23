@@ -240,6 +240,39 @@
 #define timer_gettime __posix_timer_gettime
 #define timer_getoverrun __posix_timer_getoverrun
 
+#undef PTHREAD_CANCELED
+#undef PTHREAD_CANCEL_ENABLE
+#undef PTHREAD_CANCEL_DISABLE
+#undef PTHREAD_CANCEL_DEFERRED
+#undef PTHREAD_CANCEL_ASYNCHRONOUS
+#define PTHREAD_CANCELED __POSIX_PTHREAD_CANCELED
+#define PTHREAD_CANCEL_ENABLE __POSIX_PTHREAD_CANCEL_ENABLE
+#define PTHREAD_CANCEL_DISABLE __POSIX_PTHREAD_CANCEL_DISABLE
+#define PTHREAD_CANCEL_DEFERRED __POSIX_PTHREAD_CANCEL_DEFERRED
+#define PTHREAD_CANCEL_ASYNCHRONOUS __POSIX_PTHREAD_CANCEL_ASYNCHRONOUS
+
+#define pthread_cancel __posix_pthread_cancel
+#define pthread_setcancelstate __posix_pthread_setcancelstate
+#define pthread_setcanceltype __posix_pthread_setcanceltype
+#define pthread_testcancel __posix_pthread_testcancel
+
+// The handler is on the stack of the caller; the two macros must be used in
+// the same block, as required by POSIX.
+#undef pthread_cleanup_push
+#undef pthread_cleanup_pop
+#define pthread_cleanup_push(routine, arg)                                   \
+  do                                                                         \
+    {                                                                        \
+      _Pragma ("GCC diagnostic push")                                        \
+      _Pragma ("GCC diagnostic ignored \"-Wshadow\"")                        \
+      __posix_pthread_cleanup_t posix_cleanup_node_;                         \
+      _Pragma ("GCC diagnostic pop")                                         \
+      __posix_pthread_cleanup_push (&posix_cleanup_node_, (routine), (arg))
+#define pthread_cleanup_pop(execute)                                         \
+  __posix_pthread_cleanup_pop (&posix_cleanup_node_, (execute));             \
+  }                                                                          \
+  while (0)
+
 // The identifiers of the clocks have other values on some hosts.
 #undef CLOCK_REALTIME
 #undef CLOCK_MONOTONIC

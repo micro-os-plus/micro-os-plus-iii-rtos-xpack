@@ -74,6 +74,18 @@ extern "C"
   pthread_atfork (void (*prepare) (void), void (*parent) (void),
                   void (*child) (void));
 
+  int __attribute__ ((weak, alias ("__posix_pthread_cancel")))
+  pthread_cancel (pthread_t thread);
+
+  int __attribute__ ((weak, alias ("__posix_pthread_setcancelstate")))
+  pthread_setcancelstate (int state, int* oldstate);
+
+  int __attribute__ ((weak, alias ("__posix_pthread_setcanceltype")))
+  pthread_setcanceltype (int type, int* oldtype);
+
+  void __attribute__ ((weak, alias ("__posix_pthread_testcancel")))
+  pthread_testcancel (void);
+
 #ifdef __cplusplus
 }
 #endif

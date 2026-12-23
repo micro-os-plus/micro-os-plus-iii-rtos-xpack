@@ -75,6 +75,14 @@ namespace
     bool detached;
     /** @brief The thread-specific data, owned by `pthread-key.cpp`. */
     void* tsd;
+    /** @brief The last cleanup handler pushed, or `nullptr`. */
+    __posix_pthread_cleanup_t* cleanup;
+    /** @brief The cancellation state, enabled or disabled. */
+    int cancel_state;
+    /** @brief True if the cancellation of the thread was requested. */
+    bool cancel_pending;
+    /** @brief The number of cancellation points where the thread is. */
+    unsigned int cancel_depth;
   };
 
   /**
@@ -205,10 +213,128 @@ namespace
     os::posix_layer::run_key_destructors ();
     return value;
   }
+
+  /**
+   * @brief Get the record of the calling thread.
+   * @return The record, or `nullptr` if there is no memory for it.
+   */
+  record*
+  self_record (void)
+  {
+    return reinterpret_cast<record*> (__posix_pthread_self ());
+  }
+
+  /**
+   * @brief Call the cleanup handlers of the calling thread.
+   *
+   * @details
+   * The handlers are called in the reverse order of their registration,
+   * each one after it was removed from the list, so a handler that calls
+   * `pthread_exit()` does not call itself again.
+   */
+  void
+  run_cleanup_handlers (void)
+  {
+    record* r = self_record ();
+    if (r == nullptr)
+      {
+        return;
+      }
+
+    for (;;)
+      {
+        __posix_pthread_cleanup_t* node;
+        {
+          rtos::interrupts::critical_section ics;
+          node = r->cleanup;
+          if (node != nullptr)
+            {
+              r->cleanup = node->previous;
+            }
+        }
+
+        if (node == nullptr)
+          {
+            break;
+          }
+
+        node->routine (node->arg);
+      }
+  }
+
+  /**
+   * @brief Terminate the calling thread because it was cancelled.
+   * @param [in] r The record of the calling thread.
+   *
+   * @details
+   * The cancellation is disabled, as POSIX requires while the cleanup
+   * handlers run, and the interrupted flag set by `pthread_cancel()` is
+   * cleared. The exit value is `PTHREAD_CANCELED`.
+   */
+  [[noreturn]] void
+  cancel_exit (record* r)
+  {
+    {
+      rtos::interrupts::critical_section ics;
+      r->cancel_state = __POSIX_PTHREAD_CANCEL_DISABLE;
+      r->cancel_pending = false;
+    }
+    rtos::this_thread::thread ().interrupt (false);
+    __posix_pthread_exit (__POSIX_PTHREAD_CANCELED);
+  }
 } // namespace
 
 namespace os::posix_layer
 {
+  void
+  cancellation_enter (void)
+  {
+    record* r = self_record ();
+    if (r == nullptr)
+      {
+        return;
+      }
+
+    bool act;
+    {
+      rtos::interrupts::critical_section ics;
+      r->cancel_depth = r->cancel_depth + 1;
+      act = r->cancel_pending
+            && r->cancel_state == __POSIX_PTHREAD_CANCEL_ENABLE;
+    }
+
+    if (act)
+      {
+        cancel_exit (r);
+      }
+  }
+
+  void
+  cancellation_leave (bool interrupted)
+  {
+    record* r = self_record ();
+    if (r == nullptr)
+      {
+        return;
+      }
+
+    bool act;
+    {
+      rtos::interrupts::critical_section ics;
+      if (r->cancel_depth != 0)
+        {
+          r->cancel_depth = r->cancel_depth - 1;
+        }
+      act = interrupted && r->cancel_pending
+            && r->cancel_state == __POSIX_PTHREAD_CANCEL_ENABLE;
+    }
+
+    if (act)
+      {
+        cancel_exit (r);
+      }
+  }
+
   void**
   thread_data_slot (void)
   {
@@ -279,9 +405,11 @@ extern "C"
         ta.th_priority = rtos::this_thread::thread ().priority_assigned ();
       }
 
-    record* r
-        = new (std::nothrow) record{ nullptr, nullptr,  nullptr, start_routine,
-                                     arg,     detached, nullptr };
+    record* r = new (std::nothrow)
+        record{ nullptr,       nullptr, nullptr,
+                start_routine, arg,     detached,
+                nullptr,       nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
+                false,         0 };
     if (r == nullptr)
       {
         return EAGAIN;
@@ -394,6 +522,7 @@ extern "C"
   void
   __posix_pthread_exit (void* value_ptr)
   {
+    run_cleanup_handlers ();
     os::posix_layer::run_key_destructors ();
     rtos::this_thread::exit (value_ptr);
   }
@@ -438,8 +567,17 @@ extern "C"
         return EDEADLK;
       }
 
+    // A cancellation point; the cancellation of the calling thread ends the
+    // wait, but any other interruption does not, since `pthread_join()`
+    // does not return `EINTR`.
+    os::posix_layer::cancellation_enter ();
     void* value = nullptr;
-    rtos::result_t res = th->join (&value);
+    rtos::result_t res = th->join_interruptible (&value);
+    os::posix_layer::cancellation_leave (res == EINTR);
+    if (res == EINTR)
+      {
+        res = th->join (&value);
+      }
     if (res != rtos::result::ok)
       {
         return static_cast<int> (res);
@@ -488,7 +626,10 @@ extern "C"
     }
 
     record* r = new (std::nothrow)
-        record{ nullptr, me, nullptr, nullptr, nullptr, false, nullptr };
+        record{ nullptr, me,      nullptr,
+                nullptr, nullptr, false,
+                nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
+                false,   0 };
     if (r == nullptr)
       {
         return 0;
@@ -699,6 +840,189 @@ extern "C"
     (void)parent;
     (void)child;
     return 0;
+  }
+  /**
+   * @brief Request the cancellation of a thread.
+   * @param [in] thread The identifier of the thread.
+   * @retval 0 The request was recorded.
+   * @retval ESRCH The thread is not known.
+   * @retval ENOTSUP The thread was not created by the layer, for example
+   *  the main thread.
+   *
+   * @details
+   * The cancellation is deferred: the thread terminates when it is at,
+   * or reaches, a cancellation point, with the cancellation enabled, after
+   * its cleanup handlers and the destructors of its keys were called. A
+   * thread that waits in a cancellation point is interrupted, so the
+   * application must not use `interrupt()` for the threads that may be
+   * cancelled. Cancelling the calling thread only records the request.
+   */
+  int
+  __posix_pthread_cancel (__posix_pthread_t thread)
+  {
+    record* r;
+    rtos::thread* th;
+    {
+      rtos::scheduler::critical_section cs;
+      r = find (thread);
+      if (r == nullptr)
+        {
+          return ESRCH;
+        }
+      if (r->start == nullptr)
+        {
+          return ENOTSUP;
+        }
+      th = core_thread (r);
+    }
+
+    bool wake;
+    {
+      rtos::interrupts::critical_section ics;
+      r->cancel_pending = true;
+      wake = r->cancel_depth != 0
+             && r->cancel_state == __POSIX_PTHREAD_CANCEL_ENABLE;
+    }
+
+    if (wake && th != nullptr && th != &rtos::this_thread::thread ())
+      {
+        th->interrupt (true);
+      }
+    return 0;
+  }
+
+  /**
+   * @brief Set the cancellation state of the calling thread.
+   * @param [in] state `PTHREAD_CANCEL_ENABLE` or `PTHREAD_CANCEL_DISABLE`.
+   * @param [out] oldstate Pointer to the previous state, or `nullptr`.
+   * @retval 0 The state was set.
+   * @retval EINVAL The state is not valid.
+   *
+   * @details
+   * While the cancellation is disabled, a request stays pending, and
+   * takes effect at the next cancellation point after it is enabled.
+   */
+  int
+  __posix_pthread_setcancelstate (int state, int* oldstate)
+  {
+    if (state != __POSIX_PTHREAD_CANCEL_ENABLE
+        && state != __POSIX_PTHREAD_CANCEL_DISABLE)
+      {
+        return EINVAL;
+      }
+
+    record* r = self_record ();
+    if (r == nullptr)
+      {
+        return ENOMEM;
+      }
+
+    rtos::interrupts::critical_section ics;
+    if (oldstate != nullptr)
+      {
+        *oldstate = r->cancel_state;
+      }
+    r->cancel_state = state;
+    return 0;
+  }
+
+  /**
+   * @brief Set the cancellation type of the calling thread.
+   * @param [in] type `PTHREAD_CANCEL_DEFERRED`.
+   * @param [out] oldtype Pointer to the previous type, or `nullptr`.
+   * @retval 0 The type was set.
+   * @retval EINVAL The type is not valid.
+   * @retval ENOTSUP `PTHREAD_CANCEL_ASYNCHRONOUS` is not supported.
+   *
+   * @details
+   * The only type is the deferred one, so the previous type is always
+   * `PTHREAD_CANCEL_DEFERRED`.
+   */
+  int
+  __posix_pthread_setcanceltype (int type, int* oldtype)
+  {
+    if (type == __POSIX_PTHREAD_CANCEL_ASYNCHRONOUS)
+      {
+        return ENOTSUP;
+      }
+    if (type != __POSIX_PTHREAD_CANCEL_DEFERRED)
+      {
+        return EINVAL;
+      }
+
+    if (oldtype != nullptr)
+      {
+        *oldtype = __POSIX_PTHREAD_CANCEL_DEFERRED;
+      }
+    return 0;
+  }
+
+  /**
+   * @brief Create a cancellation point in the calling thread.
+   *
+   * @details
+   * If the cancellation of the thread is pending and enabled, the thread
+   * terminates here.
+   */
+  void
+  __posix_pthread_testcancel (void)
+  {
+    os::posix_layer::cancellation_enter ();
+    os::posix_layer::cancellation_leave (false);
+  }
+
+  /**
+   * @brief Push a cleanup handler of the calling thread.
+   * @param [in] node Pointer to the node, on the stack of the caller.
+   * @param [in] routine The handler.
+   * @param [in] arg The argument of the handler.
+   *
+   * @details
+   * Used by the macro `pthread_cleanup_push()`. The handler is called by
+   * `pthread_exit()`, and when the thread is cancelled, in the reverse
+   * order of the registration, unless it was popped.
+   */
+  void
+  __posix_pthread_cleanup_push (__posix_pthread_cleanup_t* node,
+                                void (*routine) (void*), void* arg)
+  {
+    record* r = self_record ();
+    node->routine = routine;
+    node->arg = arg;
+    if (r == nullptr)
+      {
+        node->previous = nullptr;
+        return;
+      }
+
+    rtos::interrupts::critical_section ics;
+    node->previous = r->cleanup;
+    r->cleanup = node;
+  }
+
+  /**
+   * @brief Pop a cleanup handler of the calling thread.
+   * @param [in] node Pointer to the node pushed by the same block.
+   * @param [in] execute Not zero to call the handler.
+   *
+   * @details
+   * Used by the macro `pthread_cleanup_pop()`. The handler is removed
+   * from the list before it is called.
+   */
+  void
+  __posix_pthread_cleanup_pop (__posix_pthread_cleanup_t* node, int execute)
+  {
+    record* r = self_record ();
+    if (r != nullptr)
+      {
+        rtos::interrupts::critical_section ics;
+        r->cleanup = node->previous;
+      }
+
+    if (execute != 0)
+      {
+        node->routine (node->arg);
+      }
   }
 }
 

@@ -1194,6 +1194,33 @@ namespace os
     result_t
     thread::join (void** exit_ptr)
     {
+      return internal_join_ (exit_ptr, false);
+    }
+
+    /**
+     * @details
+     * The `join()` function waits until the thread terminates, and is not
+     * ended by `interrupt()`. This one is, as the other waits are: if the
+     * interrupted flag is set, before or while it waits, it returns
+     * `EINTR`, without clearing the flag, and without joining the thread.
+     * It was added for the POSIX layer, which needs a `pthread_join()` that
+     * the cancellation of the calling thread can end.
+     *
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    thread::join_interruptible (void** exit_ptr)
+    {
+      return internal_join_ (exit_ptr, true);
+    }
+
+    /**
+     * @cond ignore
+     */
+
+    result_t
+    thread::internal_join_ (void** exit_ptr, bool interruptible)
+    {
       instrumentation::thread::join (this);
 
 #if defined(OS_TRACE_RTOS_THREAD)
@@ -1214,6 +1241,7 @@ namespace os
       // kill() to remove it from the target thread.
       internal::suspended_thread_node node{ *crt_thread };
 
+      bool interrupted = false;
       for (;;)
         {
 #if !defined(OS_USE_RTOS_PORT_SCHEDULER)
@@ -1245,6 +1273,17 @@ namespace os
                 continue;
               }
 #endif
+            if (interruptible && crt_thread->interrupted_)
+              {
+                // Registered by a previous iteration; must not be made
+                // ready after this thread returns.
+                if (joiner_ == crt_thread)
+                  {
+                    joiner_ = nullptr;
+                  }
+                interrupted = true;
+                break;
+              }
             joiner_ = crt_thread;
             node.joined_ = this;
             crt_thread->waiting_node_ = &node;
@@ -1262,6 +1301,12 @@ namespace os
           scheduler::internal_reschedule ();
         }
 
+      if (interrupted)
+        {
+          instrumentation::thread::join_retval (this, EINTR);
+          return EINTR;
+        }
+
 #if defined(OS_TRACE_RTOS_THREAD)
       trace::printf ("%s() @%p %s joined\n", __func__, this, name ());
 #endif
@@ -1274,6 +1319,10 @@ namespace os
       instrumentation::thread::join_retval (this, result::ok);
       return result::ok;
     }
+
+    /**
+     * @endcond
+     */
 
     /**
      * @details

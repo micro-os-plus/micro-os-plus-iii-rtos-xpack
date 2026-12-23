@@ -522,6 +522,41 @@ extern "C"
     /** @endcond */
   } __posix_pthread_spinlock_t;
 
+  /**
+   * @brief The value returned by `pthread_join()` for a cancelled thread.
+   */
+#if defined(__cplusplus)
+#define __POSIX_PTHREAD_CANCELED (reinterpret_cast<void*> (-1))
+#else
+#define __POSIX_PTHREAD_CANCELED ((void*)-1)
+#endif
+
+  /** @brief Cancellation enabled (the default). */
+#define __POSIX_PTHREAD_CANCEL_ENABLE 0
+  /** @brief Cancellation disabled. */
+#define __POSIX_PTHREAD_CANCEL_DISABLE 1
+  /** @brief Deferred cancellation (the default, and the only type). */
+#define __POSIX_PTHREAD_CANCEL_DEFERRED 0
+  /** @brief Asynchronous cancellation, not supported. */
+#define __POSIX_PTHREAD_CANCEL_ASYNCHRONOUS 1
+
+  /**
+   * @brief The type of a cleanup handler of a thread.
+   *
+   * @details
+   * The macros `pthread_cleanup_push()` and `pthread_cleanup_pop()` declare
+   * an object of this type on the stack of the caller, and link it in the
+   * list of the handlers of the thread.
+   */
+  typedef struct __posix_pthread_cleanup
+  {
+    /** @cond ignore */
+    struct __posix_pthread_cleanup* previous;
+    void (*routine) (void*);
+    void* arg;
+    /** @endcond */
+  } __posix_pthread_cleanup_t;
+
 #ifdef __cplusplus
 }
 #endif

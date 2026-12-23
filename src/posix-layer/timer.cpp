@@ -306,8 +306,8 @@ namespace
 
 extern "C"
 {
-  int
-  __posix_nanosleep (const timespec* rqtp, timespec* rmtp)
+  static int
+  nanosleep_impl (const timespec* rqtp, timespec* rmtp)
   {
     uint64_t ticks;
     if (rqtp == nullptr || to_ticks (rqtp, &ticks) != 0)
@@ -324,9 +324,9 @@ extern "C"
     return res == 0 ? 0 : fail (res);
   }
 
-  int
-  __posix_clock_nanosleep (clockid_t clock_id, int flags, const timespec* rqtp,
-                           timespec* rmtp)
+  static int
+  clock_nanosleep_impl (clockid_t clock_id, int flags, const timespec* rqtp,
+                        timespec* rmtp)
   {
     if (clock_id != __posix_to_clockid (__POSIX_CLOCK_REALTIME)
         && clock_id != __posix_to_clockid (__POSIX_CLOCK_MONOTONIC))
@@ -362,6 +362,47 @@ extern "C"
                    == EINTR
                ? EINTR
                : 0;
+  }
+
+  /**
+   * @brief Suspend the calling thread for an interval.
+   * @param [in] rqtp Pointer to the interval.
+   * @param [out] rmtp Pointer to the remaining time, or `nullptr`.
+   * @retval 0 The interval elapsed.
+   * @retval -1 `errno` is `EINVAL` if the interval is not valid, or `EINTR`.
+   *
+   * @details
+   * A cancellation point. The sleep lasts at least the interval, since one
+   * tick is added to the sleep of the core.
+   */
+  int
+  __posix_nanosleep (const timespec* rqtp, timespec* rmtp)
+  {
+    posix_layer::cancellation_enter ();
+    int res = nanosleep_impl (rqtp, rmtp);
+    posix_layer::cancellation_leave (res == -1 && errno == EINTR);
+    return res;
+  }
+
+  /**
+   * @brief Suspend the calling thread, on a given clock.
+   * @param [in] clock_id The clock, `CLOCK_REALTIME` or `CLOCK_MONOTONIC`.
+   * @param [in] flags Zero for an interval, `TIMER_ABSTIME` for a deadline.
+   * @param [in] rqtp Pointer to the interval or to the deadline.
+   * @param [out] rmtp Pointer to the remaining time, or `nullptr`.
+   * @return Zero, or the error number: `EINVAL`, or `EINTR`.
+   *
+   * @details
+   * A cancellation point. Unlike `nanosleep()`, it does not set `errno`.
+   */
+  int
+  __posix_clock_nanosleep (clockid_t clock_id, int flags, const timespec* rqtp,
+                           timespec* rmtp)
+  {
+    posix_layer::cancellation_enter ();
+    int res = clock_nanosleep_impl (clock_id, flags, rqtp, rmtp);
+    posix_layer::cancellation_leave (res == EINTR);
+    return res;
   }
 
   int

@@ -6,6 +6,18 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-23
+
+- **Behaviour change:** `condition_variable::wait()`, `timed_wait()`, and
+  `wait_until()` return at once, as for a spurious wakeup and with the mutex
+  still locked, if the interrupted flag of the thread is already set when they
+  are called; before, they ignored a flag set before the wait, and an
+  `interrupt()` that arrived just before the wait was lost. A loop that waits
+  for a predicate must clear the flag, with `thread::interrupt (false)`, or
+  leave the loop, otherwise it does not block (#207).
+- `thread::join_interruptible()` was added; it returns `EINTR` if the thread is
+  interrupted before or during the wait, and `join()` is unchanged (#207).
+
 ## 2026-12-20
 
 - a thread that ends, or is killed, while it has child threads moves them to

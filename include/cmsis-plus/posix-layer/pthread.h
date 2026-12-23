@@ -484,6 +484,34 @@ extern "C"
   __posix_pthread_spin_unlock (__posix_pthread_spinlock_t* lock);
 
   /**
+   * @name Cancellation and cleanup handlers
+   * @{
+   */
+
+  int
+  __posix_pthread_cancel (__posix_pthread_t thread);
+
+  int
+  __posix_pthread_setcancelstate (int state, int* oldstate);
+
+  int
+  __posix_pthread_setcanceltype (int type, int* oldtype);
+
+  void
+  __posix_pthread_testcancel (void);
+
+  void
+  __posix_pthread_cleanup_push (__posix_pthread_cleanup_t* node,
+                                void (*routine) (void*), void* arg);
+
+  void
+  __posix_pthread_cleanup_pop (__posix_pthread_cleanup_t* node, int execute);
+
+  /**
+   * @}
+   */
+
+  /**
    * @}
    */
 

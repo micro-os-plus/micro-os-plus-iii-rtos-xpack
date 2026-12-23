@@ -1583,6 +1583,47 @@ The interrupted flag is then used by both the layer and the application, so a
 program that uses the layer must not call `interrupt()` for threads that may be
 cancelled.
 
+### The implementation in the layer
+
+The layer implements the deferred type, as in the prototype, with a counter of
+the cancellation points in the record of each thread. The cancellation points
+are the blocking functions of the layer: `sem_wait()`, `sem_timedwait()`,
+`sem_clockwait()`, `pthread_cond_wait()`, `pthread_cond_timedwait()`,
+`pthread_cond_clockwait()`, `pthread_join()`, `nanosleep()`,
+`clock_nanosleep()`, and `pthread_testcancel()`. The mutexes, the read-write
+locks, the barriers, and the spin locks are not cancellation points. A thread
+that acts on a request disables the cancellation, clears the interrupted flag,
+and calls `pthread_exit (PTHREAD_CANCELED)`, which runs the cleanup handlers in
+the reverse order, then the destructors of the keys.
+
+Two points concern the core:
+
+- `pthread_join()` needs a join that can be interrupted. The core `join()` is
+  not, so `thread::join_interruptible()` was added; it returns `EINTR` if the
+  interrupted flag is set before or during the wait, and does not clear it.
+  `join()` is unchanged;
+- `condition_variable::wait()` returned early only if the interrupted flag was
+  set while the thread waited, so a request that arrived between the check of
+  the layer and the suspension of the thread was lost until the next
+  cancellation point. The core now checks the flag, inside the critical section
+  that links the thread, and returns as for a spurious wakeup, with the mutex
+  locked (a behaviour change, in `CHANGELOG.md`).
+
+### The asynchronous type is not supported
+
+`pthread_setcanceltype (PTHREAD_CANCEL_ASYNCHRONOUS)` returns `ENOTSUP`. NuttX,
+Zephyr, and RTEMS implement the type by terminating the target from the thread
+that calls `pthread_cancel()`, or by changing the state of the target in the
+scheduler. That is safe only if the target runs nothing but functions that are
+async-cancel-safe, and in the layer the target may be inside the allocator, with
+the scheduler locked, or inside a semaphore or a mutex, which would remain
+locked or inconsistent. In NuttX and Zephyr, the cleanup handlers also run in
+the context of the caller, not of the target, so a handler cannot rely on the
+stack, the thread-specific data, or the held mutexes of the target. POSIX
+itself lists few async-cancel-safe functions. The programs that use the type
+are rare, and the type is optional in PSE51. The decision is to ignore it until
+there is a need.
+
 ## Breaking changes
 
 ### Classification

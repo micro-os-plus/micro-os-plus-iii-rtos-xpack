@@ -17,6 +17,7 @@
 
 // ----------------------------------------------------------------------------
 
+#include <cmsis-plus/posix-layer/internal.h>
 #include <cmsis-plus/posix-layer/semaphore.h>
 #include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/rtos/os.h>
@@ -119,6 +120,24 @@ namespace
     return result (static_cast<int> (s->wait_until (
         static_cast<rtos::clock::timestamp_t> (timestamp), rtos::sysclock)));
   }
+
+  /**
+   * @brief Wait for a semaphore with a deadline, at a cancellation point.
+   * @param [in] sem Pointer to the semaphore.
+   * @param [in] clock_id The clock of the deadline.
+   * @param [in] abstime Pointer to the deadline.
+   * @retval 0 The semaphore was decremented.
+   * @retval -1 `errno` is set.
+   */
+  int
+  cancellable_timed_wait (__posix_sem_t* sem, clockid_t clock_id,
+                          const timespec* abstime)
+  {
+    posix_layer::cancellation_enter ();
+    int res = timed_wait (sem, clock_id, abstime);
+    posix_layer::cancellation_leave (res == -1 && errno == EINTR);
+    return res;
+  }
 } // namespace
 
 // ----------------------------------------------------------------------------
@@ -210,7 +229,10 @@ extern "C"
         return -1;
       }
 
-    return result (static_cast<int> (s->wait ()));
+    posix_layer::cancellation_enter ();
+    int res = static_cast<int> (s->wait ());
+    posix_layer::cancellation_leave (res == EINTR);
+    return result (res);
   }
 
   /**
@@ -295,8 +317,8 @@ extern "C"
   int
   __posix_sem_timedwait (__posix_sem_t* sem, const timespec* abstime)
   {
-    return timed_wait (sem, __posix_to_clockid (__POSIX_CLOCK_REALTIME),
-                       abstime);
+    return cancellable_timed_wait (
+        sem, __posix_to_clockid (__POSIX_CLOCK_REALTIME), abstime);
   }
 
   /**
@@ -313,7 +335,7 @@ extern "C"
   __posix_sem_clockwait (__posix_sem_t* sem, clockid_t clock_id,
                          const timespec* abstime)
   {
-    return timed_wait (sem, clock_id, abstime);
+    return cancellable_timed_wait (sem, clock_id, abstime);
   }
 }
 
