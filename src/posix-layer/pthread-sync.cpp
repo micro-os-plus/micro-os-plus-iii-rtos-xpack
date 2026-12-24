@@ -55,6 +55,85 @@ static_assert (sizeof (__posix_pthread_rwlock_t::storage) >= sizeof (void*),
 namespace
 {
   /**
+   * @brief A thread which waits for a barrier, or for a read-write lock.
+   *
+   * @details
+   * It is on the stack of the thread. A writer is listed during each wait,
+   * and a thread at a barrier until it no longer uses it. It is removed by
+   * the thread, or, if it is killed, when it is destroyed.
+   */
+  struct waiter_node
+  {
+    /** @brief The next node of the list. */
+    waiter_node* next;
+    /** @brief The object of the barrier, or of the lock. */
+    const void* object;
+    /** @brief The waiting thread. */
+    rtos::thread* thread;
+  };
+
+  /** @brief The waiting threads, for all the barriers and locks; protected
+   *  by the scheduler lock. */
+  waiter_node* waiters = nullptr;
+
+  /**
+   * @brief Add a node to the list of the waiting threads.
+   * @param [in,out] node Pointer to the node.
+   */
+  void
+  add_waiter (waiter_node* node)
+  {
+    rtos::scheduler::critical_section cs;
+    node->next = waiters;
+    waiters = node;
+  }
+
+  /**
+   * @brief Remove a node from the list of the waiting threads.
+   * @param [in] node Pointer to the node.
+   *
+   * @details
+   * A node which is not in the list is ignored.
+   */
+  void
+  remove_waiter (const waiter_node* node)
+  {
+    rtos::scheduler::critical_section cs;
+    for (waiter_node** p = &waiters; *p != nullptr; p = &(*p)->next)
+      {
+        if (*p == node)
+          {
+            *p = node->next;
+            return;
+          }
+      }
+  }
+
+  /**
+   * @brief Tell if a thread of at least a given priority waits for an object.
+   * @param [in] object The object of a barrier, or of a lock.
+   * @param [in] priority The priority.
+   * @return True if there is such a thread.
+   *
+   * @details
+   * The priorities of the threads are those of now, so the inherited ones
+   * count.
+   */
+  bool
+  has_waiter (const void* object, rtos::thread::priority_t priority)
+  {
+    rtos::scheduler::critical_section cs;
+    for (waiter_node* n = waiters; n != nullptr; n = n->next)
+      {
+        if (n->object == object && n->thread->priority () >= priority)
+          {
+            return true;
+          }
+      }
+    return false;
+  }
+
+  /**
    * @brief The object behind a barrier.
    */
   struct barrier_object
@@ -112,72 +191,6 @@ namespace
      *  allocated, so that a single reader needs no memory. */
     reader_entry first_reader;
   };
-
-  /**
-   * @brief A writer which waits for a read-write lock.
-   *
-   * @details
-   * It is on the stack of the writer, only during its wait. It is removed
-   * by the writer, or, if it is killed, when it is destroyed.
-   */
-  struct writer_node
-  {
-    /** @brief The next node of the list. */
-    writer_node* next;
-    /** @brief The lock for which the thread waits. */
-    const rwlock_object* lock;
-    /** @brief The waiting thread. */
-    rtos::thread* thread;
-  };
-
-  /** @brief The writers which wait, for all the locks; protected by the
-   *  scheduler lock. */
-  writer_node* waiting_writers = nullptr;
-
-  /**
-   * @brief Remove a node from the list of the waiting writers.
-   * @param [in] node Pointer to the node.
-   *
-   * @details
-   * A node which is not in the list is ignored.
-   */
-  void
-  remove_writer (const writer_node* node)
-  {
-    rtos::scheduler::critical_section cs;
-    for (writer_node** p = &waiting_writers; *p != nullptr; p = &(*p)->next)
-      {
-        if (*p == node)
-          {
-            *p = node->next;
-            return;
-          }
-      }
-  }
-
-  /**
-   * @brief Tell if a writer of at least a given priority waits for a lock.
-   * @param [in] o The object of the lock.
-   * @param [in] priority The priority.
-   * @return True if there is such a writer.
-   *
-   * @details
-   * The priorities of the writers are those of now, so the inherited ones
-   * count.
-   */
-  bool
-  is_writer_waiting (const rwlock_object* o, rtos::thread::priority_t priority)
-  {
-    rtos::scheduler::critical_section cs;
-    for (writer_node* n = waiting_writers; n != nullptr; n = n->next)
-      {
-        if (n->lock == o && n->thread->priority () >= priority)
-          {
-            return true;
-          }
-      }
-    return false;
-  }
 
   /**
    * @brief Find the entry of a thread which holds a lock for reading.
@@ -327,7 +340,7 @@ namespace
         const bool free
             = !o->writer
               && (write ? o->readers == 0
-                        : held != nullptr || !is_writer_waiting (o, priority));
+                        : held != nullptr || !has_waiter (o, priority));
         if (free)
           {
             break;
@@ -339,12 +352,10 @@ namespace
             return EBUSY;
           }
 
-        writer_node node{ nullptr, o, me };
+        waiter_node node{ nullptr, o, me };
         if (write)
           {
-            rtos::scheduler::critical_section cs;
-            node.next = waiting_writers;
-            waiting_writers = &node;
+            add_waiter (&node);
           }
 
         deferrer.defer ();
@@ -357,7 +368,7 @@ namespace
 
         if (write)
           {
-            remove_writer (&node);
+            remove_waiter (&node);
           }
 
         if (res != 0)
@@ -460,10 +471,10 @@ namespace
 namespace os::posix_layer
 {
   void
-  forget_waiting_writer (const rtos::thread& th)
+  forget_waiter (const rtos::thread& th)
   {
     rtos::scheduler::critical_section cs;
-    for (writer_node** p = &waiting_writers; *p != nullptr;)
+    for (waiter_node** p = &waiters; *p != nullptr;)
       {
         if ((*p)->thread == &th)
           {
@@ -625,7 +636,10 @@ extern "C"
    * @retval EBUSY Threads wait at the barrier.
    *
    * @details
-   * The object of the barrier is deleted.
+   * If the barrier opened, but some of the released threads have not left
+   * the wait yet, for example when the serial thread destroys it at once,
+   * the function sleeps until they do. Then the object of the barrier is
+   * deleted. Cannot be invoked from interrupt handlers.
    */
   int
   __posix_pthread_barrier_destroy (__posix_pthread_barrier_t* barrier)
@@ -644,6 +658,14 @@ extern "C"
         }
       barrier->state = __POSIX_STATE_DESTROYED;
     }
+
+    // The released threads may still use the object.
+    posix_layer::interruption_deferrer deferrer;
+    while (has_waiter (o, rtos::thread::priority::none))
+      {
+        deferrer.defer ();
+        rtos::sysclock.sleep_for (1);
+      }
 
     delete o;
     return 0;
@@ -672,6 +694,12 @@ extern "C"
       }
 
     posix_layer::interruption_deferrer deferrer;
+
+    // Listed until the thread no longer uses the object, so that
+    // pthread_barrier_destroy() can wait for it.
+    waiter_node node{ nullptr, o, &rtos::this_thread::thread () };
+    add_waiter (&node);
+
     o->mutex.lock ();
     const unsigned int generation = o->generation;
     if (++o->waiting == o->count)
@@ -680,6 +708,7 @@ extern "C"
         o->generation++;
         o->condition.broadcast ();
         o->mutex.unlock ();
+        remove_waiter (&node);
         return __POSIX_PTHREAD_BARRIER_SERIAL_THREAD;
       }
 
@@ -689,6 +718,7 @@ extern "C"
         o->condition.wait (o->mutex);
       }
     o->mutex.unlock ();
+    remove_waiter (&node);
     return 0;
   }
 
@@ -852,7 +882,7 @@ extern "C"
 
       o = static_cast<rwlock_object*> (rwlock->storage[0]);
       if (o->writer || o->readers != 0
-          || is_writer_waiting (o, rtos::thread::priority::none))
+          || has_waiter (o, rtos::thread::priority::none))
         {
           return EBUSY;
         }

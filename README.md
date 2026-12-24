@@ -312,6 +312,8 @@ The incompatible changes, in reverse chronological order, are:
     reader
   - the lock functions for reading may fail with `EAGAIN`, without memory to
     record a further reader
+  - `pthread_barrier_destroy()` waits for the released threads to leave the
+    barrier; before, it released the object which they were still using
   - without memory, a cleanup handler pushed by such a thread is not run by
     `pthread_exit()`
   - a new thread runs only after `pthread_create()` has completed its record,

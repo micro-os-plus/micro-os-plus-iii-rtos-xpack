@@ -110,16 +110,16 @@ namespace os
     release_thread_data (void* data);
 
     /**
-     * @brief Remove a thread from the writers which wait for a read-write
-     *  lock.
+     * @brief Remove a thread from those which wait for a barrier, or for a
+     *  read-write lock.
      * @param [in] th The thread.
      *
      * @details
-     * Used when a thread is destroyed. A killed writer leaves a node on its
+     * Used when a thread is destroyed. A killed thread leaves a node on its
      * stack, which must not remain in the list.
      */
     void
-    forget_waiting_writer (const rtos::thread& th);
+    forget_waiter (const rtos::thread& th);
 
     /**
      * @brief Enter a cancellation point.
