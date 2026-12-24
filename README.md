@@ -303,6 +303,10 @@ The incompatible changes, in reverse chronological order, are:
     until it is set, starts from the time of the platform (the host, under
     semihosting, otherwise `rtclock`); `__posix_timespec_to_timestamp()`
     returns, for this clock, ticks since the Epoch
+  - `pthread_setschedparam()` places the thread after the threads of its new
+    priority, also when the priority is lowered or not changed;
+    `timer_create()` with a null event fails with `EINVAL`, instead of
+    creating a timer which never notifies; `fdatasync()` is defined
   - `sem_init()` accepts a `pshared` which is not zero, instead of failing
     with `ENOSYS`; `timer_settime()`, when it disarms a timer, stores the
     interval, and does not reject an invalid one

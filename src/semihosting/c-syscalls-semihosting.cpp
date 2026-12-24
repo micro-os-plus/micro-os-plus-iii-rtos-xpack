@@ -988,6 +988,13 @@ __posix_fsync (int fildes)
   return -1;
 }
 
+// All the metadata is synchronised too, which POSIX allows.
+int
+__posix_fdatasync (int fildes)
+{
+  return __posix_fsync (fildes);
+}
+
 int
 __posix_chmod (const char* path, mode_t mode)
 {

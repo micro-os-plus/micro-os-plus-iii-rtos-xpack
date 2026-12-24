@@ -886,6 +886,45 @@ namespace os
     }
 
     /**
+     * @warning Cannot be invoked from Interrupt Service Routines.
+     */
+    result_t
+    thread::priority_to_tail (priority_t prio)
+    {
+      const result_t res = priority (prio);
+      if (res != result::ok)
+        {
+          return res;
+        }
+
+#if !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+      {
+        // ----- Enter critical section ---------------------------------------
+        scheduler::critical_section scs;
+        interrupts::critical_section ics;
+
+        // A ready thread is moved; a waiting one is placed at the tail when
+        // it is resumed, and the running one is not in the list.
+        if (state_ == state::ready && ready_node_.next () != nullptr)
+          {
+            ready_node_.unlink ();
+            scheduler::internal_ready_threads_list_.link (ready_node_);
+          }
+        // ----- Exit critical section ----------------------------------------
+      }
+
+#endif /* !defined(OS_USE_RTOS_PORT_SCHEDULER) */
+
+      if (this == &this_thread::thread () && !scheduler::locked ())
+        {
+          this_thread::yield ();
+        }
+
+      return res;
+    }
+
+    /**
      * @details
      * Set the scheduling inherited priority for the thread to the value given
      * by _prio_.

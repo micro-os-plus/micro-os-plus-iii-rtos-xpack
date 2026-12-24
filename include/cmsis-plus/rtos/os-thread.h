@@ -1255,6 +1255,24 @@ namespace os
       priority (priority_t prio);
 
       /**
+       * @brief Set the assigned priority, and place the thread after the
+       *  threads of its priority.
+       * @param [in] prio New priority.
+       * @retval result::ok The priority was set.
+       * @retval EPERM Cannot be invoked from an Interrupt Service Routines.
+       * @retval EINVAL The value of prio is invalid.
+       *
+       * @details
+       * Unlike `priority (prio)`, which places a ready thread whose priority
+       * was lowered before the threads of its new priority, and leaves a
+       * thread whose priority does not change in its place, this function
+       * always places the thread at the tail, as `pthread_setschedparam()`
+       * requires. The calling thread yields, unless the scheduler is locked.
+       */
+      result_t
+      priority_to_tail (priority_t prio);
+
+      /**
        * @brief Set the inherited scheduling priority.
        * @param [in] prio New priority.
        * @retval result::ok The priority was set.

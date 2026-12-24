@@ -117,6 +117,9 @@ extern "C"
   int __attribute__ ((weak))
   __posix_fsync (int fildes);
 
+  int __attribute__ ((weak))
+  __posix_fdatasync (int fildes);
+
   char* __attribute__ ((weak))
   __posix_getcwd (char* buf, size_t size);
 

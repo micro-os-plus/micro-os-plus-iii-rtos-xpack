@@ -742,6 +742,41 @@ namespace os::rtos::internal
   }
 } // namespace os::rtos::internal
 
+namespace
+{
+  /**
+   * @brief Set the priority of a thread.
+   * @param [in] thread The identifier of the thread.
+   * @param [in] prio The new priority.
+   * @param [in] to_tail True to place the thread after the threads of its
+   *  priority.
+   * @return Zero, `EINVAL`, `ESRCH`, or another error number.
+   */
+  int
+  set_priority (__posix_pthread_t thread, int prio, bool to_tail)
+  {
+    if (prio < __POSIX_SCHED_PRIORITY_MIN || prio > __POSIX_SCHED_PRIORITY_MAX)
+      {
+        return EINVAL;
+      }
+
+    rtos::thread* th;
+    {
+      rtos::scheduler::critical_section cs;
+      record* r = find (thread);
+      if (r == nullptr || core_thread (r) == nullptr)
+        {
+          return ESRCH;
+        }
+      th = core_thread (r);
+    }
+
+    const auto priority = static_cast<rtos::thread::priority_t> (prio);
+    return static_cast<int> (to_tail ? th->priority_to_tail (priority)
+                                     : th->priority (priority));
+  }
+} // namespace
+
 // ----------------------------------------------------------------------------
 
 #pragma GCC diagnostic push
@@ -1127,7 +1162,9 @@ extern "C"
         return EINVAL;
       }
 
-    return __posix_pthread_setschedprio (thread, param->sched_priority);
+    // POSIX: unlike pthread_setschedprio(), the thread goes to the tail of
+    // its list.
+    return set_priority (thread, param->sched_priority, true);
   }
 
   /**
@@ -1142,24 +1179,7 @@ extern "C"
   int
   __posix_pthread_setschedprio (__posix_pthread_t thread, int prio)
   {
-    if (prio < __POSIX_SCHED_PRIORITY_MIN || prio > __POSIX_SCHED_PRIORITY_MAX)
-      {
-        return EINVAL;
-      }
-
-    rtos::thread* th;
-    {
-      rtos::scheduler::critical_section cs;
-      record* r = find (thread);
-      if (r == nullptr || core_thread (r) == nullptr)
-        {
-          return ESRCH;
-        }
-      th = core_thread (r);
-    }
-
-    return static_cast<int> (
-        th->priority (static_cast<rtos::thread::priority_t> (prio)));
+    return set_priority (thread, prio, false);
   }
 
   /**

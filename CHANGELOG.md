@@ -8,6 +8,9 @@ and close existing issues and pull requests.
 
 ## 2026-12-24
 
+- the new `thread::priority_to_tail()` sets the priority and places the
+  thread after the threads of its priority (#207).
+- `fdatasync()` is defined, as `fsync()` (#207).
 - **Behaviour change:** with the POSIX layer, `gettimeofday()`, and hence
   `time()`, report `CLOCK_REALTIME` (#207).
 - the new weak function `rtos::internal::systick_hook()` is called at each

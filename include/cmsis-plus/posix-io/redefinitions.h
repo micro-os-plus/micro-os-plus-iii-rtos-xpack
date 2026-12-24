@@ -30,6 +30,7 @@
 #define __posix_fstat fstat
 #define __posix_ftruncate ftruncate
 #define __posix_fsync fsync
+#define __posix_fdatasync fdatasync
 #define __posix_getcwd getcwd
 #define __posix_getpeername getpeername
 #define __posix_getpid getpid

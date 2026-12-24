@@ -483,6 +483,13 @@ __posix_fsync (int fildes)
   return (static_cast<posix::file*> (io))->fsync ();
 }
 
+// All the metadata is synchronised too, which POSIX allows.
+int
+__posix_fdatasync (int fildes)
+{
+  return __posix_fsync (fildes);
+}
+
 // ----------------------------------------------------------------------------
 // ----- POSIX file functions -----
 

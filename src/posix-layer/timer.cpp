@@ -629,21 +629,24 @@ extern "C"
     void (*function) (sigval) = nullptr;
     sigval value;
     value.sival_ptr = nullptr;
-    if (evp != nullptr)
+    // POSIX: a null pointer asks for a signal, and there are no signals.
+    if (evp == nullptr)
       {
-        if (evp->sigev_notify == SIGEV_THREAD)
-          {
-            if (evp->sigev_notify_function == nullptr)
-              {
-                return fail (EINVAL);
-              }
-            function = evp->sigev_notify_function;
-            value = evp->sigev_value;
-          }
-        else if (evp->sigev_notify != SIGEV_NONE)
+        return fail (EINVAL);
+      }
+
+    if (evp->sigev_notify == SIGEV_THREAD)
+      {
+        if (evp->sigev_notify_function == nullptr)
           {
             return fail (EINVAL);
           }
+        function = evp->sigev_notify_function;
+        value = evp->sigev_value;
+      }
+    else if (evp->sigev_notify != SIGEV_NONE)
+      {
+        return fail (EINVAL);
       }
 
     if (function != nullptr && !start_notifier ())

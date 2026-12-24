@@ -86,6 +86,9 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_fsync")))
   fsync (int fildes);
 
+  int __attribute__ ((weak, alias ("__posix_fdatasync")))
+  fdatasync (int fildes);
+
   char* __attribute__ ((weak, alias ("__posix_getcwd")))
   getcwd (char* buf, size_t size);
 

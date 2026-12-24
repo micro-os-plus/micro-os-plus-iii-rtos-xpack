@@ -250,8 +250,8 @@ extern "C"
    * @details
    * The notifications are `SIGEV_NONE` and `SIGEV_THREAD`; the function
    * of `SIGEV_THREAD` is called by a thread of the layer, one at a time.
-   * There are no signals, so a null pointer is treated as `SIGEV_NONE`,
-   * and `SIGEV_SIGNAL` is not supported. The functions of all the timers
+   * There are no signals, so `SIGEV_SIGNAL` is not supported, nor is a
+   * null pointer, which asks for a signal; both fail with `EINVAL`. The functions of all the timers
    * run one at a time, in one thread; a function may end it with
    * `pthread_exit()`, or by cancellation, which ends only that call.
    */
