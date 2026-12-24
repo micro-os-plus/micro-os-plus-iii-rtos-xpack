@@ -641,6 +641,12 @@ extern "C"
           {
             return fail (EINVAL);
           }
+        // All the functions run in one thread, so a request for a priority
+        // or a stack cannot be honoured.
+        if (evp->sigev_notify_attributes != nullptr)
+          {
+            return fail (ENOTSUP);
+          }
         function = evp->sigev_notify_function;
         value = evp->sigev_value;
       }
