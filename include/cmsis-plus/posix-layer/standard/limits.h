@@ -9,8 +9,10 @@
  * obtained from https://opensource.org/licenses/mit.
  */
 
-#ifndef CMSIS_PLUS_POSIX_LAYER_STANDARD_LIMITS_H_
-#define CMSIS_PLUS_POSIX_LAYER_STANDARD_LIMITS_H_
+// No include guard. The `<limits.h>` of GCC reaches that of the C library
+// through `#include_next`, which finds this header again, and it must
+// forward again, otherwise the limits of the C library are lost. The
+// definitions can be repeated.
 
 // ----------------------------------------------------------------------------
 
@@ -53,9 +55,5 @@
 #define SEM_VALUE_MAX __POSIX_SEM_VALUE_MAX
 
 #endif /* defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD) */
-
-// ----------------------------------------------------------------------------
-
-#endif /* CMSIS_PLUS_POSIX_LAYER_STANDARD_LIMITS_H_ */
 
 // ----------------------------------------------------------------------------
