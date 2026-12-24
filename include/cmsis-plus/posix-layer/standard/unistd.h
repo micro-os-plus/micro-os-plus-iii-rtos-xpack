@@ -40,6 +40,11 @@
 
 #if defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD)
 
+#if !defined(_CS_PATH)
+// Newlib defines it only for Cygwin and RTEMS.
+#define _CS_PATH 0
+#endif
+
 #if !defined(_POSIX_THREADS)
 #define _POSIX_THREADS 200809L
 #endif
@@ -75,6 +80,9 @@
 #endif
 #if !defined(_POSIX_BARRIERS)
 #define _POSIX_BARRIERS 200809L
+#endif
+#if !defined(_POSIX_SPIN_LOCKS)
+#define _POSIX_SPIN_LOCKS 200809L
 #endif
 #if !defined(_POSIX_READER_WRITER_LOCKS)
 #define _POSIX_READER_WRITER_LOCKS 200809L

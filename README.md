@@ -338,6 +338,11 @@ The incompatible changes, in reverse chronological order, are:
     32-bit target; define `OS_INTEGER_POSIX_LAYER_KEYS_MAX` for more
   - deviation from PSE51: there is no asynchronous cancellation, and
     `pthread_setcanceltype()` returns `ENOTSUP` for it
+  - `sysconf()`, which replaces that of newlib, reports the options and the
+    limits; `uname()`, `<sys/utsname.h>`, and `confstr()` are provided, the
+    last one without any value
+  - deviation from PSE51: the application does not end with `exit(0)` when
+    its last thread ends; the system keeps running
   - `pthread_cancel()` accepts the initial thread, which runs `os_main()`;
     it still returns `ENOTSUP` for the threads created with the core API
   - `sem_init()` accepts a `pshared` which is not zero, instead of failing

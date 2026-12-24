@@ -30,6 +30,9 @@
 
 #include <sys/mman.h>
 #include <stdio.h>
+#include <sys/utsname.h>
+#include <unistd.h>
+#include <cmsis-plus/posix-layer/unistd.h>
 
 /**
  * @file
@@ -310,6 +313,10 @@
 #define clock_gettime __posix_clock_gettime
 #define clock_getres __posix_clock_getres
 #define clock_settime __posix_clock_settime
+
+#define sysconf __posix_sysconf
+#define confstr __posix_confstr
+#define uname __posix_uname
 
 // ----------------------------------------------------------------------------
 
