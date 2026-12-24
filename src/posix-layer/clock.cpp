@@ -48,6 +48,10 @@ static_assert (CLOCK_REALTIME == __POSIX_CLOCK_REALTIME,
                "the clock identifiers must match");
 static_assert (CLOCK_MONOTONIC == __POSIX_CLOCK_MONOTONIC,
                "the clock identifiers must match");
+#if defined(CLOCK_THREAD_CPUTIME_ID)
+static_assert (CLOCK_THREAD_CPUTIME_ID == __POSIX_CLOCK_THREAD_CPUTIME_ID,
+               "the clock identifiers must match");
+#endif
 #endif
 
 namespace
@@ -263,8 +267,18 @@ extern "C"
       }
     else
       {
-        errno = EINVAL;
-        return -1;
+        uint64_t cycles = 0;
+        if (!os::posix_layer::thread_cpu_time (static_cast<int> (clock_id),
+                                               &cycles))
+          {
+            errno = EINVAL;
+            return -1;
+          }
+        const uint64_t f = rtos::hrclock.input_clock_frequency_hz ();
+        s = static_cast<int64_t> (cycles / f);
+        ns = static_cast<int64_t> (
+            ((cycles % f) * static_cast<uint64_t> (nanoseconds_per_second))
+            / f);
       }
 
     tp->tv_sec = static_cast<time_t> (s);
@@ -275,19 +289,30 @@ extern "C"
   int
   __posix_clock_getres (clockid_t clock_id, timespec* res)
   {
+    int64_t frequency
+        = static_cast<int64_t> (rtos::clock_systick::frequency_hz);
     if (clock_id != __POSIX_CLOCK_MONOTONIC
         && clock_id != __POSIX_CLOCK_REALTIME)
       {
-        errno = EINVAL;
-        return -1;
+        uint64_t cycles = 0;
+        if (!os::posix_layer::thread_cpu_time (static_cast<int> (clock_id),
+                                               &cycles))
+          {
+            errno = EINVAL;
+            return -1;
+          }
+        frequency
+            = static_cast<int64_t> (rtos::hrclock.input_clock_frequency_hz ());
       }
 
     if (res != nullptr)
       {
         res->tv_sec = 0;
-        res->tv_nsec = static_cast<long> (
-            nanoseconds_per_second
-            / static_cast<int64_t> (rtos::clock_systick::frequency_hz));
+        // Not less than the unit of the result.
+        res->tv_nsec
+            = frequency < nanoseconds_per_second
+                  ? static_cast<long> (nanoseconds_per_second / frequency)
+                  : 1L;
       }
     return 0;
   }

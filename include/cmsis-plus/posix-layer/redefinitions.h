@@ -149,6 +149,7 @@
 #define pthread_self __posix_pthread_self
 #define pthread_getschedparam __posix_pthread_getschedparam
 #define pthread_setschedparam __posix_pthread_setschedparam
+#define pthread_getcpuclockid __posix_pthread_getcpuclockid
 #define pthread_setschedprio __posix_pthread_setschedprio
 #define pthread_getconcurrency __posix_pthread_getconcurrency
 #define pthread_setconcurrency __posix_pthread_setconcurrency
@@ -282,17 +283,17 @@
 // the same block, as required by POSIX.
 #undef pthread_cleanup_push
 #undef pthread_cleanup_pop
-#define pthread_cleanup_push(routine, arg)                                   \
-  do                                                                         \
-    {                                                                        \
-      _Pragma ("GCC diagnostic push")                                        \
-      _Pragma ("GCC diagnostic ignored \"-Wshadow\"")                        \
-      __posix_pthread_cleanup_t posix_cleanup_node_;                         \
-      _Pragma ("GCC diagnostic pop")                                         \
-      __posix_pthread_cleanup_push (&posix_cleanup_node_, (routine), (arg))
-#define pthread_cleanup_pop(execute)                                         \
-  __posix_pthread_cleanup_pop (&posix_cleanup_node_, (execute));             \
-  }                                                                          \
+#define pthread_cleanup_push(routine, arg) \
+  do \
+    { \
+      _Pragma ("GCC diagnostic push") \
+          _Pragma ("GCC diagnostic ignored \"-Wshadow\"") \
+              __posix_pthread_cleanup_t posix_cleanup_node_; \
+      _Pragma ("GCC diagnostic pop") __posix_pthread_cleanup_push ( \
+          &posix_cleanup_node_, (routine), (arg))
+#define pthread_cleanup_pop(execute) \
+  __posix_pthread_cleanup_pop (&posix_cleanup_node_, (execute)); \
+  } \
   while (0)
 
 // The identifiers of the clocks have other values on some hosts.
@@ -300,6 +301,11 @@
 #undef CLOCK_MONOTONIC
 #define CLOCK_REALTIME __posix_to_clockid (__POSIX_CLOCK_REALTIME)
 #define CLOCK_MONOTONIC __posix_to_clockid (__POSIX_CLOCK_MONOTONIC)
+#undef CLOCK_THREAD_CPUTIME_ID
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES)
+#define CLOCK_THREAD_CPUTIME_ID \
+  __posix_to_clockid (__POSIX_CLOCK_THREAD_CPUTIME_ID)
+#endif
 
 #define clock_gettime __posix_clock_gettime
 #define clock_getres __posix_clock_getres

@@ -49,6 +49,10 @@
 #if !defined(_POSIX_MONOTONIC_CLOCK)
 #define _POSIX_MONOTONIC_CLOCK 200809L
 #endif
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) \
+    && !defined(_POSIX_THREAD_CPUTIME)
+#define _POSIX_THREAD_CPUTIME 200809L
+#endif
 
 #endif /* defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD) */
 

@@ -49,7 +49,9 @@ struct itimerspec
  * `CLOCK_MONOTONIC` is `sysclock`, with a resolution of one tick;
  * `CLOCK_REALTIME` is `sysclock` plus an offset, which starts at zero, so
  * the time counts from the start until the application sets it with
- * `clock_settime()`. The other clocks are not supported.
+ * `clock_settime()`. With the thread statistics of the core, the threads
+ * have CPU-time clocks, which only can be read. The other clocks are not
+ * supported.
  */
 
 #pragma GCC diagnostic push

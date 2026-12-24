@@ -227,6 +227,19 @@ namespace os
     clock_of (clockid_t clock_id) noexcept;
 
     /**
+     * @brief Get the CPU time of the thread of a CPU-time clock.
+     * @param [in] clock_id `CLOCK_THREAD_CPUTIME_ID`, or a clock returned by
+     *  `pthread_getcpuclockid()`.
+     * @param [out] cycles Pointer where to store the time, in cycles of
+     *  `hrclock`.
+     * @retval true The time was stored.
+     * @retval false It is not such a clock, its thread is not known, or the
+     *  core has no thread statistics.
+     */
+    bool
+    thread_cpu_time (int clock_id, uint64_t* cycles) noexcept;
+
+    /**
      * @brief Move the armed absolute timers of `CLOCK_REALTIME`, after the
      *  clock was set.
      * @param [in] step The change of the clock, in ticks.

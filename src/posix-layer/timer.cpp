@@ -619,6 +619,14 @@ extern "C"
   __posix_timer_create (clockid_t clock_id, struct sigevent* evp,
                         __posix_timer_t* timerid)
   {
+    // There are no timers of the CPU time.
+    uint64_t cycles = 0;
+    if (os::posix_layer::thread_cpu_time (static_cast<int> (clock_id),
+                                          &cycles))
+      {
+        return fail (ENOTSUP);
+      }
+
     if (timerid == nullptr
         || (clock_id != __posix_to_clockid (__POSIX_CLOCK_REALTIME)
             && clock_id != __posix_to_clockid (__POSIX_CLOCK_MONOTONIC)))

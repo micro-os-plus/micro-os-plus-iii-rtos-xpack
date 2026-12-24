@@ -310,6 +310,10 @@ The incompatible changes, in reverse chronological order, are:
   - `timer_create()` fails with `ENOTSUP` for thread attributes of the
     notification, which were ignored; all the functions of the timers run in
     one thread
+  - with `OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES`, the threads have
+    CPU-time clocks: `CLOCK_THREAD_CPUTIME_ID` and `pthread_getcpuclockid()`,
+    for `clock_gettime()` and `clock_getres()`; they cannot be set, and have
+    no timers
   - `SCHED_FIFO` threads have no time slices, and the policy is reported as
     set; before, they ran, and were reported, as `SCHED_RR`
   - `SCHED_OTHER` is accepted, runs as the round robin, and is reported as

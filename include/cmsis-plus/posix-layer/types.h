@@ -154,6 +154,13 @@ extern "C"
 #define __POSIX_CLOCK_REALTIME 1
   /** @brief The clock which counts from the start, and cannot be set. */
 #define __POSIX_CLOCK_MONOTONIC 4
+  /** @brief The CPU-time clock of the calling thread, as in newlib. */
+#define __POSIX_CLOCK_THREAD_CPUTIME_ID 3
+  /**
+   * @brief The first identifier of the CPU-time clocks returned by
+   *  `pthread_getcpuclockid()`.
+   */
+#define __POSIX_CLOCK_THREAD_CPUTIME_BASE 64
 
   /**
    * @}

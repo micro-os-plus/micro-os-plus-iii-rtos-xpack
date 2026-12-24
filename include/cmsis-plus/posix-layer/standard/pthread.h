@@ -262,6 +262,9 @@ extern "C"
                          struct sched_param* param);
 
   int
+  pthread_getcpuclockid (pthread_t thread, clockid_t* clock_id);
+
+  int
   pthread_setschedparam (pthread_t thread, int policy,
                          const struct sched_param* param);
 

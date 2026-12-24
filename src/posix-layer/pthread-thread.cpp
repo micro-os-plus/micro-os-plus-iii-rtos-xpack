@@ -178,6 +178,8 @@ namespace
     bool cancel_woke;
     /** @brief The number of cancellation points where the thread is. */
     unsigned int cancel_depth;
+    /** @brief The CPU-time clock of the thread, or zero if not yet asked. */
+    int cpu_clock;
     /** @brief The allocator of the stack, used by the thread object. */
     prepared_stack_allocator allocator;
   };
@@ -191,6 +193,16 @@ namespace
    * @brief The value of the concurrency level, which has no effect.
    */
   int concurrency_level = 0;
+
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) \
+    && !defined(OS_USE_RTOS_PORT_SCHEDULER)
+
+  /**
+   * @brief The last CPU-time clock assigned; protected by the scheduler lock.
+   */
+  int last_cpu_clock = __POSIX_CLOCK_THREAD_CPUTIME_BASE;
+
+#endif
 
   /**
    * @name The states of a `pthread_once()` control
@@ -547,6 +559,7 @@ namespace
                     false,
                     false,
                     0,
+                    0,
                     {} };
       });
     if (r == nullptr)
@@ -850,6 +863,57 @@ namespace
 
 // ----------------------------------------------------------------------------
 
+namespace os
+{
+  namespace posix_layer
+  {
+    bool
+    thread_cpu_time ([[maybe_unused]] int clock_id,
+                     [[maybe_unused]] uint64_t* cycles) noexcept
+    {
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) \
+    && !defined(OS_USE_RTOS_PORT_SCHEDULER)
+      rtos::scheduler::critical_section cs;
+      rtos::thread* th = nullptr;
+      if (clock_id == __POSIX_CLOCK_THREAD_CPUTIME_ID)
+        {
+          th = &rtos::this_thread::thread ();
+        }
+      else if (clock_id > __POSIX_CLOCK_THREAD_CPUTIME_BASE)
+        {
+          for (record* r = records; r != nullptr; r = r->next)
+            {
+              if (r->cpu_clock == clock_id)
+                {
+                  th = core_thread (r);
+                  break;
+                }
+            }
+        }
+      if (th == nullptr)
+        {
+          return false;
+        }
+
+      rtos::interrupts::critical_section ics;
+      uint64_t total = th->statistics ().cpu_cycles ();
+      // The time of the running thread is added at the next context switch.
+      if (th == &rtos::this_thread::thread ())
+        {
+          total += rtos::hrclock.now ()
+                   - rtos::scheduler::statistics::switch_timestamp_;
+        }
+      *cycles = total;
+      return true;
+#else
+      return false;
+#endif
+    }
+  } // namespace posix_layer
+} // namespace os
+
+// ----------------------------------------------------------------------------
+
 #pragma GCC diagnostic push
 #if defined(__clang__) // Clang only.
 #pragma clang diagnostic ignored "-Wreserved-identifier"
@@ -934,6 +998,7 @@ extern "C"
                                           __POSIX_PTHREAD_CANCEL_ENABLE,
                                           false,
                                           false,
+                                          0,
                                           0,
                                           {} };
       });
@@ -1220,6 +1285,58 @@ extern "C"
     param->sched_priority
         = static_cast<int> (core_thread (r)->priority_assigned ());
     return 0;
+  }
+
+  /**
+   * @brief Get the CPU-time clock of a thread.
+   * @param [in] thread The identifier of the thread.
+   * @param [out] clock_id Pointer where to store the clock.
+   * @retval 0 The clock was returned.
+   * @retval EINVAL The pointer is null.
+   * @retval ESRCH The thread is not known.
+   * @retval ENOMEM There is no memory for the record of the thread.
+   * @retval ENOSYS The core has no thread statistics.
+   *
+   * @details
+   * The clock is valid while the thread is not joined, or, for a detached
+   * thread, did not end. It requires
+   * `OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES`.
+   */
+  int
+  __posix_pthread_getcpuclockid ([[maybe_unused]] __posix_pthread_t thread,
+                                 clockid_t* clock_id)
+  {
+    if (clock_id == nullptr)
+      {
+        return EINVAL;
+      }
+#if defined(OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES) \
+    && !defined(OS_USE_RTOS_PORT_SCHEDULER)
+    record* own = nullptr;
+    if (thread == __posix_pthread_self ())
+      {
+        own = self_record ();
+        if (own == nullptr)
+          {
+            return ENOMEM;
+          }
+      }
+
+    rtos::scheduler::critical_section cs;
+    record* r = own != nullptr ? own : find (thread);
+    if (r == nullptr || core_thread (r) == nullptr)
+      {
+        return ESRCH;
+      }
+    if (r->cpu_clock == 0)
+      {
+        r->cpu_clock = ++last_cpu_clock;
+      }
+    *clock_id = static_cast<clockid_t> (r->cpu_clock);
+    return 0;
+#else
+    return ENOSYS;
+#endif
   }
 
   /**

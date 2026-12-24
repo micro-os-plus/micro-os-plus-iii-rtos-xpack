@@ -303,6 +303,10 @@ extern "C"
                                  struct sched_param* param);
 
   int
+  __posix_pthread_getcpuclockid (__posix_pthread_t thread,
+                                 clockid_t* clock_id);
+
+  int
   __posix_pthread_setschedparam (__posix_pthread_t thread, int policy,
                                  const struct sched_param* param);
 

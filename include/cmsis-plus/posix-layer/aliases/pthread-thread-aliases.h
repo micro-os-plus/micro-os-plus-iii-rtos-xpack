@@ -54,6 +54,9 @@ extern "C"
   pthread_getschedparam (pthread_t thread, int* policy,
                          struct sched_param* param);
 
+  int __attribute__ ((weak, alias ("__posix_pthread_getcpuclockid")))
+  pthread_getcpuclockid (pthread_t thread, clockid_t* clock_id);
+
   int __attribute__ ((weak, alias ("__posix_pthread_setschedparam")))
   pthread_setschedparam (pthread_t thread, int policy,
                          const struct sched_param* param);
