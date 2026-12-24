@@ -305,6 +305,13 @@ The incompatible changes, in reverse chronological order, are:
     not its cleanup handlers
   - `pthread_attr_setstack()` returns `EINVAL` for a misaligned stack of which
     less than the minimum size remains after the alignment
+  - a waiting writer of a read-write lock no longer stops the readers of higher
+    priority, nor a thread which already holds the lock for reading
+  - `pthread_rwlock_unlock()` of a lock held for reading returns `EPERM` to a
+    thread which does not hold it; before, it released the lock of another
+    reader
+  - the lock functions for reading may fail with `EAGAIN`, without memory to
+    record a further reader
   - without memory, a cleanup handler pushed by such a thread is not run by
     `pthread_exit()`
   - a new thread runs only after `pthread_create()` has completed its record,

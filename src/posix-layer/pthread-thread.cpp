@@ -720,6 +720,8 @@ namespace os::rtos::internal
   thread_destroy_hook (thread& th)
   {
     scheduler::critical_section cs;
+    posix_layer::forget_waiting_writer (th);
+
     record* r = find_thread (th);
     if (r == nullptr)
       {

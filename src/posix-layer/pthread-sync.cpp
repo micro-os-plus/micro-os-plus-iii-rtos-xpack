@@ -78,6 +78,24 @@ namespace
   };
 
   /**
+   * @brief A thread which holds a read-write lock for reading.
+   *
+   * @details
+   * An entry with a zero count is free. The entries of a lock are
+   * protected by its mutex, and released only when it is destroyed. A
+   * thread which ends while it holds the lock keeps it locked, as before.
+   */
+  struct reader_entry
+  {
+    /** @brief The next entry of the lock. */
+    reader_entry* next = nullptr;
+    /** @brief The thread; meaningful only if the count is not zero. */
+    const rtos::thread* thread = nullptr;
+    /** @brief The number of read locks that the thread holds. */
+    unsigned int count = 0;
+  };
+
+  /**
    * @brief The object behind a read-write lock.
    */
   struct rwlock_object
@@ -86,13 +104,131 @@ namespace
     rtos::mutex mutex{ os::posix_layer::uninterruptible_mutex_attributes{} };
     /** @brief Signalled when the lock is released. */
     rtos::condition_variable condition;
-    /** @brief The number of readers that hold the lock. */
+    /** @brief The number of read locks which are held. */
     unsigned int readers = 0;
     /** @brief True if a writer holds the lock. */
     bool writer = false;
-    /** @brief The number of writers that wait for the lock. */
-    unsigned int waiting_writers = 0;
+    /** @brief The first entry of the readers; the only one which is not
+     *  allocated, so that a single reader needs no memory. */
+    reader_entry first_reader;
   };
+
+  /**
+   * @brief A writer which waits for a read-write lock.
+   *
+   * @details
+   * It is on the stack of the writer, only during its wait. It is removed
+   * by the writer, or, if it is killed, when it is destroyed.
+   */
+  struct writer_node
+  {
+    /** @brief The next node of the list. */
+    writer_node* next;
+    /** @brief The lock for which the thread waits. */
+    const rwlock_object* lock;
+    /** @brief The waiting thread. */
+    rtos::thread* thread;
+  };
+
+  /** @brief The writers which wait, for all the locks; protected by the
+   *  scheduler lock. */
+  writer_node* waiting_writers = nullptr;
+
+  /**
+   * @brief Remove a node from the list of the waiting writers.
+   * @param [in] node Pointer to the node.
+   *
+   * @details
+   * A node which is not in the list is ignored.
+   */
+  void
+  remove_writer (const writer_node* node)
+  {
+    rtos::scheduler::critical_section cs;
+    for (writer_node** p = &waiting_writers; *p != nullptr; p = &(*p)->next)
+      {
+        if (*p == node)
+          {
+            *p = node->next;
+            return;
+          }
+      }
+  }
+
+  /**
+   * @brief Tell if a writer of at least a given priority waits for a lock.
+   * @param [in] o The object of the lock.
+   * @param [in] priority The priority.
+   * @return True if there is such a writer.
+   *
+   * @details
+   * The priorities of the writers are those of now, so the inherited ones
+   * count.
+   */
+  bool
+  is_writer_waiting (const rwlock_object* o, rtos::thread::priority_t priority)
+  {
+    rtos::scheduler::critical_section cs;
+    for (writer_node* n = waiting_writers; n != nullptr; n = n->next)
+      {
+        if (n->lock == o && n->thread->priority () >= priority)
+          {
+            return true;
+          }
+      }
+    return false;
+  }
+
+  /**
+   * @brief Find the entry of a thread which holds a lock for reading.
+   * @param [in] o The object of the lock.
+   * @param [in] th The thread.
+   * @return The entry, or `nullptr` if the thread holds no read lock.
+   *
+   * @details
+   * The caller must hold the mutex of the lock.
+   */
+  reader_entry*
+  find_reader (rwlock_object* o, const rtos::thread* th)
+  {
+    for (reader_entry* e = &o->first_reader; e != nullptr; e = e->next)
+      {
+        if (e->count != 0 && e->thread == th)
+          {
+            return e;
+          }
+      }
+    return nullptr;
+  }
+
+  /**
+   * @brief Get a free entry for a new reader of a lock.
+   * @param [in,out] o The object of the lock.
+   * @return The entry, or `nullptr` if there is no memory for it.
+   *
+   * @details
+   * The caller must hold the mutex of the lock.
+   */
+  reader_entry*
+  free_reader (rwlock_object* o)
+  {
+    for (reader_entry* e = &o->first_reader; e != nullptr; e = e->next)
+      {
+        if (e->count == 0)
+          {
+            return e;
+          }
+      }
+
+    reader_entry* e = os::posix_layer::try_new ([]
+      { return new (std::nothrow) reader_entry; });
+    if (e != nullptr)
+      {
+        e->next = o->first_reader.next;
+        o->first_reader.next = e;
+      }
+    return e;
+  }
 
   /**
    * @brief Get the object of a read-write lock, creating it if needed.
@@ -153,11 +289,14 @@ namespace
    * @param [in] try_only True to fail instead of waiting.
    * @param [in] timed True if there is a deadline.
    * @param [in] timestamp The deadline, in ticks of `sysclock`.
-   * @return Zero, `EBUSY`, `ETIMEDOUT`, or another error number.
+   * @return Zero, `EBUSY`, `ETIMEDOUT`, `EAGAIN`, or another error number.
    *
    * @details
-   * The writers have the preference: a reader waits while a writer
-   * waits, so the writers are not starved.
+   * A reader waits while a writer holds the lock, or while a writer of
+   * higher or equal priority waits for it. A thread which already holds the
+   * lock for reading gets it again at once, since it would otherwise
+   * deadlock with a waiting writer. A writer waits while any thread holds
+   * the lock.
    */
   int
   acquire (__posix_pthread_rwlock_t* rw, bool write, bool try_only, bool timed,
@@ -175,12 +314,20 @@ namespace
         return error;
       }
 
+    rtos::thread* me = &rtos::this_thread::thread ();
+    // Before the mutex is locked, since its contenders may raise the
+    // priority of the thread which holds it.
+    const rtos::thread::priority_t priority = me->priority ();
+
     posix_layer::interruption_deferrer deferrer;
     o->mutex.lock ();
+    reader_entry* held = write ? nullptr : find_reader (o, me);
     for (;;)
       {
-        const bool free = write ? (!o->writer && o->readers == 0)
-                                : (!o->writer && o->waiting_writers == 0);
+        const bool free
+            = !o->writer
+              && (write ? o->readers == 0
+                        : held != nullptr || !is_writer_waiting (o, priority));
         if (free)
           {
             break;
@@ -192,9 +339,12 @@ namespace
             return EBUSY;
           }
 
+        writer_node node{ nullptr, o, me };
         if (write)
           {
-            o->waiting_writers++;
+            rtos::scheduler::critical_section cs;
+            node.next = waiting_writers;
+            waiting_writers = &node;
           }
 
         deferrer.defer ();
@@ -207,13 +357,13 @@ namespace
 
         if (write)
           {
-            o->waiting_writers--;
+            remove_writer (&node);
           }
 
         if (res != 0)
           {
-            // Readers could wait only for this writer.
-            if (write && o->waiting_writers == 0)
+            // Some readers could wait only for this writer.
+            if (write)
               {
                 o->condition.broadcast ();
               }
@@ -228,6 +378,17 @@ namespace
       }
     else
       {
+        if (held == nullptr)
+          {
+            held = free_reader (o);
+            if (held == nullptr)
+              {
+                o->mutex.unlock ();
+                return EAGAIN;
+              }
+            held->thread = me;
+          }
+        held->count++;
         o->readers++;
       }
     o->mutex.unlock ();
@@ -262,6 +423,25 @@ namespace
   }
 
   /**
+   * @brief Delete the object of a read-write lock.
+   * @param [in] o The object.
+   *
+   * @details
+   * The allocated entries of the readers are deleted too.
+   */
+  void
+  delete_rwlock (rwlock_object* o)
+  {
+    for (reader_entry* e = o->first_reader.next; e != nullptr;)
+      {
+        reader_entry* next = e->next;
+        delete e;
+        e = next;
+      }
+    delete o;
+  }
+
+  /**
    * @brief Get the object of a barrier.
    * @param [in] b Pointer to the barrier.
    * @return The object, or `nullptr` if the barrier is not initialised.
@@ -274,6 +454,28 @@ namespace
                : nullptr;
   }
 } // namespace
+
+// ----------------------------------------------------------------------------
+
+namespace os::posix_layer
+{
+  void
+  forget_waiting_writer (const rtos::thread& th)
+  {
+    rtos::scheduler::critical_section cs;
+    for (writer_node** p = &waiting_writers; *p != nullptr;)
+      {
+        if ((*p)->thread == &th)
+          {
+            *p = (*p)->next;
+          }
+        else
+          {
+            p = &(*p)->next;
+          }
+      }
+  }
+} // namespace os::posix_layer
 
 // ----------------------------------------------------------------------------
 
@@ -649,14 +851,15 @@ extern "C"
         }
 
       o = static_cast<rwlock_object*> (rwlock->storage[0]);
-      if (o->writer || o->readers != 0 || o->waiting_writers != 0)
+      if (o->writer || o->readers != 0
+          || is_writer_waiting (o, rtos::thread::priority::none))
         {
           return EBUSY;
         }
       rwlock->state = __POSIX_STATE_DESTROYED;
     }
 
-    delete o;
+    delete_rwlock (o);
     return 0;
   }
 
@@ -664,13 +867,15 @@ extern "C"
    * @brief Lock a read-write lock for reading.
    * @param [in,out] rwlock Pointer to the lock.
    * @retval 0 The lock was acquired.
+   * @retval EAGAIN There is no memory to record a further reader.
    * @retval EINVAL The lock is not valid.
    * @retval ENOMEM There is no memory for the object of a lock initialised
    *  with the static initialiser.
    *
    * @details
-   * Waits while a writer holds the lock, or waits for it. Cannot be
-   * invoked from interrupt handlers.
+   * Waits while a writer holds the lock, or a writer of higher or equal
+   * priority waits for it, unless the calling thread already holds it for
+   * reading. Cannot be invoked from interrupt handlers.
    */
   int
   __posix_pthread_rwlock_rdlock (__posix_pthread_rwlock_t* rwlock)
@@ -683,6 +888,7 @@ extern "C"
    * @param [in,out] rwlock Pointer to the lock.
    * @retval 0 The lock was acquired.
    * @retval EBUSY The lock cannot be acquired without waiting.
+   * @retval EAGAIN There is no memory to record a further reader.
    * @retval EINVAL The lock is not valid.
    * @retval ENOMEM There is no memory for the object of a lock initialised
    *  with the static initialiser.
@@ -702,6 +908,7 @@ extern "C"
    * @param [in] abstime Pointer to the deadline on `CLOCK_REALTIME`.
    * @retval 0 The lock was acquired.
    * @retval ETIMEDOUT The deadline expired.
+   * @retval EAGAIN There is no memory to record a further reader.
    * @retval EINVAL The lock or the deadline is not valid.
    * @retval ENOMEM There is no memory for the object of a lock initialised
    *  with the static initialiser.
@@ -725,6 +932,7 @@ extern "C"
    * @param [in] abstime Pointer to the deadline.
    * @retval 0 The lock was acquired.
    * @retval ETIMEDOUT The deadline expired.
+   * @retval EAGAIN There is no memory to record a further reader.
    * @retval EINVAL The lock, the clock, or the deadline is not valid.
    * @retval ENOMEM There is no memory for the object of a lock initialised
    *  with the static initialiser.
@@ -825,13 +1033,15 @@ extern "C"
    * @param [in,out] rwlock Pointer to the lock.
    * @retval 0 The lock was released.
    * @retval EINVAL The lock is not valid.
-   * @retval EPERM The lock is not held.
+   * @retval EPERM The lock is not held, or it is held for reading, but not
+   *  by the calling thread.
    * @retval ENOMEM There is no memory for the object of a lock initialised
    *  with the static initialiser.
    *
    * @details
-   * Releases the write lock, or one of the read locks, and wakes up the
-   * waiting threads. The owner of a write lock is not checked.
+   * Releases the write lock, or one of the read locks of the calling
+   * thread, and wakes up the waiting threads. The owner of a write lock is
+   * not checked.
    */
   int
   __posix_pthread_rwlock_unlock (__posix_pthread_rwlock_t* rwlock)
@@ -853,14 +1063,16 @@ extern "C"
       {
         o->writer = false;
       }
-    else if (o->readers != 0)
-      {
-        o->readers--;
-      }
     else
       {
-        o->mutex.unlock ();
-        return EPERM;
+        reader_entry* held = find_reader (o, &rtos::this_thread::thread ());
+        if (held == nullptr)
+          {
+            o->mutex.unlock ();
+            return EPERM;
+          }
+        held->count--;
+        o->readers--;
       }
 
     o->condition.broadcast ();
