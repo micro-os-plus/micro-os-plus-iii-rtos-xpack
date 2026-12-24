@@ -97,6 +97,19 @@ namespace os
     run_key_destructors (void);
 
     /**
+     * @brief Release the table of the thread-specific data of a thread,
+     *  without calling the destructors.
+     * @param [in] data The value of the slot of the thread; may be
+     *  `nullptr`.
+     *
+     * @details
+     * Used when a thread not created by the layer is destroyed. A table is
+     * left only by a killed thread.
+     */
+    void
+    release_thread_data (void* data);
+
+    /**
      * @brief Enter a cancellation point.
      *
      * @details

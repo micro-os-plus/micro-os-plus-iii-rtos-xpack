@@ -291,7 +291,14 @@ The incompatible changes, in reverse chronological order, are:
     threw `std::bad_alloc`. The out-of-memory hooks are not called for the
     allocations of these functions
   - for a thread not created with `pthread_create()`, `pthread_self()` returns
-    0 without memory, and a cleanup handler pushed then is not run by
+    the address of the thread object, and never 0. The data of the layer for
+    such a thread is released when it is destroyed, and a later thread at the
+    same address does not inherit it; `pthread_join()` of an identifier whose
+    thread was already destroyed returns `ESRCH`
+  - the destructors of the thread-specific data are also called when a thread
+    not created with `pthread_create()` returns, or calls
+    `this_thread::exit()`, but not when it is killed
+  - without memory, a cleanup handler pushed by such a thread is not run by
     `pthread_exit()`
   - a new thread runs only after `pthread_create()` has completed its record,
     even if its priority is higher; its stack is initialised with the

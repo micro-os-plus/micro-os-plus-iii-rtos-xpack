@@ -250,8 +250,9 @@ extern "C"
    * @brief The type of the identifier of a thread of the layer.
    *
    * @details
-   * It holds the address of a record of the layer, and zero is never a
-   * valid identifier.
+   * It holds the address of a record of the layer, or, for a thread not
+   * created by the layer, the address of its thread object, and zero is
+   * never a valid identifier.
    */
   typedef __UINTPTR_TYPE__ __posix_pthread_t;
 

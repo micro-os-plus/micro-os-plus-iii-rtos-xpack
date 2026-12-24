@@ -2173,6 +2173,39 @@ namespace os
 
 #pragma GCC diagnostic pop
 
+    // ========================================================================
+
+    namespace internal
+    {
+      /**
+       * @brief Called by a thread which ends.
+       * @param [in] th The thread, which is the calling one.
+       *
+       * @details
+       * Called when the function of the thread returns, or the thread calls
+       * `this_thread::exit()`, while it can still run code; not called for a
+       * killed thread, or by the C `exit()`, which ends the application.
+       * The definition of the core is weak and does nothing; the POSIX layer
+       * defines it, to call the destructors of the thread-specific data.
+       */
+      void
+      thread_exit_hook (thread& th);
+
+      /**
+       * @brief Called when a thread is destroyed.
+       * @param [in] th The thread.
+       *
+       * @details
+       * Called once for each thread which ends or is killed, with the
+       * scheduler locked, before the thread object can be used for another
+       * thread; it may run in the context of another thread, and must not
+       * block. The definition of the core is weak and does nothing; the
+       * POSIX layer defines it, to release what it keeps for the thread.
+       */
+      void
+      thread_destroy_hook (thread& th);
+    } /* namespace internal */
+
   } /* namespace rtos */
 } /* namespace os */
 

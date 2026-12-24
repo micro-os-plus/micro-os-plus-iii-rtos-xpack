@@ -6,6 +6,15 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-24
+
+- the weak functions `os::rtos::internal::thread_exit_hook()` and
+  `thread_destroy_hook()` were added; the core calls the first one in a thread
+  which ends, and the second one, with the scheduler locked, when a thread is
+  destroyed. They do nothing, unless the POSIX layer is linked, which uses
+  them to release the record of a thread not created with `pthread_create()`
+  (#207).
+
 ## 2026-12-23
 
 - **Behaviour change:** `condition_variable::wait()`, `timed_wait()`, and

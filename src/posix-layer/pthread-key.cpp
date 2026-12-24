@@ -140,6 +140,12 @@ namespace os::posix_layer
     *slot = nullptr;
     delete b;
   }
+
+  void
+  release_thread_data (void* data)
+  {
+    delete static_cast<block*> (data);
+  }
 } // namespace os::posix_layer
 
 // ----------------------------------------------------------------------------

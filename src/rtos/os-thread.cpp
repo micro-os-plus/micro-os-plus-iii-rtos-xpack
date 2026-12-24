@@ -1439,6 +1439,10 @@ namespace os
       // Don't call this from interrupt handlers.
       assert (!interrupts::in_handler_mode ());
 
+      // Before the mutexes are checked and released, since it may run code
+      // of the application.
+      internal::thread_exit_hook (*this);
+
 #if !defined(NDEBUG)
       // Only the robust mutexes tell the next owner that this thread ended;
       // to end while owning any other one is an error.
@@ -1678,6 +1682,8 @@ namespace os
 #if defined(OS_TRACE_RTOS_THREAD)
       trace::printf ("%s() @%p %s\n", __func__, this, name ());
 #endif
+
+      internal::thread_destroy_hook (*this);
 
       internal_check_stack_ ();
 
@@ -2537,6 +2543,21 @@ namespace os
       }
 
     } /* namespace this_thread */
+
+    // ========================================================================
+
+    namespace internal
+    {
+      void __attribute__ ((weak))
+      thread_exit_hook (thread& th __attribute__ ((unused)))
+      {
+      }
+
+      void __attribute__ ((weak))
+      thread_destroy_hook (thread& th __attribute__ ((unused)))
+      {
+      }
+    } /* namespace internal */
 
     // ------------------------------------------------------------------------
   } /* namespace rtos */

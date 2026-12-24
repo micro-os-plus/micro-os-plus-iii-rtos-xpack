@@ -137,13 +137,15 @@ namespace
    * @brief The record of a thread known to the layer.
    *
    * @details
-   * The identifier of a thread, `pthread_t`, is the address of its
-   * record. The records of the threads created by the layer own the
-   * thread object, and are released by `pthread_join()`, or, for the
-   * detached threads, by the first function of the layer that runs after
-   * the thread terminated. The record of a thread that was not created
-   * by the layer, such as the main thread, is created by the first call
-   * of `pthread_self()` in that thread, and is never released.
+   * The records of the threads created by the layer own the thread
+   * object, and are released by `pthread_join()`, or, for the detached
+   * threads, by the first function of the layer that runs after the
+   * thread terminated; the identifier of such a thread, `pthread_t`, is
+   * the address of its record. The record of a thread that was not created
+   * by the layer, such as the main thread, is created by the first
+   * function of the layer which needs it in that thread, and is released
+   * when the thread is destroyed; its identifier is the address of the
+   * thread object.
    */
   struct record
   {
@@ -338,6 +340,24 @@ namespace
   }
 
   /**
+   * @brief The identifier of the thread of a record.
+   * @param [in] r Pointer to the record.
+   * @return The identifier.
+   *
+   * @details
+   * For a thread of the layer it is the address of the record. For a thread
+   * not created by the layer it is the address of the thread object, so that
+   * it does not depend on a record, which may not be available.
+   */
+  __posix_pthread_t
+  identifier (const record* r)
+  {
+    return r->start != nullptr
+               ? reinterpret_cast<__posix_pthread_t> (r)
+               : reinterpret_cast<__posix_pthread_t> (r->thread);
+  }
+
+  /**
    * @brief Find the record of a thread identifier.
    * @param [in] id The thread identifier.
    * @return The record, or `nullptr` if the thread is not known.
@@ -350,7 +370,28 @@ namespace
   {
     for (record* r = records; r != nullptr; r = r->next)
       {
-        if (reinterpret_cast<__posix_pthread_t> (r) == id)
+        if (identifier (r) == id)
+          {
+            return r;
+          }
+      }
+    return nullptr;
+  }
+
+  /**
+   * @brief Find the record of a thread not created by the layer.
+   * @param [in] th The thread.
+   * @return The record, or `nullptr` if there is none.
+   *
+   * @details
+   * The caller must hold the scheduler lock.
+   */
+  record*
+  find_adopted (const rtos::thread& th)
+  {
+    for (record* r = records; r != nullptr; r = r->next)
+      {
+        if (r->start == nullptr && r->thread == &th)
           {
             return r;
           }
@@ -439,13 +480,47 @@ namespace
   }
 
   /**
-   * @brief Get the record of the calling thread.
+   * @brief Get the record of the calling thread, creating it if needed.
    * @return The record, or `nullptr` if there is no memory for it.
+   *
+   * @details
+   * The record of a thread not created by the layer, for example the main
+   * thread, is created at the first call, and released when the thread is
+   * destroyed.
    */
   record*
   self_record (void)
   {
-    return reinterpret_cast<record*> (__posix_pthread_self ());
+    rtos::thread* me = &rtos::this_thread::thread ();
+    {
+      rtos::scheduler::critical_section cs;
+      for (record* r = records; r != nullptr; r = r->next)
+        {
+          if (core_thread (r) == me)
+            {
+              return r;
+            }
+        }
+    }
+
+    record* r = posix_layer::try_new ([&]
+      {
+        return new (std::nothrow)
+            record{ nullptr, me,      nullptr,
+                    nullptr, nullptr, false,
+                    nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
+                    false,   false,   0,
+                    {} };
+      });
+    if (r == nullptr)
+      {
+        return nullptr;
+      }
+
+    rtos::scheduler::critical_section cs;
+    r->next = records;
+    records = r;
+    return r;
   }
 
   /**
@@ -615,10 +690,46 @@ namespace os::posix_layer
   void**
   thread_data_slot (void)
   {
-    record* r = reinterpret_cast<record*> (__posix_pthread_self ());
+    record* r = self_record ();
     return r != nullptr ? &r->tsd : nullptr;
   }
 } // namespace os::posix_layer
+
+// ----------------------------------------------------------------------------
+
+namespace os::rtos::internal
+{
+  void
+  thread_exit_hook (thread& th)
+  {
+    {
+      scheduler::critical_section cs;
+      if (find_adopted (th) == nullptr)
+        {
+          return;
+        }
+    }
+
+    // In the context of the thread, as required for the destructors of the
+    // keys. The threads of the layer do it before they end.
+    disable_cancellation ();
+    posix_layer::run_key_destructors ();
+  }
+
+  void
+  thread_destroy_hook (thread& th)
+  {
+    scheduler::critical_section cs;
+    record* r = find_adopted (th);
+    if (r != nullptr)
+      {
+        unlink (r);
+        // A table of thread-specific data is left only by a killed thread.
+        posix_layer::release_thread_data (r->tsd);
+        delete r;
+      }
+  }
+} // namespace os::rtos::internal
 
 // ----------------------------------------------------------------------------
 
@@ -870,6 +981,9 @@ extern "C"
 
     record* r;
     rtos::thread* th;
+    // The record of a thread not created by the layer is released when the
+    // thread is destroyed, so it must not be used after the wait.
+    bool owned;
     {
       rtos::scheduler::critical_section cs;
       r = find (thread);
@@ -882,6 +996,7 @@ extern "C"
           return EINVAL;
         }
       th = core_thread (r);
+      owned = r->object != nullptr;
     }
 
     if (th == &rtos::this_thread::thread ())
@@ -910,7 +1025,7 @@ extern "C"
         *value_ptr = value;
       }
 
-    if (r->object != nullptr)
+    if (owned)
       {
         {
           rtos::scheduler::critical_section cs;
@@ -925,46 +1040,22 @@ extern "C"
 
   /**
    * @brief Get the identifier of the calling thread.
-   * @return The identifier, or zero if there is no memory for the
-   *  record of a thread which was not created by the layer.
+   * @return The identifier.
    *
    * @details
-   * The record of such a thread, for example the main thread, is created
-   * at the first call, and is never released.
+   * It cannot fail. Without memory for the record of a thread not created
+   * by the layer, the functions which need the record report `ESRCH` for
+   * its identifier.
    */
   __posix_pthread_t
   __posix_pthread_self (void)
   {
-    rtos::thread* me = &rtos::this_thread::thread ();
-    {
-      rtos::scheduler::critical_section cs;
-      for (record* r = records; r != nullptr; r = r->next)
-        {
-          if (core_thread (r) == me)
-            {
-              return reinterpret_cast<__posix_pthread_t> (r);
-            }
-        }
-    }
-
-    record* r = posix_layer::try_new ([&]
+    const record* r = self_record ();
+    if (r != nullptr)
       {
-        return new (std::nothrow)
-            record{ nullptr, me,      nullptr,
-                    nullptr, nullptr, false,
-                    nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
-                    false,   false,   0,
-                    {} };
-      });
-    if (r == nullptr)
-      {
-        return 0;
+        return identifier (r);
       }
-
-    rtos::scheduler::critical_section cs;
-    r->next = records;
-    records = r;
-    return reinterpret_cast<__posix_pthread_t> (r);
+    return reinterpret_cast<__posix_pthread_t> (&rtos::this_thread::thread ());
   }
 
   /**
