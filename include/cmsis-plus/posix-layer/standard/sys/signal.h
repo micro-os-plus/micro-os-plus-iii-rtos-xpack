@@ -53,6 +53,62 @@
 #undef CMSIS_PLUS_POSIX_LAYER_UNDEF_POSIX_THREADS
 #endif
 
+#if defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD)
+
+// Newlib declares these functions, but its library does not have them, and
+// the layer has no signals. Without this, only the linker reports it.
+
+#include <cmsis-plus/posix-layer/missing.h>
+
+#define __POSIX_NO_SIGNALS __POSIX_MISSING ("there are no signals")
+
+#pragma GCC diagnostic push
+#if defined(__GNUC__) // Both GCC and Clang, since Clang defines it too.
+#pragma GCC diagnostic ignored "-Wredundant-decls"
+#endif // defined(__GNUC__)
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#if __POSIX_VISIBLE
+  int
+  sigprocmask (int, const sigset_t*, sigset_t*) __POSIX_NO_SIGNALS;
+  int
+  sigaction (int, const struct sigaction*,
+             struct sigaction*) __POSIX_NO_SIGNALS;
+  int
+  sigpending (sigset_t*) __POSIX_NO_SIGNALS;
+  int
+  sigsuspend (const sigset_t*) __POSIX_NO_SIGNALS;
+  int
+  sigwait (const sigset_t*, int*) __POSIX_NO_SIGNALS;
+#endif
+#if __POSIX_VISIBLE >= 199506
+  int
+  pthread_sigmask (int, const sigset_t*, sigset_t*) __POSIX_NO_SIGNALS;
+  int
+  pthread_kill (pthread_t, int) __POSIX_NO_SIGNALS;
+#endif
+#if __POSIX_VISIBLE >= 199309
+  int
+  sigwaitinfo (const sigset_t*, siginfo_t*) __POSIX_NO_SIGNALS;
+  int
+  sigtimedwait (const sigset_t*, siginfo_t*,
+                const struct timespec*) __POSIX_NO_SIGNALS;
+  int
+  sigqueue (pid_t, int, const union sigval) __POSIX_NO_SIGNALS;
+#endif
+
+#ifdef __cplusplus
+}
+#endif
+
+#pragma GCC diagnostic pop
+
+#endif /* defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD) */
+
 // ----------------------------------------------------------------------------
 
 #endif /* CMSIS_PLUS_POSIX_LAYER_STANDARD_SYS_SIGNAL_H_ */

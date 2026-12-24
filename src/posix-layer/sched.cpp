@@ -18,6 +18,7 @@
 // ----------------------------------------------------------------------------
 
 #include <cmsis-plus/posix-layer/sched.h>
+#include <cmsis-plus/posix-layer/mqueue.h>
 #include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/posix-layer/unistd.h>
 #include <cmsis-plus/rtos/os.h>
@@ -167,6 +168,139 @@ extern "C"
 
     __posix_ticks_to_timespec (1, interval);
     return 0;
+  }
+
+  /**
+   * @brief `mq_open()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  __posix_mqd_t
+  __posix_mq_open (const char* name __attribute__ ((unused)),
+                   int oflag __attribute__ ((unused)), ...)
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_close()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mq_close (__posix_mqd_t mqdes __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_unlink()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mq_unlink (const char* name __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_getattr()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mq_getattr (__posix_mqd_t mqdes __attribute__ ((unused)),
+                      struct __posix_mq_attr* mqstat __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_setattr()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mq_setattr (__posix_mqd_t mqdes __attribute__ ((unused)),
+                      const struct __posix_mq_attr* mqstat
+                      __attribute__ ((unused)),
+                      struct __posix_mq_attr* omqstat __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_send()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mq_send (__posix_mqd_t mqdes __attribute__ ((unused)),
+                   const char* msg_ptr __attribute__ ((unused)),
+                   size_t msg_len __attribute__ ((unused)),
+                   unsigned msg_prio __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_receive()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  ssize_t
+  __posix_mq_receive (__posix_mqd_t mqdes __attribute__ ((unused)),
+                      char* msg_ptr __attribute__ ((unused)),
+                      size_t msg_len __attribute__ ((unused)),
+                      unsigned* msg_prio __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_timedsend()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mq_timedsend (__posix_mqd_t mqdes __attribute__ ((unused)),
+                        const char* msg_ptr __attribute__ ((unused)),
+                        size_t msg_len __attribute__ ((unused)),
+                        unsigned msg_prio __attribute__ ((unused)),
+                        const struct timespec* abstime
+                        __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_timedreceive()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  ssize_t
+  __posix_mq_timedreceive (__posix_mqd_t mqdes __attribute__ ((unused)),
+                           char* msg_ptr __attribute__ ((unused)),
+                           size_t msg_len __attribute__ ((unused)),
+                           unsigned* msg_prio __attribute__ ((unused)),
+                           const struct timespec* abstime
+                           __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief `mq_notify()`; not implemented.
+   * @return Always -1, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mq_notify (__posix_mqd_t mqdes __attribute__ ((unused)),
+                     const struct sigevent* notification
+                     __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
   }
 
   /**
@@ -459,6 +593,7 @@ extern "C"
 #if defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0)
 
 #include <cmsis-plus/posix-layer/aliases/sched-aliases.h>
+#include <cmsis-plus/posix-layer/aliases/mqueue-aliases.h>
 #include <cmsis-plus/posix-layer/aliases/unistd-aliases.h>
 
 #endif /* defined(OS_IS_CROSS_BUILD) && (__STDC_HOSTED__ != 0) */

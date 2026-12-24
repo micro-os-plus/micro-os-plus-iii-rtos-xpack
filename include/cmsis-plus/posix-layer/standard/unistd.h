@@ -92,6 +92,31 @@
 #define _POSIX_THREAD_CPUTIME 200809L
 #endif
 
+// Newlib declares these functions, but its library does not have them.
+
+#include <cmsis-plus/posix-layer/missing.h>
+
+#pragma GCC diagnostic push
+#if defined(__GNUC__) // Both GCC and Clang, since Clang defines it too.
+#pragma GCC diagnostic ignored "-Wredundant-decls"
+#endif // defined(__GNUC__)
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+  unsigned
+  alarm (unsigned) __POSIX_MISSING ("there are no signals");
+  int
+  pause (void) __POSIX_MISSING ("there are no signals");
+
+#ifdef __cplusplus
+}
+#endif
+
+#pragma GCC diagnostic pop
+
 #endif /* defined(OS_INCLUDE_POSIX_LAYER) && defined(OS_IS_CROSS_BUILD) */
 
 // ----------------------------------------------------------------------------

@@ -31,7 +31,8 @@
  * @brief The semaphore functions of the POSIX layer.
  *
  * @details
- * The semaphores are unnamed; `sem_open()` is not provided. A semaphore
+ * The semaphores are unnamed; `sem_open()`, `sem_close()`, and
+ * `sem_unlink()` are not implemented, and fail with `ENOSYS`. A semaphore
  * holds an `os::rtos::semaphore`, and its maximum value is
  * `SEM_VALUE_MAX`. The functions return zero, or -1 with `errno` set.
  */
@@ -53,6 +54,15 @@ extern "C"
    * @name The functions of the layer
    * @{
    */
+
+  __posix_sem_t*
+  __posix_sem_open (const char* name, int oflag, ...);
+
+  int
+  __posix_sem_close (__posix_sem_t* sem);
+
+  int
+  __posix_sem_unlink (const char* name);
 
   int
   __posix_sem_init (__posix_sem_t* sem, int pshared, unsigned int value);

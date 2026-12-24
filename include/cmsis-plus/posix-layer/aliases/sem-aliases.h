@@ -31,6 +31,15 @@ extern "C"
 {
 #endif
 
+  sem_t* __attribute__ ((weak, alias ("__posix_sem_open")))
+  sem_open (const char* name, int oflag, ...);
+
+  int __attribute__ ((weak, alias ("__posix_sem_close")))
+  sem_close (sem_t* sem);
+
+  int __attribute__ ((weak, alias ("__posix_sem_unlink")))
+  sem_unlink (const char* name);
+
   int __attribute__ ((weak, alias ("__posix_sem_init")))
   sem_init (sem_t* sem, int pshared, unsigned int value);
 

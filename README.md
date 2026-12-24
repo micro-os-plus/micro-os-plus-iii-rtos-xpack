@@ -341,6 +341,11 @@ The incompatible changes, in reverse chronological order, are:
   - `sysconf()`, which replaces that of newlib, reports the options and the
     limits; `uname()`, `<sys/utsname.h>`, and `confstr()` are provided, the
     last one without any value
+  - the named semaphores, `sem_open()`, `sem_close()`, and `sem_unlink()`, and
+    the message queues of `<mqueue.h>` are defined, but **not implemented**;
+    they report `ENOSYS`
+  - a call of one of the signal functions which newlib declares, but does not
+    have, like `sigaction()` or `pthread_kill()`, is a compile error
   - deviation from PSE51: there are no signals, for now
   - deviation from PSE51: the application does not end with `exit(0)` when
     its last thread ends; the system keeps running

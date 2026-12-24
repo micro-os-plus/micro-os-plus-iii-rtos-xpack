@@ -154,6 +154,44 @@ namespace
 extern "C"
 {
   /**
+   * @brief Open a named semaphore; not implemented.
+   * @param [in] name The name of the semaphore.
+   * @param [in] oflag The flags.
+   * @return `SEM_FAILED`, with `errno` set to `ENOSYS`.
+   */
+  __posix_sem_t*
+  __posix_sem_open (const char* name __attribute__ ((unused)),
+                    int oflag __attribute__ ((unused)), ...)
+  {
+    errno = ENOSYS;
+    return nullptr;
+  }
+
+  /**
+   * @brief Close a named semaphore; not implemented.
+   * @param [in] sem The semaphore.
+   * @retval -1 Always, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_sem_close (__posix_sem_t* sem __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief Remove a named semaphore; not implemented.
+   * @param [in] name The name of the semaphore.
+   * @retval -1 Always, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_sem_unlink (const char* name __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
    * @brief Initialise an unnamed semaphore.
    * @param [out] sem Pointer to the semaphore.
    * @param [in] pshared Ignored.

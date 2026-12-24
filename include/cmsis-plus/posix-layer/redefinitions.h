@@ -22,6 +22,7 @@
 
 // ----------------------------------------------------------------------------
 
+#include <cmsis-plus/posix-layer/mqueue.h>
 #include <cmsis-plus/posix-layer/pthread.h>
 #include <cmsis-plus/posix-layer/sched.h>
 #include <cmsis-plus/posix-layer/semaphore.h>
@@ -230,6 +231,15 @@
 #define pthread_spin_trylock __posix_pthread_spin_trylock
 #define pthread_spin_unlock __posix_pthread_spin_unlock
 
+#undef SEM_FAILED
+#if defined(__cplusplus)
+#define SEM_FAILED (static_cast<__posix_sem_t*> (nullptr))
+#else
+#define SEM_FAILED ((__posix_sem_t*)0)
+#endif // defined(__cplusplus)
+#define sem_open __posix_sem_open
+#define sem_close __posix_sem_close
+#define sem_unlink __posix_sem_unlink
 #define sem_init __posix_sem_init
 #define sem_destroy __posix_sem_destroy
 #define sem_wait __posix_sem_wait
@@ -313,6 +323,19 @@
 #define clock_gettime __posix_clock_gettime
 #define clock_getres __posix_clock_getres
 #define clock_settime __posix_clock_settime
+
+#define mq_open __posix_mq_open
+#define mq_close __posix_mq_close
+#define mq_unlink __posix_mq_unlink
+#define mq_getattr __posix_mq_getattr
+#define mq_setattr __posix_mq_setattr
+#define mq_send __posix_mq_send
+#define mq_receive __posix_mq_receive
+#define mq_timedsend __posix_mq_timedsend
+#define mq_timedreceive __posix_mq_timedreceive
+#define mq_notify __posix_mq_notify
+#define mqd_t __posix_mqd_t
+#define mq_attr __posix_mq_attr
 
 #define sysconf __posix_sysconf
 #define confstr __posix_confstr

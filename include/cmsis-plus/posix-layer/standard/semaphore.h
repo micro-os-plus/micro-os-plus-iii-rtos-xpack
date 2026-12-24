@@ -41,7 +41,11 @@
 #include <cmsis-plus/posix-layer/types.h>
 
 #define SEM_VALUE_MAX __POSIX_SEM_VALUE_MAX
+#if defined(__cplusplus)
+#define SEM_FAILED (static_cast<sem_t*> (nullptr))
+#else
 #define SEM_FAILED ((sem_t*)0)
+#endif // defined(__cplusplus)
 
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__) // GCC only.
@@ -56,6 +60,15 @@ extern "C"
 #endif
 
   typedef __posix_sem_t sem_t;
+
+  sem_t*
+  sem_open (const char* name, int oflag, ...);
+
+  int
+  sem_close (sem_t* sem);
+
+  int
+  sem_unlink (const char* name);
 
   int
   sem_init (sem_t* sem, int pshared, unsigned int value);
