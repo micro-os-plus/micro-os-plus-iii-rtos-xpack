@@ -326,6 +326,8 @@ The incompatible changes, in reverse chronological order, are:
   - deviation from PSE51: there are 16 keys of thread-specific data by default,
     not the required 128, which would need 1 KB per thread which uses them on a
     32-bit target; define `OS_INTEGER_POSIX_LAYER_KEYS_MAX` for more
+  - `pthread_cancel()` accepts the initial thread, which runs `os_main()`;
+    it still returns `ENOTSUP` for the threads created with the core API
   - `sem_init()` accepts a `pshared` which is not zero, instead of failing
     with `ENOSYS`; `timer_settime()`, when it disarms a timer, stores the
     interval, and does not reject an invalid one

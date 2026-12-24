@@ -46,6 +46,9 @@
 
 using namespace os;
 
+// The initial thread, defined by `os-main.cpp`.
+extern os::rtos::thread* os_main_thread;
+
 namespace
 {
   /**
@@ -357,6 +360,19 @@ namespace
     return r->start != nullptr
                ? reinterpret_cast<__posix_pthread_t> (r)
                : reinterpret_cast<__posix_pthread_t> (r->thread);
+  }
+
+  /**
+   * @brief Check if the thread of a record can be cancelled.
+   * @param [in] r Pointer to the record.
+   * @retval true It is a thread of the layer, or the initial thread.
+   * @retval false It is another thread of the core.
+   */
+  bool
+  can_be_cancelled (const record* r)
+  {
+    return r->start != nullptr
+           || (r->thread != nullptr && r->thread == os_main_thread);
   }
 
   /**
@@ -690,7 +706,7 @@ namespace os::posix_layer
     rtos::scheduler::critical_section cs;
     const record* r = find_thread (rtos::this_thread::thread ());
     // Only these can be the target of `pthread_cancel()`.
-    return r != nullptr && r->start != nullptr;
+    return r != nullptr && can_be_cancelled (r);
   }
 
   void
@@ -1373,8 +1389,8 @@ extern "C"
    * @param [in] thread The identifier of the thread.
    * @retval 0 The request was recorded.
    * @retval ESRCH The thread is not known.
-   * @retval ENOTSUP The thread was not created by the layer, for example
-   *  the main thread.
+   * @retval ENOTSUP The thread is neither a thread of the layer, nor the
+   *  initial thread.
    *
    * @details
    * The cancellation is deferred: the thread terminates when it is at,
@@ -1396,7 +1412,7 @@ extern "C"
       {
         return ESRCH;
       }
-    if (r->start == nullptr)
+    if (!can_be_cancelled (r))
       {
         return ENOTSUP;
       }

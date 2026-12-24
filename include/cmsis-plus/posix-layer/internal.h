@@ -173,7 +173,8 @@ namespace os
      * @brief Check if the calling context can be cancelled.
      * @par Parameters
      *  None.
-     * @retval true The caller is a thread created by `pthread_create()`.
+     * @retval true The caller is a thread created by `pthread_create()`, or
+     *  the initial thread, and it has a record.
      * @retval false It is a handler, another thread, or the scheduler is
      *  not started.
      *
