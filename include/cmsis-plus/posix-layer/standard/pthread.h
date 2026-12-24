@@ -64,17 +64,17 @@
 
 // The handler is on the stack of the caller; the two macros must be used in
 // the same block, as required by POSIX.
-#define pthread_cleanup_push(routine, arg)                                   \
-  do                                                                         \
-    {                                                                        \
-      _Pragma ("GCC diagnostic push")                                        \
-      _Pragma ("GCC diagnostic ignored \"-Wshadow\"")                        \
-      __posix_pthread_cleanup_t posix_cleanup_node_;                         \
-      _Pragma ("GCC diagnostic pop")                                         \
-      __posix_pthread_cleanup_push (&posix_cleanup_node_, (routine), (arg))
-#define pthread_cleanup_pop(execute)                                         \
-  __posix_pthread_cleanup_pop (&posix_cleanup_node_, (execute));             \
-  }                                                                          \
+#define pthread_cleanup_push(routine, arg) \
+  do \
+    { \
+      _Pragma ("GCC diagnostic push") \
+          _Pragma ("GCC diagnostic ignored \"-Wshadow\"") \
+              __posix_pthread_cleanup_t posix_cleanup_node_; \
+      _Pragma ("GCC diagnostic pop") __posix_pthread_cleanup_push ( \
+          &posix_cleanup_node_, (routine), (arg))
+#define pthread_cleanup_pop(execute) \
+  __posix_pthread_cleanup_pop (&posix_cleanup_node_, (execute)); \
+  } \
   while (0)
 
 #define PTHREAD_RWLOCK_INITIALIZER __POSIX_PTHREAD_RWLOCK_INITIALIZER

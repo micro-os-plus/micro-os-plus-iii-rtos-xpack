@@ -60,8 +60,8 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_cancellable_close")))
   close (int fildes);
 #else
-  int __attribute__ ((weak, alias ("__posix_close")))
-  close (int fildes);
+int __attribute__ ((weak, alias ("__posix_close")))
+close (int fildes);
 #endif
 
   int __attribute__ ((weak, alias ("__posix_closedir")))
@@ -92,16 +92,16 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_cancellable_fsync")))
   fsync (int fildes);
 #else
-  int __attribute__ ((weak, alias ("__posix_fsync")))
-  fsync (int fildes);
+int __attribute__ ((weak, alias ("__posix_fsync")))
+fsync (int fildes);
 #endif
 
 #if defined(OS_INCLUDE_POSIX_LAYER)
   int __attribute__ ((weak, alias ("__posix_cancellable_fdatasync")))
   fdatasync (int fildes);
 #else
-  int __attribute__ ((weak, alias ("__posix_fdatasync")))
-  fdatasync (int fildes);
+int __attribute__ ((weak, alias ("__posix_fdatasync")))
+fdatasync (int fildes);
 #endif
 
   char* __attribute__ ((weak, alias ("__posix_getcwd")))
@@ -151,8 +151,8 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_cancellable_open")))
   open (const char* path, int oflag, ...);
 #else
-  int __attribute__ ((weak, alias ("__posix_open")))
-  open (const char* path, int oflag, ...);
+int __attribute__ ((weak, alias ("__posix_open")))
+open (const char* path, int oflag, ...);
 #endif
 
   // /**
@@ -171,9 +171,9 @@ extern "C"
   __attribute__ ((weak, alias ("__posix_cancellable_read")))
   read (int fildes, void* buf, size_t nbyte);
 #else
-  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
-  __attribute__ ((weak, alias ("__posix_read")))
-  read (int fildes, void* buf, size_t nbyte);
+CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+__attribute__ ((weak, alias ("__posix_read")))
+read (int fildes, void* buf, size_t nbyte);
 #endif
 
   struct dirent* __attribute__ ((weak, alias ("__posix_readdir")))
@@ -295,9 +295,9 @@ extern "C"
   __attribute__ ((weak, alias ("__posix_cancellable_write")))
   write (int fildes, const void* buf, size_t nbyte);
 #else
-  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
-  __attribute__ ((weak, alias ("__posix_write")))
-  write (int fildes, const void* buf, size_t nbyte);
+CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+__attribute__ ((weak, alias ("__posix_write")))
+write (int fildes, const void* buf, size_t nbyte);
 #endif
 
   ssize_t __attribute__ ((weak, alias ("__posix_writev")))
