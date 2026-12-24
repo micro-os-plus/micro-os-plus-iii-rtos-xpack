@@ -983,9 +983,10 @@ namespace os
     result_t
     mutex::internal_unlock_ (thread* th)
     {
+      // Such a mutex never has an owner.
       if (!recoverable_)
         {
-          return ENOTRECOVERABLE;
+          return EPERM;
         }
 
       {
@@ -1072,24 +1073,12 @@ namespace os
             return result::ok;
           }
 
-        // Not owner, or not locked.
-        if (type_ == type::errorcheck || type_ == type::recursive
-            || robustness_ == robustness::robust)
-          {
+          // Not owner, or not locked. For a normal mutex which is not robust
+          // the behaviour is undefined, but the error is reported too.
 #if defined(OS_TRACE_RTOS_MUTEX)
-            trace::printf ("%s() EPERM @%p %s \n", __func__, this, name ());
+        trace::printf ("%s() EPERM @%p %s \n", __func__, this, name ());
 #endif
-            return EPERM;
-          }
-
-          // Normal no-robust mutexes owned by other threads have
-          // undefined behaviour.
-
-#if defined(OS_TRACE_RTOS_MUTEX)
-        trace::printf ("%s() ENOTRECOVERABLE @%p %s \n", __func__, this,
-                       name ());
-#endif
-        return ENOTRECOVERABLE;
+        return EPERM;
         // ----- Exit critical section ----------------------------------------
       }
     }
@@ -1231,7 +1220,10 @@ namespace os
         scheduler::critical_section scs;
 
         res = internal_try_lock_ (&crt_thread, is_relock);
-        if (res != EWOULDBLOCK)
+        // A recursive mutex at its limit returns EAGAIN to its owner,
+        // which equals EWOULDBLOCK, and the owner must not wait.
+        if (res != EWOULDBLOCK
+            || (type_ == type::recursive && owner_ == &crt_thread))
           {
             instrumentation::mutex::lock_retval (this, res);
             return res;
@@ -1574,7 +1566,9 @@ namespace os
         scheduler::critical_section scs;
 
         res = internal_try_lock_ (&crt_thread);
-        if (res != EWOULDBLOCK)
+        // As in internal_lock_(), the owner must not wait.
+        if (res != EWOULDBLOCK
+            || (type_ == type::recursive && owner_ == &crt_thread))
           {
             return res;
           }

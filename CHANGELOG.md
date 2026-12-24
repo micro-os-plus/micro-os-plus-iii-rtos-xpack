@@ -8,6 +8,11 @@ and close existing issues and pull requests.
 
 ## 2026-12-24
 
+- **Behaviour change:** `mutex::unlock()` returns `EPERM`, not
+  `ENOTRECOVERABLE`, for a normal mutex owned by another thread, or not
+  locked, and for an unrecoverable robust mutex (#207).
+- the blocking lock functions return `EAGAIN` for a recursive mutex at the
+  limit of its count; before, the owner waited for itself (#207).
 - the application can end while threads sleep, or timers are armed, on
   `sysclock`, `rtclock`, or `hrclock`; before, the destructors of these clocks
   failed an assertion in the debug builds (#207).

@@ -239,14 +239,17 @@ extern "C"
    * @brief Try to lock a mutex, without blocking.
    * @param [in,out] mutex Pointer to the mutex.
    * @retval 0 The mutex was locked.
-   * @retval EBUSY The mutex is locked by another thread.
+   * @retval EBUSY The mutex is locked.
+   * @retval EAGAIN The recursive mutex, locked by the calling thread, is at
+   *  the limit of its count.
    * @retval EINVAL The pointer is null, or the mutex was destroyed.
    *
    * @details
-   * The core reports a busy mutex with `EWOULDBLOCK`, which the layer
-   * translates to `EBUSY`. On the supported C libraries `EWOULDBLOCK`
-   * equals `EAGAIN`, so the overflow of the count of a recursive mutex,
-   * for which POSIX requires `EAGAIN`, is reported as `EBUSY`.
+   * The core reports a busy mutex with `EWOULDBLOCK`, or, for an
+   * error-checking mutex locked by the calling thread, with `EDEADLK`; both
+   * are translated to `EBUSY`. On the supported C libraries `EWOULDBLOCK`
+   * equals `EAGAIN`, so the overflow of a recursive mutex is told apart by
+   * its owner.
    */
   int
   __posix_pthread_mutex_trylock (__posix_pthread_mutex_t* mutex)
@@ -263,7 +266,12 @@ extern "C"
       }
 
     int res = static_cast<int> (m->try_lock ());
-    return res == EWOULDBLOCK ? EBUSY : res;
+    if (res == EWOULDBLOCK && m->type () == rtos::mutex::type::recursive
+        && m->owner () == &rtos::this_thread::thread ())
+      {
+        return EAGAIN;
+      }
+    return res == EWOULDBLOCK || res == EDEADLK ? EBUSY : res;
   }
 
   int
@@ -283,7 +291,11 @@ extern "C"
 
     // POSIX: the deadline is not checked if the mutex can be locked at once.
     int res = static_cast<int> (m->try_lock ());
-    if (res != EWOULDBLOCK)
+    // A recursive mutex at its limit returns EAGAIN, which equals
+    // EWOULDBLOCK, to its owner, and there is nothing to wait for.
+    if (res != EWOULDBLOCK
+        || (m->type () == rtos::mutex::type::recursive
+            && m->owner () == &rtos::this_thread::thread ()))
       {
         return res;
       }
@@ -423,12 +435,11 @@ extern "C"
    * @param [in,out] mutex Pointer to the mutex.
    * @retval 0 The mutex was unlocked.
    * @retval EINVAL The pointer is null, or the mutex was destroyed.
-   * @retval EPERM The mutex is error-checking or recursive, and is not
-   *  owned by the calling thread.
+   * @retval EPERM The mutex is not owned by the calling thread.
    *
    * @details
-   * The core result `ENOTRECOVERABLE`, which only a robust mutex
-   * returns, is reported as success.
+   * The core returns `ENOTRECOVERABLE` for the unlock which makes a robust
+   * mutex unrecoverable, which succeeds.
    */
   int
   __posix_pthread_mutex_unlock (__posix_pthread_mutex_t* mutex)

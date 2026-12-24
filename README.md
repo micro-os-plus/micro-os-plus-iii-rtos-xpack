@@ -285,8 +285,15 @@ The incompatible changes, in reverse chronological order, are:
   - a thread stack of exactly `thread::stack::min_size()` is used; before, a
     `th_stack_size_bytes` of this value was ignored, together with the
     `th_stack_address`, and a stack of the default size was allocated
+  - `mutex::unlock()` returns `EPERM`, not `ENOTRECOVERABLE`, for a normal
+    mutex owned by another thread, or not locked, and for an unrecoverable
+    robust mutex
   - the changes below are in the POSIX layer, which is new in this version;
     they matter only to code which used it during its development
+  - `pthread_mutex_unlock()` returns `EPERM`, not success, for a mutex not
+    owned by the caller; `pthread_mutex_trylock()` returns `EBUSY`, not
+    `EDEADLK`, for an error-checking mutex locked by the caller, and `EAGAIN`
+    for a recursive mutex at the limit of its count
   - without memory, `pthread_create()` and `timer_create()` fail with
     `EAGAIN`, and `pthread_barrier_init()`, `pthread_rwlock_init()`,
     `pthread_setspecific()`, and the lock functions of a statically
