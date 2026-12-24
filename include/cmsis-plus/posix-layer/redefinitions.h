@@ -70,8 +70,10 @@
 #define PTHREAD_SCOPE_PROCESS __POSIX_PTHREAD_SCOPE_PROCESS
 
 // The identifiers of the policies have other values on some hosts.
+#undef SCHED_OTHER
 #undef SCHED_FIFO
 #undef SCHED_RR
+#define SCHED_OTHER __POSIX_SCHED_OTHER
 #define SCHED_FIFO __POSIX_SCHED_FIFO
 #define SCHED_RR __POSIX_SCHED_RR
 

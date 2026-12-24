@@ -71,7 +71,8 @@ extern "C"
 
   /**
    * @brief Get the largest priority of a policy.
-   * @param [in] policy The policy, `SCHED_FIFO` or `SCHED_RR`.
+   * @param [in] policy The policy, `SCHED_OTHER`, `SCHED_FIFO`, or
+   *  `SCHED_RR`.
    * @return The priority, or `-1` with `errno` set to `EINVAL`.
    *
    * @details
@@ -81,7 +82,8 @@ extern "C"
   int
   __posix_sched_get_priority_max (int policy)
   {
-    if (policy != __POSIX_SCHED_FIFO && policy != __POSIX_SCHED_RR)
+    if (policy != __POSIX_SCHED_OTHER && policy != __POSIX_SCHED_FIFO
+        && policy != __POSIX_SCHED_RR)
       {
         errno = EINVAL;
         return -1;
@@ -92,13 +94,15 @@ extern "C"
 
   /**
    * @brief Get the smallest priority of a policy.
-   * @param [in] policy The policy, `SCHED_FIFO` or `SCHED_RR`.
+   * @param [in] policy The policy, `SCHED_OTHER`, `SCHED_FIFO`, or
+   *  `SCHED_RR`.
    * @return The priority, or `-1` with `errno` set to `EINVAL`.
    */
   int
   __posix_sched_get_priority_min (int policy)
   {
-    if (policy != __POSIX_SCHED_FIFO && policy != __POSIX_SCHED_RR)
+    if (policy != __POSIX_SCHED_OTHER && policy != __POSIX_SCHED_FIFO
+        && policy != __POSIX_SCHED_RR)
       {
         errno = EINVAL;
         return -1;

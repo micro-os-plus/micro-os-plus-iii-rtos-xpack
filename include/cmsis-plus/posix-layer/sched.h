@@ -32,9 +32,9 @@
  * @brief The scheduling functions of the POSIX layer.
  *
  * @details
- * The policies `SCHED_FIFO` and `SCHED_RR` are accepted; both run as
- * round-robin within a priority. The functions return zero or the
- * value, or -1 with `errno` set.
+ * The policies `SCHED_OTHER`, `SCHED_FIFO`, and `SCHED_RR` are accepted;
+ * all run as round-robin within a priority. The functions return zero or
+ * the value, or -1 with `errno` set.
  */
 
 #pragma GCC diagnostic push

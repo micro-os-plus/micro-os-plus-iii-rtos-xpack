@@ -213,6 +213,13 @@ extern "C"
    * @{
    */
 
+  /**
+   * @brief The policy `SCHED_OTHER`; run as the round robin.
+   *
+   * @details
+   * The same value as in newlib.
+   */
+#define __POSIX_SCHED_OTHER 0
   /** @brief The policy `SCHED_FIFO`; accepted, and run as the round robin. */
 #define __POSIX_SCHED_FIFO 1
   /** @brief The policy `SCHED_RR`, the only one that the scheduler has. */

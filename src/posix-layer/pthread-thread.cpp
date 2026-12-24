@@ -161,6 +161,8 @@ namespace
     void* arg;
     /** @brief True if the thread was detached. */
     bool detached;
+    /** @brief The policy reported, `SCHED_RR` or `SCHED_OTHER`. */
+    unsigned char policy;
     /** @brief The thread-specific data, owned by `pthread-key.cpp`. */
     void* tsd;
     /** @brief The last cleanup handler pushed, or `nullptr`. */
@@ -503,12 +505,20 @@ namespace
 
     record* r = posix_layer::try_new ([&]
       {
-        return new (std::nothrow)
-            record{ nullptr, me,      nullptr,
-                    nullptr, nullptr, false,
-                    nullptr, nullptr, __POSIX_PTHREAD_CANCEL_ENABLE,
-                    false,   false,   0,
-                    {} };
+        return new (std::nothrow) record{ nullptr,
+                                          me,
+                                          nullptr,
+                                          nullptr,
+                                          nullptr,
+                                          false,
+                                          __POSIX_SCHED_RR,
+                                          nullptr,
+                                          nullptr,
+                                          __POSIX_PTHREAD_CANCEL_ENABLE,
+                                          false,
+                                          false,
+                                          0,
+                                          {} };
       });
     if (r == nullptr)
       {
@@ -750,10 +760,12 @@ namespace
    * @param [in] prio The new priority.
    * @param [in] to_tail True to place the thread after the threads of its
    *  priority.
+   * @param [in] policy The policy to report, or `nullptr` to keep it.
    * @return Zero, `EINVAL`, `ESRCH`, or another error number.
    */
   int
-  set_priority (__posix_pthread_t thread, int prio, bool to_tail)
+  set_priority (__posix_pthread_t thread, int prio, bool to_tail,
+                const int* policy = nullptr)
   {
     if (prio < __POSIX_SCHED_PRIORITY_MIN || prio > __POSIX_SCHED_PRIORITY_MAX)
       {
@@ -769,6 +781,11 @@ namespace
           return ESRCH;
         }
       th = core_thread (r);
+      // Before the priority, which may let another thread run.
+      if (policy != nullptr)
+        {
+          r->policy = static_cast<unsigned char> (*policy);
+        }
     }
 
     const auto priority = static_cast<rtos::thread::priority_t> (prio);
@@ -829,15 +846,25 @@ extern "C"
         ta.th_stack_address = attr->stackaddr;
       }
 
+    int policy = __POSIX_SCHED_RR;
     if (attr != nullptr
         && attr->inheritsched == __POSIX_PTHREAD_EXPLICIT_SCHED)
       {
         ta.th_priority
             = static_cast<rtos::thread::priority_t> (attr->priority);
+        policy = attr->schedpolicy;
       }
     else
       {
         ta.th_priority = rtos::this_thread::thread ().priority_assigned ();
+
+        // A thread without a record has the default policy.
+        rtos::scheduler::critical_section cs;
+        record* creator = find_thread (rtos::this_thread::thread ());
+        if (creator != nullptr)
+          {
+            policy = creator->policy;
+          }
       }
 
     record* r = posix_layer::try_new ([&]
@@ -848,6 +875,7 @@ extern "C"
                                           start_routine,
                                           arg,
                                           detached,
+                                          static_cast<unsigned char> (policy),
                                           nullptr,
                                           nullptr,
                                           __POSIX_PTHREAD_CANCEL_ENABLE,
@@ -1114,8 +1142,9 @@ extern "C"
    * @retval ESRCH The thread is not known.
    *
    * @details
-   * The policy is always `SCHED_RR`, and the priority is the assigned
-   * one, without the effect of the priority inheritance.
+   * The policy is `SCHED_OTHER`, if it was set, otherwise `SCHED_RR`, and
+   * the priority is the assigned one, without the effect of the priority
+   * inheritance.
    */
   int
   __posix_pthread_getschedparam (__posix_pthread_t thread, int* policy,
@@ -1133,7 +1162,7 @@ extern "C"
         return ESRCH;
       }
 
-    *policy = __POSIX_SCHED_RR;
+    *policy = r->policy;
     param->sched_priority
         = static_cast<int> (core_thread (r)->priority_assigned ());
     return 0;
@@ -1145,26 +1174,35 @@ extern "C"
    * @param [in] policy The policy.
    * @param [in] param Pointer to the parameters.
    * @retval 0 The parameters were set.
-   * @retval EINVAL A pointer is null, the policy is not supported, or the
-   *  priority is outside the range of the thread priorities.
+   * @retval EINVAL A pointer is null, or the priority is outside the range
+   *  of the thread priorities.
+   * @retval ENOTSUP The policy is not supported.
    * @retval ESRCH The thread is not known.
    *
    * @details
-   * `SCHED_FIFO` is accepted, and runs as `SCHED_RR`.
+   * `SCHED_OTHER` runs as the round robin, and is reported as set.
+   * `SCHED_FIFO` is accepted, and runs, and is reported, as `SCHED_RR`.
    */
   int
   __posix_pthread_setschedparam (__posix_pthread_t thread, int policy,
                                  const struct sched_param* param)
   {
-    if (param == nullptr
-        || (policy != __POSIX_SCHED_FIFO && policy != __POSIX_SCHED_RR))
+    if (param == nullptr)
       {
         return EINVAL;
       }
+    if (policy != __POSIX_SCHED_OTHER && policy != __POSIX_SCHED_FIFO
+        && policy != __POSIX_SCHED_RR)
+      {
+        return ENOTSUP;
+      }
+
+    const int reported = policy == __POSIX_SCHED_OTHER ? __POSIX_SCHED_OTHER
+                                                       : __POSIX_SCHED_RR;
 
     // POSIX: unlike pthread_setschedprio(), the thread goes to the tail of
     // its list.
-    return set_priority (thread, param->sched_priority, true);
+    return set_priority (thread, param->sched_priority, true, &reported);
   }
 
   /**

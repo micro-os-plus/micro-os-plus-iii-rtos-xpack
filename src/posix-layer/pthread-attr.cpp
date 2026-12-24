@@ -225,24 +225,31 @@ extern "C"
    * @param [in,out] attr Pointer to the attributes object.
    * @param [in] policy The new policy.
    * @retval 0 The value was set.
-   * @retval EINVAL The pointer is null, or the policy is not supported.
+   * @retval EINVAL The pointer is null.
+   * @retval ENOTSUP The policy is not supported.
    *
    * @details
-   * The scheduler has only the round robin policy, so `SCHED_FIFO` is
-   * accepted, but the threads run as `SCHED_RR`, which is the policy
-   * that the functions report.
+   * The scheduler has only the round robin policy. `SCHED_OTHER` runs as
+   * such, and is reported as set. `SCHED_FIFO` is accepted too, but the
+   * threads run as `SCHED_RR`, which is the policy that the functions
+   * report.
    */
   int
   __posix_pthread_attr_setschedpolicy (__posix_pthread_attr_t* attr,
                                        int policy)
   {
-    if (attr == nullptr
-        || (policy != __POSIX_SCHED_FIFO && policy != __POSIX_SCHED_RR))
+    if (attr == nullptr)
       {
         return EINVAL;
       }
+    if (policy != __POSIX_SCHED_OTHER && policy != __POSIX_SCHED_FIFO
+        && policy != __POSIX_SCHED_RR)
+      {
+        return ENOTSUP;
+      }
 
-    attr->schedpolicy = __POSIX_SCHED_RR;
+    attr->schedpolicy = policy == __POSIX_SCHED_OTHER ? __POSIX_SCHED_OTHER
+                                                      : __POSIX_SCHED_RR;
     return 0;
   }
 
