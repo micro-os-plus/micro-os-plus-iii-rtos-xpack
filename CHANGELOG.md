@@ -16,8 +16,8 @@ and close existing issues and pull requests.
   `thread_destroy_hook()` were added; the core calls the first one in a thread
   which ends, and the second one, with the scheduler locked, when a thread is
   destroyed. They do nothing, unless the POSIX layer is linked, which uses
-  them to release the record of a thread not created with `pthread_create()`
-  (#207).
+  them to release the record of a thread not created with `pthread_create()`,
+  and the thread-specific data of a killed thread (#207).
 
 ## 2026-12-23
 

@@ -400,27 +400,6 @@ namespace
   }
 
   /**
-   * @brief Find the record of a thread not created by the layer.
-   * @param [in] th The thread.
-   * @return The record, or `nullptr` if there is none.
-   *
-   * @details
-   * The caller must hold the scheduler lock.
-   */
-  record*
-  find_adopted (const rtos::thread& th)
-  {
-    for (record* r = records; r != nullptr; r = r->next)
-      {
-        if (r->start == nullptr && r->thread == &th)
-          {
-            return r;
-          }
-      }
-    return nullptr;
-  }
-
-  /**
    * @brief Remove a record from the list.
    * @param [in] r Pointer to the record.
    *
@@ -741,12 +720,21 @@ namespace os::rtos::internal
   thread_destroy_hook (thread& th)
   {
     scheduler::critical_section cs;
-    record* r = find_adopted (th);
-    if (r != nullptr)
+    record* r = find_thread (th);
+    if (r == nullptr)
+      {
+        return;
+      }
+
+    // A table of thread-specific data is left only by a killed thread.
+    posix_layer::release_thread_data (r->tsd);
+    r->tsd = nullptr;
+
+    // The record of a thread of the layer is released by the join, or,
+    // for a detached thread, later.
+    if (r->start == nullptr)
       {
         unlink (r);
-        // A table of thread-specific data is left only by a killed thread.
-        posix_layer::release_thread_data (r->tsd);
         delete r;
       }
   }

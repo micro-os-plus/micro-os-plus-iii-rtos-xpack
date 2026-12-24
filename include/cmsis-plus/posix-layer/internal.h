@@ -103,8 +103,8 @@ namespace os
      *  `nullptr`.
      *
      * @details
-     * Used when a thread not created by the layer is destroyed. A table is
-     * left only by a killed thread.
+     * Used when a thread is destroyed. A table is left only by a killed
+     * thread.
      */
     void
     release_thread_data (void* data);
