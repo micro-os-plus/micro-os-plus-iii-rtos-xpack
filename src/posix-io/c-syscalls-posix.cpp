@@ -22,6 +22,9 @@
 
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/posix-io/types.h>
+#if defined(OS_INCLUDE_POSIX_LAYER)
+#include <cmsis-plus/posix-layer/time.h>
+#endif
 #include <cmsis-plus/posix-io/file-descriptors-manager.h>
 #include <cmsis-plus/posix-io/io.h>
 #include <cmsis-plus/posix-io/char-device.h>
@@ -896,8 +899,16 @@ __posix_socketpair (int domain, int type, int protocol, int socket_vector[2])
 int
 __posix_gettimeofday (/* struct */ timeval* ptimeval, void* ptimezone)
 {
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  // POSIX: the same time as `CLOCK_REALTIME`.
+  struct timespec ts;
+  __posix_clock_gettime (__posix_to_clockid (__POSIX_CLOCK_REALTIME), &ts);
+  ptimeval->tv_sec = ts.tv_sec;
+  ptimeval->tv_usec = static_cast<suseconds_t> (ts.tv_nsec / 1000);
+#else
   ptimeval->tv_sec = static_cast<time_t> (os::rtos::rtclock.now ());
   ptimeval->tv_usec = 0;
+#endif
 
   return 0;
 }

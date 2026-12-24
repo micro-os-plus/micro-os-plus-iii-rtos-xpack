@@ -298,6 +298,11 @@ The incompatible changes, in reverse chronological order, are:
     owned by the caller; `pthread_mutex_trylock()` returns `EBUSY`, not
     `EDEADLK`, for an error-checking mutex locked by the caller, and `EAGAIN`
     for a recursive mutex at the limit of its count
+  - the waits and the timers until a time of `CLOCK_REALTIME` follow
+    `clock_settime()`; `time()` and `gettimeofday()` report this clock, which,
+    until it is set, starts from the time of the platform (the host, under
+    semihosting, otherwise `rtclock`); `__posix_timespec_to_timestamp()`
+    returns, for this clock, ticks since the Epoch
   - `sem_init()` accepts a `pshared` which is not zero, instead of failing
     with `ENOSYS`; `timer_settime()`, when it disarms a timer, stores the
     interval, and does not reject an invalid one

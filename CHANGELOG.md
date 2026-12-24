@@ -8,6 +8,10 @@ and close existing issues and pull requests.
 
 ## 2026-12-24
 
+- **Behaviour change:** with the POSIX layer, `gettimeofday()`, and hence
+  `time()`, report `CLOCK_REALTIME` (#207).
+- the new weak function `rtos::internal::systick_hook()` is called at each
+  tick of the system clock (#207).
 - **Behaviour change:** a mutex which is not robust remains locked when its
   owner ends, or is killed; before, it was unlocked, and the debug builds
   failed an assertion if the thread ended itself (#207).

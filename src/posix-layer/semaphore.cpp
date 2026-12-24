@@ -117,8 +117,9 @@ namespace
         return result (res);
       }
 
-    return result (static_cast<int> (s->wait_until (
-        static_cast<rtos::clock::timestamp_t> (timestamp), rtos::sysclock)));
+    return result (static_cast<int> (
+        s->wait_until (static_cast<rtos::clock::timestamp_t> (timestamp),
+                       os::posix_layer::clock_of (clock_id))));
   }
 
   /**

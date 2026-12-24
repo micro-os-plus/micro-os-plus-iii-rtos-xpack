@@ -83,6 +83,9 @@ namespace
     int clock_id;
     /** @brief True while the timer is armed. */
     volatile bool armed;
+    /** @brief True while the next expiration is at a time of
+     *  `CLOCK_REALTIME`, and moves when the clock is set. */
+    volatile bool absolute_realtime;
     /** @brief True while the function of the application runs. */
     volatile bool in_callback;
     /** @brief True if the timer was deleted while the function ran, and
@@ -141,6 +144,9 @@ namespace
       {
         return;
       }
+
+    // The reload, if any, is an interval, which the clock does not change.
+    r->absolute_realtime = false;
 
     if (r->interval != 0)
       {
@@ -382,6 +388,55 @@ namespace
   }
 
   /**
+   * @brief Start the core timer of an armed timer.
+   * @param [in] r The record.
+   * @param [in] first The ticks to the next expiration, not zero.
+   * @param [in] interval The interval, in ticks; zero for once.
+   * @param [in] absolute_realtime True if the expiration is at a time of
+   *  `CLOCK_REALTIME`.
+   * @par Returns
+   *  Nothing.
+   *
+   * @details
+   * The core durations have 32 bits, and a core timer cannot be restarted
+   * from its function. For longer times the core timer is periodic, and
+   * expires several times before the deadline; `expired()` ignores these
+   * expirations. All the deadlines must be among the core expirations, so
+   * the interval is a multiple of the core period, to which it is rounded
+   * up.
+   */
+  void
+  start_core_timer (record* r, uint64_t first, uint64_t interval,
+                    bool absolute_realtime)
+  {
+    uint64_t period = max_duration;
+    if (interval != 0)
+      {
+        const uint64_t parts = (interval - 1) / max_duration + 1;
+        period = (interval - 1) / parts + 1;
+        interval = period * parts;
+      }
+    uint64_t core_first = first;
+    uint64_t core_interval = interval != 0 ? period : 0;
+    if (first > max_duration)
+      {
+        core_first = (first - 1) % period + 1;
+        core_interval = period;
+      }
+
+    {
+      rtos::interrupts::critical_section ics;
+      r->deadline = rtos::sysclock.now () + first;
+      r->interval = interval;
+      r->absolute_realtime = absolute_realtime;
+      r->armed = true;
+    }
+
+    r->object->start (static_cast<rtos::clock::duration_t> (core_first),
+                      static_cast<rtos::clock::duration_t> (core_interval));
+  }
+
+  /**
    * @brief Sleep for a number of ticks, at least.
    * @param [in] ticks The number of ticks.
    * @param [out] rmtp Pointer to the remaining time, or `nullptr`.
@@ -412,6 +467,42 @@ namespace
     return 0;
   }
 } // namespace
+
+// ----------------------------------------------------------------------------
+
+namespace os
+{
+  namespace posix_layer
+  {
+    void
+    move_realtime_timers (int64_t step) noexcept
+    {
+      rtos::scheduler::critical_section cs;
+      for (record* r = timers; r != nullptr; r = r->next)
+        {
+          uint64_t remaining;
+          uint64_t interval;
+          {
+            rtos::interrupts::critical_section ics;
+            if (!r->armed || !r->absolute_realtime)
+              {
+                continue;
+              }
+            const uint64_t now = rtos::sysclock.now ();
+            const int64_t left = static_cast<int64_t> (
+                                     r->deadline > now ? r->deadline - now : 0)
+                                 - step;
+            // As at the arming, an expiration at once is the next tick.
+            remaining = left > 0 ? static_cast<uint64_t> (left) : 1;
+            interval = r->interval;
+          }
+          r->object->stop ();
+          start_core_timer (r, remaining < max_ticks ? remaining : max_ticks,
+                            interval, true);
+        }
+    }
+  } // namespace posix_layer
+} // namespace os
 
 // ----------------------------------------------------------------------------
 
@@ -476,7 +567,7 @@ extern "C"
         return res;
       }
 
-    return rtos::sysclock.sleep_until (
+    return os::posix_layer::clock_of (clock_id).sleep_until (
                static_cast<rtos::clock::timestamp_t> (timestamp))
                    == EINTR
                ? EINTR
@@ -566,7 +657,8 @@ extern "C"
             record{ nullptr, nullptr, function,
                     value,   0,       0,
                     0,       0,       static_cast<int> (clock_id),
-                    false,   false,   false };
+                    false,   false,   false,
+                    false };
       });
     if (r == nullptr)
       {
@@ -693,7 +785,9 @@ extern "C"
               {
                 return fail (EINVAL);
               }
-            const uint64_t now = rtos::sysclock.now ();
+            const uint64_t now = os::posix_layer::clock_of (
+                                     static_cast<clockid_t> (r->clock_id))
+                                     .now ();
             first = timestamp > now ? timestamp - now : 0;
           }
       }
@@ -734,36 +828,11 @@ extern "C"
         interval = max_ticks;
       }
 
-    // The core durations have 32 bits, and a core timer cannot be restarted
-    // from its function. For longer times the core timer is periodic, and
-    // expires several times before the deadline; `expired()` ignores these
-    // expirations. All the deadlines must be among the core expirations, so
-    // the interval is a multiple of the core period, to which it is rounded
-    // up.
-    uint64_t period = max_duration;
-    if (interval != 0)
-      {
-        const uint64_t parts = (interval - 1) / max_duration + 1;
-        period = (interval - 1) / parts + 1;
-        interval = period * parts;
-      }
-    uint64_t core_first = first;
-    uint64_t core_interval = interval != 0 ? period : 0;
-    if (first > max_duration)
-      {
-        core_first = (first - 1) % period + 1;
-        core_interval = period;
-      }
-
-    {
-      rtos::interrupts::critical_section ics;
-      r->deadline = rtos::sysclock.now () + first;
-      r->interval = interval;
-      r->armed = true;
-    }
-
-    r->object->start (static_cast<rtos::clock::duration_t> (core_first),
-                      static_cast<rtos::clock::duration_t> (core_interval));
+    start_core_timer (r, first, interval,
+                      flags == TIMER_ABSTIME
+                          && r->clock_id
+                                 == static_cast<int> (__posix_to_clockid (
+                                     __POSIX_CLOCK_REALTIME)));
     return 0;
   }
 

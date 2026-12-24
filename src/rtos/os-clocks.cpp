@@ -76,6 +76,7 @@ os_systick_handler (void)
   }
   sysclock.internal_check_timestamps ();
   hrclock.internal_check_timestamps ();
+  rtos::internal::systick_hook ();
 
 #if !defined(OS_INCLUDE_RTOS_REALTIME_CLOCK_DRIVER)
 
@@ -894,6 +895,16 @@ namespace os
       return steady_count_ + port::clock_highres::cycles_since_tick ();
       // ----- Exit critical section ------------------------------------------
     }
+
+    // ========================================================================
+
+    namespace internal
+    {
+      void __attribute__ ((weak))
+      systick_hook (void)
+      {
+      }
+    } // namespace internal
 
     // ------------------------------------------------------------------------
 

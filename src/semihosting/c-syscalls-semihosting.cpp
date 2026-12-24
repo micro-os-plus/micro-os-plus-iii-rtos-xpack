@@ -35,6 +35,9 @@
 #include <cmsis-plus/diag/trace.h>
 
 #include <cmsis-plus/posix-io/types.h>
+#if defined(OS_INCLUDE_POSIX_LAYER)
+#include <cmsis-plus/posix-layer/time.h>
+#endif
 
 #include <cmsis-plus/posix/dirent.h>
 #include <cmsis-plus/posix/sys/socket.h>
@@ -597,15 +600,33 @@ __posix_system (const char* command)
   return e;
 }
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+// The initial value of `CLOCK_REALTIME`; replaces that of the layer.
+int64_t
+__posix_platform_time (void)
+{
+  return static_cast<int64_t> (
+      static_cast<uint32_t> (call_host (SEMIHOSTING_SYS_TIME, NULL)));
+}
+#endif
+
 int
 __posix_gettimeofday (struct timeval* ptimeval, void* ptimezone)
 {
   struct timezone* tzp = (struct timezone*)ptimezone;
   if (ptimeval)
     {
+#if defined(OS_INCLUDE_POSIX_LAYER)
+      // POSIX: the same time as `CLOCK_REALTIME`.
+      struct timespec ts;
+      __posix_clock_gettime (__posix_to_clockid (__POSIX_CLOCK_REALTIME), &ts);
+      ptimeval->tv_sec = ts.tv_sec;
+      ptimeval->tv_usec = static_cast<suseconds_t> (ts.tv_nsec / 1000);
+#else
       // Ask the host for the seconds since the Unix epoch.
       ptimeval->tv_sec = call_host (SEMIHOSTING_SYS_TIME, NULL);
       ptimeval->tv_usec = 0;
+#endif
     }
 
   // Return fixed data for the time zone.

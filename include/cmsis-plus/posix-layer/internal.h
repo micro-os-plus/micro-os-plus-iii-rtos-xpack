@@ -169,6 +169,28 @@ namespace os
     cancellation_reset (void);
 
     /**
+     * @brief Get the clock which measures the time of a POSIX clock.
+     * @param [in] clock_id `CLOCK_REALTIME` or `CLOCK_MONOTONIC`.
+     * @return The real-time clock of the layer, or `sysclock`.
+     *
+     * @details
+     * The time stamps of `__posix_timespec_to_timestamp()` are in the ticks
+     * of this clock.
+     */
+    rtos::clock&
+    clock_of (clockid_t clock_id) noexcept;
+
+    /**
+     * @brief Move the armed absolute timers of `CLOCK_REALTIME`, after the
+     *  clock was set.
+     * @param [in] step The change of the clock, in ticks.
+     * @par Returns
+     *  Nothing.
+     */
+    void
+    move_realtime_timers (int64_t step) noexcept;
+
+    /**
      * @brief Scope in which a memory resource returns null when it is out
      *  of memory.
      *

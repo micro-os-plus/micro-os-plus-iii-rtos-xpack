@@ -301,7 +301,8 @@ namespace
    * @param [in] write True for a writer.
    * @param [in] try_only True to fail instead of waiting.
    * @param [in] timed True if there is a deadline.
-   * @param [in] timestamp The deadline, in ticks of `sysclock`.
+   * @param [in] timestamp The deadline, in ticks of `clock`.
+   * @param [in] clock The clock of the deadline.
    * @return Zero, `EBUSY`, `ETIMEDOUT`, `EAGAIN`, or another error number.
    *
    * @details
@@ -313,7 +314,7 @@ namespace
    */
   int
   acquire (__posix_pthread_rwlock_t* rw, bool write, bool try_only, bool timed,
-           uint64_t timestamp)
+           uint64_t timestamp, rtos::clock& clock)
   {
     if (rw == nullptr)
       {
@@ -360,11 +361,11 @@ namespace
 
         deferrer.defer ();
         int res = static_cast<int> (
-            timed ? o->condition.wait_until (
-                        o->mutex,
-                        static_cast<rtos::clock::timestamp_t> (timestamp),
-                        rtos::sysclock)
-                  : o->condition.wait (o->mutex));
+            timed
+                ? o->condition.wait_until (
+                      o->mutex,
+                      static_cast<rtos::clock::timestamp_t> (timestamp), clock)
+                : o->condition.wait (o->mutex));
 
         if (write)
           {
@@ -430,7 +431,8 @@ namespace
         return res;
       }
 
-    return acquire (rw, write, false, true, timestamp);
+    return acquire (rw, write, false, true, timestamp,
+                    os::posix_layer::clock_of (clock_id));
   }
 
   /**
@@ -910,7 +912,7 @@ extern "C"
   int
   __posix_pthread_rwlock_rdlock (__posix_pthread_rwlock_t* rwlock)
   {
-    return acquire (rwlock, false, false, false, 0);
+    return acquire (rwlock, false, false, false, 0, rtos::sysclock);
   }
 
   /**
@@ -929,7 +931,7 @@ extern "C"
   int
   __posix_pthread_rwlock_tryrdlock (__posix_pthread_rwlock_t* rwlock)
   {
-    return acquire (rwlock, false, true, false, 0);
+    return acquire (rwlock, false, true, false, 0, rtos::sysclock);
   }
 
   /**
@@ -993,7 +995,7 @@ extern "C"
   int
   __posix_pthread_rwlock_wrlock (__posix_pthread_rwlock_t* rwlock)
   {
-    return acquire (rwlock, true, false, false, 0);
+    return acquire (rwlock, true, false, false, 0, rtos::sysclock);
   }
 
   /**
@@ -1011,7 +1013,7 @@ extern "C"
   int
   __posix_pthread_rwlock_trywrlock (__posix_pthread_rwlock_t* rwlock)
   {
-    return acquire (rwlock, true, true, false, 0);
+    return acquire (rwlock, true, true, false, 0, rtos::sysclock);
   }
 
   /**

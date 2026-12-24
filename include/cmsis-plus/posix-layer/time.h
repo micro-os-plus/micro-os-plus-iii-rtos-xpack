@@ -145,14 +145,34 @@ extern "C"
    *
    * @details
    * Not a function of POSIX; used by the layer to convert the deadlines
-   * of the timed functions. The result is rounded up to a whole tick, so
-   * the deadline is never earlier than requested, and a time before the
-   * start gives zero.
+   * of the timed functions. The time stamp is in ticks of the clock of the
+   * layer with that identifier: `sysclock` for `CLOCK_MONOTONIC`, and the
+   * real-time clock for `CLOCK_REALTIME`, whose ticks count from the Epoch,
+   * so that the waits follow the changes of the clock. The result is rounded
+   * up to a whole tick, so the deadline is never earlier than requested, and
+   * a time before the start gives zero.
    */
   int
   __posix_timespec_to_timestamp (clockid_t clock_id,
                                  const struct timespec* abstime,
                                  uint64_t* timestamp);
+
+  /**
+   * @brief Get the time of the platform, in seconds since the Epoch.
+   * @par Parameters
+   *  None.
+   * @return The time, or the seconds since the start, if the platform does
+   *  not know the date.
+   *
+   * @details
+   * Not a function of POSIX. It gives the value of `CLOCK_REALTIME` when
+   * the clock is used for the first time, unless `clock_settime()` was
+   * called before. The weak definition of the layer returns the time of
+   * `rtclock`; the semihosting calls define it to ask the host, and an
+   * application may define it too.
+   */
+  int64_t
+  __posix_platform_time (void);
 
   /**
    * @brief Convert a time interval to a number of ticks.

@@ -127,7 +127,7 @@ namespace
 
     return static_cast<int> (
         c->wait_until (*m, static_cast<rtos::clock::timestamp_t> (timestamp),
-                       rtos::sysclock));
+                       os::posix_layer::clock_of (clock_id)));
   }
 
   /**

@@ -307,8 +307,9 @@ extern "C"
         return res;
       }
 
-    return static_cast<int> (m->lock_until (
-        static_cast<rtos::clock::timestamp_t> (timestamp), rtos::sysclock));
+    return static_cast<int> (
+        m->lock_until (static_cast<rtos::clock::timestamp_t> (timestamp),
+                       os::posix_layer::clock_of (clock_id)));
   }
 
   int

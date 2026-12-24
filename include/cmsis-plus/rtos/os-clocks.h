@@ -837,6 +837,25 @@ namespace os
      */
     extern clock_highres hrclock;
 
+    namespace internal
+    {
+      /**
+       * @brief Called at each tick of the system clock.
+       * @par Parameters
+       *  None.
+       * @par Returns
+       *  Nothing.
+       *
+       * @details
+       * Called from the interrupt handler of the system clock, after the
+       * waits of the clocks of the core were checked. The definition of the
+       * core is weak and does nothing; the POSIX layer defines it, to check
+       * the waits of its real-time clock.
+       */
+      void
+      systick_hook (void);
+    } // namespace internal
+
   } /* namespace rtos */
 } /* namespace os */
 
