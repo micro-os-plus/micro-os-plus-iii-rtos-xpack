@@ -155,12 +155,15 @@ extern "C"
   /**
    * @brief Initialise an unnamed semaphore.
    * @param [out] sem Pointer to the semaphore.
-   * @param [in] pshared Must be zero.
+   * @param [in] pshared Ignored.
    * @param [in] value The initial value.
    * @retval 0 The semaphore was initialised.
    * @retval -1 `errno` is `EINVAL` if the pointer is null or the value is
-   *  larger than `SEM_VALUE_MAX`, and `ENOSYS` if `pshared` is not zero,
-   *  since there is only one process.
+   *  larger than `SEM_VALUE_MAX`.
+   *
+   * @details
+   * A semaphore shared between processes is accepted too, since there is
+   * only one process, and all its threads can access the semaphore.
    */
   int
   __posix_sem_init (__posix_sem_t* sem, int pshared, unsigned int value)
@@ -171,11 +174,7 @@ extern "C"
         return -1;
       }
 
-    if (pshared != 0)
-      {
-        errno = ENOSYS;
-        return -1;
-      }
+    static_cast<void> (pshared);
 
     rtos::semaphore::attributes attr = rtos::semaphore::attributes_counting{
       __POSIX_SEM_VALUE_MAX, static_cast<rtos::semaphore::count_t> (value)

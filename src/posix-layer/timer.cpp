@@ -656,7 +656,12 @@ extern "C"
     bool disarm = value->it_value.tv_sec == 0 && value->it_value.tv_nsec == 0;
     if (to_ticks (&value->it_interval, &interval) != 0)
       {
-        return fail (EINVAL);
+        // POSIX: an error only for a timer which is armed.
+        if (!disarm)
+          {
+            return fail (EINVAL);
+          }
+        interval = 0;
       }
 
     record* r;
@@ -703,6 +708,8 @@ extern "C"
       {
         rtos::interrupts::critical_section ics;
         r->armed = false;
+        // The reload value last set, returned by timer_gettime().
+        r->interval = interval > max_ticks ? max_ticks : interval;
         return 0;
       }
 

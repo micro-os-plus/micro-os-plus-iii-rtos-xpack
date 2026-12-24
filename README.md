@@ -298,6 +298,9 @@ The incompatible changes, in reverse chronological order, are:
     owned by the caller; `pthread_mutex_trylock()` returns `EBUSY`, not
     `EDEADLK`, for an error-checking mutex locked by the caller, and `EAGAIN`
     for a recursive mutex at the limit of its count
+  - `sem_init()` accepts a `pshared` which is not zero, instead of failing
+    with `ENOSYS`; `timer_settime()`, when it disarms a timer, stores the
+    interval, and does not reject an invalid one
   - without memory, `pthread_create()` and `timer_create()` fail with
     `EAGAIN`, and `pthread_barrier_init()`, `pthread_rwlock_init()`,
     `pthread_setspecific()`, and the lock functions of a statically

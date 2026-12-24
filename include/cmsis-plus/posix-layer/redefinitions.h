@@ -48,6 +48,9 @@
 #define pthread_condattr_t __posix_pthread_condattr_t
 #define pthread_once_t __posix_pthread_once_t
 
+#undef PTHREAD_NULL
+#define PTHREAD_NULL __POSIX_PTHREAD_NULL
+
 #undef PTHREAD_COND_INITIALIZER
 #undef PTHREAD_ONCE_INIT
 #define PTHREAD_COND_INITIALIZER __POSIX_PTHREAD_COND_INITIALIZER

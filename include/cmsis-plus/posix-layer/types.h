@@ -532,6 +532,15 @@ extern "C"
 #define __POSIX_PTHREAD_CANCELED ((void*)-1)
 #endif
 
+  /**
+   * @brief The identifier which refers to no thread.
+   */
+#if defined(__cplusplus)
+#define __POSIX_PTHREAD_NULL (static_cast<__posix_pthread_t> (0))
+#else
+#define __POSIX_PTHREAD_NULL ((__posix_pthread_t)0)
+#endif
+
   /** @brief Cancellation enabled (the default). */
 #define __POSIX_PTHREAD_CANCEL_ENABLE 0
   /** @brief Cancellation disabled. */
