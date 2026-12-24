@@ -19,6 +19,7 @@
 // the cross builds with a hosted C library.
 
 #include <cmsis-plus/posix-layer/standard/sched.h>
+#include <cmsis-plus/posix-layer/standard/sys/mman.h>
 
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__) // GCC only.
@@ -42,6 +43,17 @@ extern "C"
 
   int __attribute__ ((weak, alias ("__posix_sched_rr_get_interval")))
   sched_rr_get_interval (pid_t pid, struct timespec* interval);
+  int __attribute__ ((weak, alias ("__posix_mlock")))
+  mlock (const void* addr, size_t len);
+
+  int __attribute__ ((weak, alias ("__posix_munlock")))
+  munlock (const void* addr, size_t len);
+
+  int __attribute__ ((weak, alias ("__posix_mlockall")))
+  mlockall (int flags);
+
+  int __attribute__ ((weak, alias ("__posix_munlockall")))
+  munlockall (void);
 
 #ifdef __cplusplus
 }

@@ -25,6 +25,7 @@
 #include <cmsis-plus/posix-layer/types.h>
 
 #include <sched.h>
+#include <stdio.h>
 #include <sys/types.h>
 #include <time.h>
 
@@ -122,6 +123,20 @@ extern "C"
 
   int
   __posix_pthread_mutex_destroy (__posix_pthread_mutex_t* mutex);
+
+  /*
+   * The locks of the streams, declared by `<stdio.h>`; not implemented,
+   * they set `errno` to `ENOSYS`, and do not lock.
+   */
+
+  void
+  __posix_flockfile (FILE* file);
+
+  int
+  __posix_ftrylockfile (FILE* file);
+
+  void
+  __posix_funlockfile (FILE* file);
 
   int
   __posix_pthread_mutex_lock (__posix_pthread_mutex_t* mutex);

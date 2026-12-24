@@ -225,6 +225,29 @@ extern "C"
   /** @brief The policy `SCHED_RR`, the only one that the scheduler has. */
 #define __POSIX_SCHED_RR 2
 
+  /**
+   * @}
+   */
+
+  /**
+   * @name Memory locking
+   * @{
+   */
+
+  /** @brief Lock the pages currently mapped. */
+#define __POSIX_MCL_CURRENT 1
+  /** @brief Lock the pages mapped in the future. */
+#define __POSIX_MCL_FUTURE 2
+
+  /**
+   * @}
+   */
+
+  /**
+   * @name Scheduling attributes
+   * @{
+   */
+
   /** @brief The thread competes with all the threads of the system. */
 #define __POSIX_PTHREAD_SCOPE_SYSTEM 1
   /** @brief Not supported. */

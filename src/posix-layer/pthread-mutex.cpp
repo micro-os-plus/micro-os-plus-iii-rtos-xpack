@@ -459,6 +459,48 @@ extern "C"
     int res = static_cast<int> (m->unlock ());
     return res == ENOTRECOVERABLE ? 0 : res;
   }
+
+  /**
+   * @brief Lock a stream; not implemented.
+   * @param [in] file The stream.
+   *
+   * @details
+   * The stream is **not** locked. The function returns no value, so the
+   * failure is reported only by `errno`, set to `ENOSYS`.
+   */
+  void
+  __posix_flockfile (FILE* file __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+  }
+
+  /**
+   * @brief Try to lock a stream; not implemented.
+   * @param [in] file The stream.
+   * @return `ENOSYS`, not zero, so the stream was not locked.
+   *
+   * @details
+   * `errno` is also set to `ENOSYS`.
+   */
+  int
+  __posix_ftrylockfile (FILE* file __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return ENOSYS;
+  }
+
+  /**
+   * @brief Unlock a stream; not implemented.
+   * @param [in] file The stream.
+   *
+   * @details
+   * Does nothing, except set `errno` to `ENOSYS`.
+   */
+  void
+  __posix_funlockfile (FILE* file __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+  }
 }
 
 #pragma GCC diagnostic pop

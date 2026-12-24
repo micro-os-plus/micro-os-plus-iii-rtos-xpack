@@ -140,6 +140,57 @@ extern "C"
     __posix_ticks_to_timespec (1, interval);
     return 0;
   }
+
+  /**
+   * @brief Lock a range of memory; not implemented.
+   * @param [in] addr The start of the range.
+   * @param [in] len The length of the range.
+   * @retval -1 Always, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mlock (const void* addr __attribute__ ((unused)),
+                 size_t len __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief Unlock a range of memory; not implemented.
+   * @param [in] addr The start of the range.
+   * @param [in] len The length of the range.
+   * @retval -1 Always, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_munlock (const void* addr __attribute__ ((unused)),
+                   size_t len __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief Lock all the memory of the process; not implemented.
+   * @param [in] flags `MCL_CURRENT` and/or `MCL_FUTURE`.
+   * @retval -1 Always, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_mlockall (int flags __attribute__ ((unused)))
+  {
+    errno = ENOSYS;
+    return -1;
+  }
+
+  /**
+   * @brief Unlock all the memory of the process; not implemented.
+   * @retval -1 Always, with `errno` set to `ENOSYS`.
+   */
+  int
+  __posix_munlockall (void)
+  {
+    errno = ENOSYS;
+    return -1;
+  }
 }
 
 #pragma GCC diagnostic pop

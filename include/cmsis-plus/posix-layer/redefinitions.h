@@ -28,6 +28,9 @@
 #include <cmsis-plus/posix-layer/time.h>
 #include <cmsis-plus/posix-layer/types.h>
 
+#include <sys/mman.h>
+#include <stdio.h>
+
 /**
  * @file
  * @brief Standard names mapped to the prefixed names of the POSIX layer.
@@ -235,6 +238,20 @@
 #define sched_yield __posix_sched_yield
 #define sched_get_priority_max __posix_sched_get_priority_max
 #define sched_get_priority_min __posix_sched_get_priority_min
+
+#undef MCL_CURRENT
+#undef MCL_FUTURE
+#define MCL_CURRENT __POSIX_MCL_CURRENT
+#define MCL_FUTURE __POSIX_MCL_FUTURE
+
+#define mlock __posix_mlock
+#define munlock __posix_munlock
+#define mlockall __posix_mlockall
+#define munlockall __posix_munlockall
+
+#define flockfile __posix_flockfile
+#define ftrylockfile __posix_ftrylockfile
+#define funlockfile __posix_funlockfile
 #define sched_rr_get_interval __posix_sched_rr_get_interval
 
 #define nanosleep __posix_nanosleep

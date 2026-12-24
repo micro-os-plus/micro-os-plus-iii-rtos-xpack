@@ -24,6 +24,7 @@
 
 #include <cmsis-plus/posix-layer/types.h>
 
+#include <stddef.h>
 #include <sys/types.h>
 #include <time.h>
 
@@ -63,6 +64,23 @@ extern "C"
 
   int
   __posix_sched_get_priority_min (int policy);
+
+  /*
+   * The memory locking functions, declared by `<sys/mman.h>`; not
+   * implemented, they fail with `ENOSYS`.
+   */
+
+  int
+  __posix_mlock (const void* addr, size_t len);
+
+  int
+  __posix_munlock (const void* addr, size_t len);
+
+  int
+  __posix_mlockall (int flags);
+
+  int
+  __posix_munlockall (void);
 
   int
   __posix_sched_rr_get_interval (pid_t pid, struct timespec* interval);

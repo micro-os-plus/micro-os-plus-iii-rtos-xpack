@@ -310,6 +310,10 @@ The incompatible changes, in reverse chronological order, are:
   - `SCHED_OTHER` is accepted, runs as the round robin, and is reported as
     set; `pthread_attr_setschedpolicy()` and `pthread_setschedparam()` fail
     with `ENOTSUP`, not `EINVAL`, for a policy which is not supported
+  - `flockfile()`, `ftrylockfile()`, `funlockfile()`, `mlock()`, `munlock()`,
+    `mlockall()`, `munlockall()`, and `<sys/mman.h>` are defined, but **not
+    implemented**; they report `ENOSYS`. `flockfile()` returns no value, so a
+    stream is silently left unlocked
   - `sem_init()` accepts a `pshared` which is not zero, instead of failing
     with `ENOSYS`; `timer_settime()`, when it disarms a timer, stores the
     interval, and does not reject an invalid one

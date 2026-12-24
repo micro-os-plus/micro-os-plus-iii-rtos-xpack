@@ -64,6 +64,14 @@ extern "C"
 
   int __attribute__ ((weak, alias ("__posix_pthread_mutex_unlock")))
   pthread_mutex_unlock (pthread_mutex_t* mutex);
+  void __attribute__ ((weak, alias ("__posix_flockfile")))
+  flockfile (FILE* file);
+
+  int __attribute__ ((weak, alias ("__posix_ftrylockfile")))
+  ftrylockfile (FILE* file);
+
+  void __attribute__ ((weak, alias ("__posix_funlockfile")))
+  funlockfile (FILE* file);
 
 #ifdef __cplusplus
 }
