@@ -679,6 +679,30 @@ namespace os::posix_layer
       }
   }
 
+  bool
+  is_cancellable (void) noexcept
+  {
+    if (rtos::interrupts::in_handler_mode () || !rtos::scheduler::started ())
+      {
+        return false;
+      }
+
+    rtos::scheduler::critical_section cs;
+    const record* r = find_thread (rtos::this_thread::thread ());
+    // Only these can be the target of `pthread_cancel()`.
+    return r != nullptr && r->start != nullptr;
+  }
+
+  void
+  cancellation_test (void)
+  {
+    if (is_cancellable ())
+      {
+        cancellation_enter ();
+        cancellation_leave (false);
+      }
+  }
+
   void
   cancellation_reset (void)
   {

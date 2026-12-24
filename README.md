@@ -314,6 +314,11 @@ The incompatible changes, in reverse chronological order, are:
     `mlockall()`, `munlockall()`, and `<sys/mman.h>` are defined, but **not
     implemented**; they report `ENOSYS`. `flockfile()` returns no value, so a
     stream is silently left unlocked
+  - `open()`, `close()`, `read()`, `write()`, `fsync()`, and `fdatasync()`
+    are cancellation points; the functions of the C library, like `printf()`,
+    are not. A blocked `read()` or `write()` of a character device or of a
+    socket is cancelled only if the driver returns `EINTR` when its wait is
+    interrupted; a driver which ignores it and waits again spins
   - `sem_init()` accepts a `pshared` which is not zero, instead of failing
     with `ENOSYS`; `timer_settime()`, when it disarms a timer, stores the
     interval, and does not reject an invalid one

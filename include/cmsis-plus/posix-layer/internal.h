@@ -27,6 +27,7 @@
 // After os.h, which it needs.
 #include <cmsis-plus/estd/memory_resource>
 
+#include <cerrno>
 #include <new>
 #include <utility>
 
@@ -167,6 +168,50 @@ namespace os
      */
     void
     cancellation_reset (void);
+
+    /**
+     * @brief Check if the calling context can be cancelled.
+     * @par Parameters
+     *  None.
+     * @retval true The caller is a thread created by `pthread_create()`.
+     * @retval false It is a handler, another thread, or the scheduler is
+     *  not started.
+     *
+     * @details
+     * Used by the file functions, which are also called where
+     * `cancellation_enter()` must not allocate a record.
+     */
+    bool
+    is_cancellable (void) noexcept;
+
+    /**
+     * @brief Act on a pending cancellation request, if possible.
+     * @par Parameters
+     *  None.
+     * @par Returns
+     *  Nothing; does not return if the thread is cancelled.
+     *
+     * @details
+     * The cancellation point of a function which does not wait, or whose
+     * waits must not be interrupted.
+     */
+    void
+    cancellation_test (void);
+
+    /**
+     * @brief Call a function which waits, as a cancellation point.
+     * @param [in] function The function; it returns -1, with `errno` set
+     *  to `EINTR`, if its wait is interrupted.
+     * @return The result of the function.
+     *
+     * @details
+     * The thread is interrupted by `pthread_cancel()` while in the
+     * function, and is cancelled only if the function reports it, so no
+     * data is lost.
+     */
+    template <typename Function>
+    auto
+    cancellation_point (Function&& function);
 
     /**
      * @brief Get the clock which measures the time of a POSIX clock.
@@ -395,6 +440,21 @@ namespace os
     inline no_out_of_memory_handler::~no_out_of_memory_handler ()
     {
       resource_->out_of_memory_handler (handler_);
+    }
+
+    template <typename Function>
+    auto
+    cancellation_point (Function&& function)
+    {
+      if (!is_cancellable ())
+        {
+          return function ();
+        }
+
+      cancellation_enter ();
+      const auto result = function ();
+      cancellation_leave (result == -1 && errno == EINTR);
+      return result;
     }
 
     template <typename T, typename... Args>

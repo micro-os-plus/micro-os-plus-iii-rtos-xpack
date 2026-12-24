@@ -56,8 +56,13 @@ extern "C"
   clock_t __attribute__ ((weak, alias ("__posix_clock")))
   clock (void);
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_close")))
+  close (int fildes);
+#else
   int __attribute__ ((weak, alias ("__posix_close")))
   close (int fildes);
+#endif
 
   int __attribute__ ((weak, alias ("__posix_closedir")))
   closedir (DIR* dirp);
@@ -83,11 +88,21 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_ftruncate")))
   ftruncate (int fildes, off_t length);
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_fsync")))
+  fsync (int fildes);
+#else
   int __attribute__ ((weak, alias ("__posix_fsync")))
   fsync (int fildes);
+#endif
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_fdatasync")))
+  fdatasync (int fildes);
+#else
   int __attribute__ ((weak, alias ("__posix_fdatasync")))
   fdatasync (int fildes);
+#endif
 
   char* __attribute__ ((weak, alias ("__posix_getcwd")))
   getcwd (char* buf, size_t size);
@@ -132,8 +147,13 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_mkdir")))
   mkdir (const char* path, mode_t mode);
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  int __attribute__ ((weak, alias ("__posix_cancellable_open")))
+  open (const char* path, int oflag, ...);
+#else
   int __attribute__ ((weak, alias ("__posix_open")))
   open (const char* path, int oflag, ...);
+#endif
 
   // /**
   //  * @brief Open directory.
@@ -146,9 +166,15 @@ extern "C"
   int __attribute__ ((weak, alias ("__posix_raise")))
   raise (int sig);
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+  __attribute__ ((weak, alias ("__posix_cancellable_read")))
+  read (int fildes, void* buf, size_t nbyte);
+#else
   CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
   __attribute__ ((weak, alias ("__posix_read")))
   read (int fildes, void* buf, size_t nbyte);
+#endif
 
   struct dirent* __attribute__ ((weak, alias ("__posix_readdir")))
   readdir (DIR* dirp);
@@ -264,9 +290,15 @@ extern "C"
   pid_t __attribute__ ((weak, alias ("__posix_wait")))
   wait (int* stat_loc);
 
+#if defined(OS_INCLUDE_POSIX_LAYER)
+  CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
+  __attribute__ ((weak, alias ("__posix_cancellable_write")))
+  write (int fildes, const void* buf, size_t nbyte);
+#else
   CMSIS_PLUS_POSIX_IO_RW_RETURN_TYPE
   __attribute__ ((weak, alias ("__posix_write")))
   write (int fildes, const void* buf, size_t nbyte);
+#endif
 
   ssize_t __attribute__ ((weak, alias ("__posix_writev")))
   writev (int fildes, const struct iovec* iov, int iovcnt);

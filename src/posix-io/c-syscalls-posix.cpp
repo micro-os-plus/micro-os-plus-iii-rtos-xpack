@@ -23,6 +23,7 @@
 #include <cmsis-plus/rtos/os.h>
 #include <cmsis-plus/posix-io/types.h>
 #if defined(OS_INCLUDE_POSIX_LAYER)
+#include <cmsis-plus/posix-layer/internal.h>
 #include <cmsis-plus/posix-layer/time.h>
 #endif
 #include <cmsis-plus/posix-io/file-descriptors-manager.h>
@@ -41,6 +42,7 @@
 
 #include <cstdarg>
 #include <cerrno>
+#include <fcntl.h>
 
 // ----------------------------------------------------------------------------
 
@@ -908,7 +910,7 @@ __posix_gettimeofday (/* struct */ timeval* ptimeval, void* ptimezone)
 {
 #if defined(OS_INCLUDE_POSIX_LAYER)
   // POSIX: the same time as `CLOCK_REALTIME`.
-  struct timespec ts;
+  timespec ts;
   __posix_clock_gettime (__posix_to_clockid (__POSIX_CLOCK_REALTIME), &ts);
   ptimeval->tv_sec = ts.tv_sec;
   ptimeval->tv_usec = static_cast<suseconds_t> (ts.tv_nsec / 1000);
@@ -1074,6 +1076,103 @@ initialise_monitor_handles (void)
   // Default STDIN, STDOUT, STDERR not required, the  __posix_write()
   // implementation defaults STDOUT/ERR to trace_write().
 }
+
+// ----------------------------------------------------------------------------
+
+#if defined(OS_INCLUDE_POSIX_LAYER)
+
+namespace
+{
+  // True for the objects whose reads and writes may wait for long.
+  bool
+  may_wait (int fildes)
+  {
+    auto* const io = os::posix::file_descriptors_manager::io (fildes);
+    return io != nullptr
+           && (io->get_type ()
+               & (static_cast<os::posix::io::type_t> (
+                      os::posix::io::type::char_device)
+                  | static_cast<os::posix::io::type_t> (
+                      os::posix::io::type::socket)))
+                  != 0;
+  }
+} // namespace
+
+/*
+ * The cancellation points required by POSIX.
+ *
+ * The reads and writes of the character devices and of the sockets may
+ * wait for long, so they are interrupted by `pthread_cancel()`; the
+ * drivers must return -1 with `errno` set to `EINTR`. The other objects
+ * take locks which cannot be interrupted, so only a pending request is
+ * acted upon.
+ */
+
+int
+__posix_cancellable_open (const char* path, int oflag, ...)
+{
+  int mode = 0;
+  if ((oflag & O_CREAT) != 0)
+    {
+      std::va_list args;
+      va_start (args, oflag);
+      mode = va_arg (args, int);
+      va_end (args);
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_open (path, oflag, mode);
+}
+
+int
+__posix_cancellable_close (int fildes)
+{
+  // A cancelled thread leaves the descriptor open.
+  os::posix_layer::cancellation_test ();
+  return __posix_close (fildes);
+}
+
+ssize_t
+__posix_cancellable_read (int fildes, void* buf, size_t nbyte)
+{
+  if (may_wait (fildes))
+    {
+      return os::posix_layer::cancellation_point ([&]
+        { return __posix_read (fildes, buf, nbyte); });
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_read (fildes, buf, nbyte);
+}
+
+ssize_t
+__posix_cancellable_write (int fildes, const void* buf, size_t nbyte)
+{
+  if (may_wait (fildes))
+    {
+      return os::posix_layer::cancellation_point ([&]
+        { return __posix_write (fildes, buf, nbyte); });
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_write (fildes, buf, nbyte);
+}
+
+int
+__posix_cancellable_fsync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fsync (fildes);
+}
+
+int
+__posix_cancellable_fdatasync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fdatasync (fildes);
+}
+
+#endif // defined(OS_INCLUDE_POSIX_LAYER)
 
 // ----------------------------------------------------------------------------
 

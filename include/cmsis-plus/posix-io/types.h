@@ -120,6 +120,30 @@ extern "C"
   int __attribute__ ((weak))
   __posix_fdatasync (int fildes);
 
+  /*
+   * With the POSIX layer, the standard names are these functions, which
+   * are cancellation points. The `__posix_*()` functions, used also by
+   * the standard C library, are not.
+   */
+
+  int
+  __posix_cancellable_open (const char* path, int oflag, ...);
+
+  int
+  __posix_cancellable_close (int fildes);
+
+  ssize_t
+  __posix_cancellable_read (int fildes, void* buf, size_t nbyte);
+
+  ssize_t
+  __posix_cancellable_write (int fildes, const void* buf, size_t nbyte);
+
+  int
+  __posix_cancellable_fsync (int fildes);
+
+  int
+  __posix_cancellable_fdatasync (int fildes);
+
   char* __attribute__ ((weak))
   __posix_getcwd (char* buf, size_t size);
 

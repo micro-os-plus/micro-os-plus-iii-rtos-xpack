@@ -36,6 +36,7 @@
 
 #include <cmsis-plus/posix-io/types.h>
 #if defined(OS_INCLUDE_POSIX_LAYER)
+#include <cmsis-plus/posix-layer/internal.h>
 #include <cmsis-plus/posix-layer/time.h>
 #endif
 
@@ -994,6 +995,71 @@ __posix_fdatasync (int fildes)
 {
   return __posix_fsync (fildes);
 }
+
+// ----------------------------------------------------------------------------
+
+#if defined(OS_INCLUDE_POSIX_LAYER)
+
+/*
+ * The cancellation points required by POSIX.
+ *
+ * The host calls of semihosting cannot be interrupted, so only a pending
+ * request is acted upon.
+ */
+
+int
+__posix_cancellable_open (const char* path, int oflag, ...)
+{
+  int mode = 0;
+  if ((oflag & O_CREAT) != 0)
+    {
+      std::va_list args;
+      va_start (args, oflag);
+      mode = va_arg (args, int);
+      va_end (args);
+    }
+
+  os::posix_layer::cancellation_test ();
+  return __posix_open (path, oflag, mode);
+}
+
+int
+__posix_cancellable_close (int fildes)
+{
+  // A cancelled thread leaves the descriptor open.
+  os::posix_layer::cancellation_test ();
+  return __posix_close (fildes);
+}
+
+ssize_t
+__posix_cancellable_read (int fildes, void* buf, size_t nbyte)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_read (fildes, buf, nbyte);
+}
+
+ssize_t
+__posix_cancellable_write (int fildes, const void* buf, size_t nbyte)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_write (fildes, buf, nbyte);
+}
+
+int
+__posix_cancellable_fsync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fsync (fildes);
+}
+
+int
+__posix_cancellable_fdatasync (int fildes)
+{
+  os::posix_layer::cancellation_test ();
+  return __posix_fdatasync (fildes);
+}
+
+#endif // defined(OS_INCLUDE_POSIX_LAYER)
 
 int
 __posix_chmod (const char* path, mode_t mode)
