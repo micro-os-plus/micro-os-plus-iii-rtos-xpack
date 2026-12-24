@@ -282,6 +282,9 @@ The incompatible changes, in reverse chronological order, are:
     already set; before, they ignored it. A loop which waits for a predicate
     must clear the flag, with `thread::interrupt (false)`, or leave the loop,
     otherwise it does not block
+  - a thread stack of exactly `thread::stack::min_size()` is used; before, a
+    `th_stack_size_bytes` of this value was ignored, together with the
+    `th_stack_address`, and a stack of the default size was allocated
   - the changes below are in the POSIX layer, which is new in this version;
     they matter only to code which used it during its development
   - without memory, `pthread_create()` and `timer_create()` fail with
@@ -297,7 +300,11 @@ The incompatible changes, in reverse chronological order, are:
     thread was already destroyed returns `ESRCH`
   - the destructors of the thread-specific data are also called when a thread
     not created with `pthread_create()` returns, or calls
-    `this_thread::exit()`, but not when it is killed
+    `this_thread::exit()`, but not when it is killed; a thread created with
+    `pthread_create()` which calls `this_thread::exit()` calls them too, but
+    not its cleanup handlers
+  - `pthread_attr_setstack()` returns `EINVAL` for a misaligned stack of which
+    less than the minimum size remains after the alignment
   - without memory, a cleanup handler pushed by such a thread is not run by
     `pthread_exit()`
   - a new thread runs only after `pthread_create()` has completed its record,

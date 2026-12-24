@@ -21,6 +21,7 @@
 #include <cmsis-plus/rtos/os.h>
 
 #include <cerrno>
+#include <memory>
 
 // ----------------------------------------------------------------------------
 
@@ -415,19 +416,26 @@ extern "C"
    * @param [in] stackaddr The lowest address of the stack.
    * @param [in] stacksize The size, in bytes.
    * @retval 0 The values were set.
-   * @retval EINVAL The pointer is null, or the size is smaller than the
-   *  minimum stack size.
+   * @retval EINVAL A pointer is null, or the size is smaller than the
+   *  minimum stack size, also after the address is aligned.
    *
    * @details
    * The stack belongs to the application, which must keep it valid until
-   * the thread is joined or, if it is detached, until it terminates.
+   * the thread is joined or, if it is detached, until it terminates. The
+   * core aligns the address to the allocation element of the port, and
+   * needs at least the minimum size from there.
    */
   int
   __posix_pthread_attr_setstack (__posix_pthread_attr_t* attr, void* stackaddr,
                                  size_t stacksize)
   {
+    // What remains of the stack after the alignment, as in the core.
+    void* aligned = stackaddr;
+    std::size_t space = stacksize;
     if (attr == nullptr || stackaddr == nullptr
-        || stacksize < rtos::thread::stack::min_size ())
+        || std::align (sizeof (rtos::thread::stack::allocation_element_t),
+                       rtos::thread::stack::min_size (), aligned, space)
+               == nullptr)
       {
         return EINVAL;
       }

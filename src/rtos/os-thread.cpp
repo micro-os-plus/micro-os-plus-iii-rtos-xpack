@@ -448,7 +448,7 @@ namespace os
       allocator_ = &allocator;
 
       if (attr.th_stack_address != nullptr
-          && attr.th_stack_size_bytes > stack::min_size ())
+          && attr.th_stack_size_bytes >= stack::min_size ())
         {
           internal_construct_ (function, args, attr, nullptr, 0);
         }
@@ -457,7 +457,7 @@ namespace os
           using allocator_type2
               = memory::allocator<stack::allocation_element_t>;
 
-          if (attr.th_stack_size_bytes > stack::min_size ())
+          if (attr.th_stack_size_bytes >= stack::min_size ())
             {
               allocated_stack_size_elements_
                   = (attr.th_stack_size_bytes
@@ -517,7 +517,7 @@ namespace os
       if (stack_address != nullptr)
         {
           // The attributes should not define any storage in this case.
-          if (attr.th_stack_size_bytes > stack::min_size ())
+          if (attr.th_stack_size_bytes >= stack::min_size ())
             {
               // The stack address must be real.
               assert (attr.th_stack_address == nullptr);

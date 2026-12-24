@@ -8,6 +8,10 @@ and close existing issues and pull requests.
 
 ## 2026-12-24
 
+- **Behaviour change:** a thread stack of exactly `thread::stack::min_size()`
+  is used; before, a `th_stack_size_bytes` of this value was ignored, together
+  with the `th_stack_address`, and a stack of the default size was allocated.
+  A user stack of this size must be aligned (#207).
 - the weak functions `os::rtos::internal::thread_exit_hook()` and
   `thread_destroy_hook()` were added; the core calls the first one in a thread
   which ends, and the second one, with the scheduler locked, when a thread is

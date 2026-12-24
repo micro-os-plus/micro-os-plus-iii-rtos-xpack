@@ -930,7 +930,8 @@ namespace os
          * stack, in bytes.
          *
          * @details
-         * If 0, the default is `thread::stack::default_size()`.
+         * A value smaller than `thread::stack::min_size()`, such as 0,
+         * selects `thread::stack::default_size()`.
          *
          * A convenient and explicit variant to this attribute
          * is to call `thread::stack::default_size (std::size_t)` just before
@@ -2939,7 +2940,7 @@ namespace os
       trace::printf ("%s @%p %s\n", __func__, this, this->name ());
 #endif
       if (attr.th_stack_address != nullptr
-          && attr.th_stack_size_bytes > stack::min_size ())
+          && attr.th_stack_size_bytes >= stack::min_size ())
         {
           internal_construct_ (function, args, attr, nullptr, 0);
         }
@@ -2947,7 +2948,7 @@ namespace os
         {
           allocator_ = &allocator;
 
-          if (attr.th_stack_size_bytes > stack::min_size ())
+          if (attr.th_stack_size_bytes >= stack::min_size ())
             {
               allocated_stack_size_elements_
                   = (attr.th_stack_size_bytes

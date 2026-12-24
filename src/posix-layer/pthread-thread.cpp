@@ -379,6 +379,27 @@ namespace
   }
 
   /**
+   * @brief Find the record of a core thread.
+   * @param [in] th The thread.
+   * @return The record, or `nullptr` if there is none.
+   *
+   * @details
+   * The caller must hold the scheduler lock.
+   */
+  record*
+  find_thread (const rtos::thread& th)
+  {
+    for (record* r = records; r != nullptr; r = r->next)
+      {
+        if (core_thread (r) == &th)
+          {
+            return r;
+          }
+      }
+    return nullptr;
+  }
+
+  /**
    * @brief Find the record of a thread not created by the layer.
    * @param [in] th The thread.
    * @return The record, or `nullptr` if there is none.
@@ -494,12 +515,10 @@ namespace
     rtos::thread* me = &rtos::this_thread::thread ();
     {
       rtos::scheduler::critical_section cs;
-      for (record* r = records; r != nullptr; r = r->next)
+      record* found = find_thread (*me);
+      if (found != nullptr)
         {
-          if (core_thread (r) == me)
-            {
-              return r;
-            }
+          return found;
         }
     }
 
@@ -704,14 +723,16 @@ namespace os::rtos::internal
   {
     {
       scheduler::critical_section cs;
-      if (find_adopted (th) == nullptr)
+      if (find_thread (th) == nullptr)
         {
           return;
         }
     }
 
     // In the context of the thread, as required for the destructors of the
-    // keys. The threads of the layer do it before they end.
+    // keys. A thread of the layer which returns, or calls `pthread_exit()`,
+    // has already done it, and has no values left; one which calls
+    // `this_thread::exit()` has not.
     disable_cancellation ();
     posix_layer::run_key_destructors ();
   }
@@ -835,7 +856,7 @@ extern "C"
       // Without memory, `new` and the constructor of the core do not report
       // the failure, so both allocations are done, and tested, here.
       if (ta.th_stack_address != nullptr
-          && ta.th_stack_size_bytes > rtos::thread::stack::min_size ())
+          && ta.th_stack_size_bytes >= rtos::thread::stack::min_size ())
         {
           object = posix_layer::create_object<rtos::thread> ("posix", entry, r,
                                                              ta);
@@ -844,7 +865,7 @@ extern "C"
         {
           // The same size as the core would allocate.
           ta.th_stack_address = nullptr;
-          if (ta.th_stack_size_bytes <= rtos::thread::stack::min_size ())
+          if (ta.th_stack_size_bytes < rtos::thread::stack::min_size ())
             {
               ta.th_stack_size_bytes = rtos::thread::stack::default_size ();
             }
