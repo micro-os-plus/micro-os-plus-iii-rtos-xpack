@@ -310,10 +310,11 @@ The incompatible changes, in reverse chronological order, are:
   - `SCHED_OTHER` is accepted, runs as the round robin, and is reported as
     set; `pthread_attr_setschedpolicy()` and `pthread_setschedparam()` fail
     with `ENOTSUP`, not `EINVAL`, for a policy which is not supported
-  - `flockfile()`, `ftrylockfile()`, `funlockfile()`, `mlock()`, `munlock()`,
-    `mlockall()`, `munlockall()`, and `<sys/mman.h>` are defined, but **not
-    implemented**; they report `ENOSYS`. `flockfile()` returns no value, so a
-    stream is silently left unlocked
+  - `flockfile()`, `ftrylockfile()`, and `funlockfile()` lock the streams of
+    newlib; a thread which ends, or is cancelled, while it has a lock leaves the
+    stream locked. On a host they are not implemented, and report `ENOSYS`
+  - `mlock()`, `munlock()`, `mlockall()`, `munlockall()`, and `<sys/mman.h>`
+    are defined, but **not implemented**; they report `ENOSYS`
   - `open()`, `close()`, `read()`, `write()`, `fsync()`, and `fdatasync()`
     are cancellation points; the functions of the C library, like `printf()`,
     are not. A blocked `read()` or `write()` of a character device or of a

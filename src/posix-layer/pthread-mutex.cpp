@@ -23,6 +23,7 @@
 #include <cmsis-plus/rtos/os.h>
 
 #include <cerrno>
+#include <cstdio>
 #include <cstdint>
 #include <new>
 
@@ -93,6 +94,31 @@ namespace os::posix_layer
     return static_cast<rtos::mutex*> (static_cast<void*> (m->storage));
   }
 } // namespace os::posix_layer
+
+// ----------------------------------------------------------------------------
+
+// The streams of newlib, with the retargetable locks of the core.
+#if defined(OS_IS_CROSS_BUILD) && defined(_RETARGETABLE_LOCKING) \
+    && !defined(OS_EXCLUDE_LIBC_LOCKS) && !defined(__SINGLE_THREAD__)
+#define OS_POSIX_LAYER_HAS_STREAM_LOCKS
+
+namespace
+{
+  // The lock of a standard stream is created at its first use. `fileno()`
+  // uses the stream without any other effect, but it takes the lock, so it
+  // must be called only for a stream not yet initialised, which has no
+  // flags, and which no thread can have locked.
+  void
+  initialise_stream (FILE* file)
+  {
+    if (file->_flags == 0)
+      {
+        static_cast<void> (fileno (file));
+      }
+  }
+} // namespace
+
+#endif
 
 // ----------------------------------------------------------------------------
 
@@ -461,45 +487,62 @@ extern "C"
   }
 
   /**
-   * @brief Lock a stream; not implemented.
+   * @brief Lock a stream.
    * @param [in] file The stream.
    *
    * @details
-   * The stream is **not** locked. The function returns no value, so the
-   * failure is reported only by `errno`, set to `ENOSYS`.
+   * The recursive lock of the stream is that which the functions of the C
+   * library take, so their calls for this stream wait. Before the
+   * scheduler is started, and in handlers, nothing is locked. It is not a
+   * cancellation point. Where the streams have no locks, for example on a
+   * host, it is **not implemented**, and sets `errno` to `ENOSYS`.
    */
   void
   __posix_flockfile (FILE* file __attribute__ ((unused)))
   {
+#if defined(OS_POSIX_LAYER_HAS_STREAM_LOCKS)
+    initialise_stream (file);
+    __lock_acquire_recursive (file->_lock);
+#else
     errno = ENOSYS;
+#endif // defined(OS_POSIX_LAYER_HAS_STREAM_LOCKS)
   }
 
   /**
-   * @brief Try to lock a stream; not implemented.
+   * @brief Try to lock a stream.
    * @param [in] file The stream.
-   * @return `ENOSYS`, not zero, so the stream was not locked.
-   *
-   * @details
-   * `errno` is also set to `ENOSYS`.
+   * @return Zero if the stream was locked, otherwise not zero, `EBUSY`, or
+   *  `ENOSYS`, also set in `errno`, where the streams have no locks.
    */
   int
   __posix_ftrylockfile (FILE* file __attribute__ ((unused)))
   {
+#if defined(OS_POSIX_LAYER_HAS_STREAM_LOCKS)
+    initialise_stream (file);
+    // The function of the library returns non-zero on success.
+    return __lock_try_acquire_recursive (file->_lock) != 0 ? 0 : EBUSY;
+#else
     errno = ENOSYS;
     return ENOSYS;
+#endif // defined(OS_POSIX_LAYER_HAS_STREAM_LOCKS)
   }
 
   /**
-   * @brief Unlock a stream; not implemented.
+   * @brief Unlock a stream.
    * @param [in] file The stream.
    *
    * @details
-   * Does nothing, except set `errno` to `ENOSYS`.
+   * A call by a thread which does not have the lock is ignored. Where the
+   * streams have no locks, it sets `errno` to `ENOSYS`.
    */
   void
   __posix_funlockfile (FILE* file __attribute__ ((unused)))
   {
+#if defined(OS_POSIX_LAYER_HAS_STREAM_LOCKS)
+    __lock_release_recursive (file->_lock);
+#else
     errno = ENOSYS;
+#endif // defined(OS_POSIX_LAYER_HAS_STREAM_LOCKS)
   }
 }
 

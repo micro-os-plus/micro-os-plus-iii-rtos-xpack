@@ -125,8 +125,9 @@ extern "C"
   __posix_pthread_mutex_destroy (__posix_pthread_mutex_t* mutex);
 
   /*
-   * The locks of the streams, declared by `<stdio.h>`; not implemented,
-   * they set `errno` to `ENOSYS`, and do not lock.
+   * The locks of the streams, declared by `<stdio.h>`; where the streams
+   * have no locks, as on a host, they are not implemented, set `errno` to
+   * `ENOSYS`, and do not lock.
    */
 
   void
