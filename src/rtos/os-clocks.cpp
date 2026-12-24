@@ -698,10 +698,15 @@ namespace os
     }
 
     /**
+     * @details
+     * The system clock is destroyed only as the application ends, when some
+     * threads may still sleep, and some timers may still be armed.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock_systick::~clock_systick ()
     {
+      steady_list_.unlink_all ();
     }
 
     /**
@@ -800,10 +805,16 @@ namespace os
     }
 
     /**
+     * @details
+     * The system clock is destroyed only as the application ends, when some
+     * threads may still sleep, and some timers may still be armed.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock_rtc::~clock_rtc ()
     {
+      steady_list_.unlink_all ();
+      adjusted_list_.unlink_all ();
     }
 
     // ------------------------------------------------------------------------
@@ -850,10 +861,15 @@ namespace os
     }
 
     /**
+     * @details
+     * The system clock is destroyed only as the application ends, when some
+     * threads may still sleep, and some timers may still be armed.
+     *
      * @warning Cannot be invoked from Interrupt Service Routines.
      */
     clock_highres::~clock_highres ()
     {
+      steady_list_.unlink_all ();
     }
 
     /**

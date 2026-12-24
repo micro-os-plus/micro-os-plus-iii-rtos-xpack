@@ -885,6 +885,20 @@ namespace os
         link (timestamp_node& node);
 
         /**
+         * @brief Remove all the nodes from the list.
+         * @par Parameters
+         *  None.
+         * @par Returns
+         *  Nothing.
+         *
+         * @details
+         * The waits and the timers of the nodes never end. Used only when a
+         * system clock is destroyed, as the application ends.
+         */
+        void
+        unlink_all (void);
+
+        /**
          * @brief Get list head.
          * @par Parameters
          *  None.

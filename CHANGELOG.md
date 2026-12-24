@@ -8,6 +8,9 @@ and close existing issues and pull requests.
 
 ## 2026-12-24
 
+- the application can end while threads sleep, or timers are armed, on
+  `sysclock`, `rtclock`, or `hrclock`; before, the destructors of these clocks
+  failed an assertion in the debug builds (#207).
 - **Behaviour change:** a thread stack of exactly `thread::stack::min_size()`
   is used; before, a `th_stack_size_bytes` of this value was ignored, together
   with the `th_stack_address`, and a stack of the default size was allocated.

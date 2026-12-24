@@ -645,6 +645,24 @@ namespace os
 
       /**
        * @details
+       * The clock may still tick meanwhile. A node which is unlinked later,
+       * for example when a timer is destroyed, is ignored.
+       */
+      void
+      clock_timestamps_list::unlink_all (void)
+      {
+        // ----- Enter critical section ---------------------------------------
+        interrupts::critical_section ics;
+
+        while (!empty ())
+          {
+            const_cast<timestamp_node*> (head ())->unlink ();
+          }
+        // ----- Exit critical section ----------------------------------------
+      }
+
+      /**
+       * @details
        * With the list ordered, check if the list head time stamp was
        * reached and run the node action.
        *
