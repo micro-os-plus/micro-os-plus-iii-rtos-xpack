@@ -1273,6 +1273,36 @@ namespace os
       priority_to_tail (priority_t prio);
 
       /**
+       * @brief Check if the thread shares its priority in time slices.
+       * @par Parameters
+       *  None.
+       * @retval true The thread is preempted at the end of its time slice.
+       * @retval false The thread keeps the processor until it is blocked,
+       *  yields, or a thread of a higher priority is ready.
+       *
+       * @details
+       * The default is `true`, the round robin policy.
+       */
+      bool
+      time_slicing (void) const;
+
+      /**
+       * @brief Enable or disable the time slices of the thread.
+       * @param [in] state The new state.
+       * @return The previous state.
+       *
+       * @details
+       * Without time slices, the other threads of the same priority run
+       * only after this thread is blocked, or yields, as the `SCHED_FIFO`
+       * policy of POSIX requires. A thread of a higher priority preempts it
+       * as usual, and it then continues before the threads of its priority.
+       * With the scheduler of the port (`OS_USE_RTOS_PORT_SCHEDULER`), the
+       * value is only stored.
+       */
+      bool
+      time_slicing (bool state);
+
+      /**
        * @brief Set the inherited scheduling priority.
        * @param [in] prio New priority.
        * @retval result::ok The priority was set.
@@ -1972,6 +2002,10 @@ namespace os
       priority_t volatile prio_inherited_ = priority::none;
 
       bool volatile interrupted_ = false;
+
+      // False for a thread which is not preempted at the end of its time
+      // slice.
+      bool volatile time_slicing_ = true;
 
       internal::event_flags event_flags_;
 
@@ -2779,6 +2813,20 @@ namespace os
     // As required by POSIX, a thread which yields, or whose time slice
     // expired, goes after the other threads of its priority; a thread
     // which is preempted goes before them, and continues first.
+    inline bool
+    thread::time_slicing (void) const
+    {
+      return time_slicing_;
+    }
+
+    inline bool
+    thread::time_slicing (bool state)
+    {
+      const bool previous = time_slicing_;
+      time_slicing_ = state;
+      return previous;
+    }
+
     inline void
     thread::internal_relink_running_ (bool is_rotation)
     {

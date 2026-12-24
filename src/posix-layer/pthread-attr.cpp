@@ -236,10 +236,8 @@ extern "C"
    * @retval ENOTSUP The policy is not supported.
    *
    * @details
-   * The scheduler has only the round robin policy. `SCHED_OTHER` runs as
-   * such, and is reported as set. `SCHED_FIFO` is accepted too, but the
-   * threads run as `SCHED_RR`, which is the policy that the functions
-   * report.
+   * `SCHED_RR` shares the priority in time slices, and `SCHED_OTHER` is the
+   * same. The threads of `SCHED_FIFO` have no time slices.
    */
   int
   __posix_pthread_attr_setschedpolicy (__posix_pthread_attr_t* attr,
@@ -255,8 +253,7 @@ extern "C"
         return ENOTSUP;
       }
 
-    attr->schedpolicy = policy == __POSIX_SCHED_OTHER ? __POSIX_SCHED_OTHER
-                                                      : __POSIX_SCHED_RR;
+    attr->schedpolicy = policy;
     return 0;
   }
 

@@ -220,9 +220,9 @@ extern "C"
    * The same value as in newlib.
    */
 #define __POSIX_SCHED_OTHER 0
-  /** @brief The policy `SCHED_FIFO`; accepted, and run as the round robin. */
+  /** @brief The policy `SCHED_FIFO`, without time slices. */
 #define __POSIX_SCHED_FIFO 1
-  /** @brief The policy `SCHED_RR`, the only one that the scheduler has. */
+  /** @brief The policy `SCHED_RR`, the default, with time slices. */
 #define __POSIX_SCHED_RR 2
 
   /**

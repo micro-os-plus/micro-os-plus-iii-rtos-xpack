@@ -674,6 +674,12 @@ namespace os
           }
 
         thread* crt_thread = current_thread ();
+        if (!crt_thread->time_slicing ())
+          {
+            // A full time slice starts if they are enabled again.
+            time_slice_thread_ = nullptr;
+            return;
+          }
         if (crt_thread == time_slice_thread_)
           {
             internal_request_rotation ();

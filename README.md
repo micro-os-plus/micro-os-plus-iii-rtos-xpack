@@ -307,6 +307,8 @@ The incompatible changes, in reverse chronological order, are:
     priority, also when the priority is lowered or not changed;
     `timer_create()` with a null event fails with `EINVAL`, instead of
     creating a timer which never notifies; `fdatasync()` is defined
+  - `SCHED_FIFO` threads have no time slices, and the policy is reported as
+    set; before, they ran, and were reported, as `SCHED_RR`
   - `SCHED_OTHER` is accepted, runs as the round robin, and is reported as
     set; `pthread_attr_setschedpolicy()` and `pthread_setschedparam()` fail
     with `ENOTSUP`, not `EINVAL`, for a policy which is not supported

@@ -598,6 +598,7 @@ extern "C"
     os_thread_prio_t prio_assigned;
     os_thread_prio_t prio_inherited;
     bool interrupted;
+    bool time_slicing;
     os_internal_evflags_t event_flags;
 #if defined(OS_IS_CROSS_BUILD)
     void* eh_globals[3]; // The C++ exception state.

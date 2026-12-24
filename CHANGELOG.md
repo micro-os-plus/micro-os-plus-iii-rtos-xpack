@@ -8,6 +8,8 @@ and close existing issues and pull requests.
 
 ## 2026-12-24
 
+- the new `thread::time_slicing()` disables the time slices of a thread,
+  which the POSIX layer uses for `SCHED_FIFO` (#207).
 - the new `thread::priority_to_tail()` sets the priority and places the
   thread after the threads of its priority (#207).
 - `fdatasync()` is defined, as `fsync()` (#207).

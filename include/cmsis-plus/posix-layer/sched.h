@@ -34,7 +34,8 @@
  *
  * @details
  * The policies `SCHED_OTHER`, `SCHED_FIFO`, and `SCHED_RR` are accepted;
- * all run as round-robin within a priority. The functions return zero or
+ * the threads of `SCHED_FIFO` have no time slices, the others share their
+ * priority in time slices. The functions return zero or
  * the value, or -1 with `errno` set.
  */
 
