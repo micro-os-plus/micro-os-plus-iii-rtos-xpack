@@ -319,6 +319,10 @@ The incompatible changes, in reverse chronological order, are:
     are not. A blocked `read()` or `write()` of a character device or of a
     socket is cancelled only if the driver returns `EINTR` when its wait is
     interrupted; a driver which ignores it and waits again spins
+  - the layer has `<unistd.h>`, with the macros of the options which it
+    provides, and `<limits.h>`, with its limits; `_POSIX_THREADS` and
+    `_POSIX_SEMAPHORES` are defined, although the signals of the threads and
+    the named semaphores are missing
   - deviation from PSE51: there are 16 keys of thread-specific data by default,
     not the required 128, which would need 1 KB per thread which uses them on a
     32-bit target; define `OS_INTEGER_POSIX_LAYER_KEYS_MAX` for more

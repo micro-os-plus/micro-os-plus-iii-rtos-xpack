@@ -40,6 +40,13 @@
 
 using namespace os;
 
+// ----------------------------------------------------------------------------
+
+#if defined(OS_IS_CROSS_BUILD)
+static_assert (__POSIX_PTHREAD_STACK_MIN >= rtos::port::stack::min_size_bytes,
+               "PTHREAD_STACK_MIN is below the minimum of the port");
+#endif // defined(OS_IS_CROSS_BUILD)
+
 // The values of the layer are those of the core.
 static_assert (__POSIX_SCHED_PRIORITY_MIN == rtos::thread::priority::lowest,
                "the priority range must match");

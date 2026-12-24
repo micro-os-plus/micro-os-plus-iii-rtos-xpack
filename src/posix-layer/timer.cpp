@@ -881,7 +881,9 @@ extern "C"
         return fail (EINVAL);
       }
 
-    return static_cast<int> (r->overrun);
+    const unsigned int overrun = r->overrun;
+    return overrun > __POSIX_DELAYTIMER_MAX ? __POSIX_DELAYTIMER_MAX
+                                            : static_cast<int> (overrun);
   }
 }
 

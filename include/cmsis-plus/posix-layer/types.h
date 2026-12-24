@@ -483,6 +483,23 @@ extern "C"
 #define __POSIX_PTHREAD_DESTRUCTOR_ITERATIONS 4
 
   /**
+   * @brief The smallest stack of a thread, in bytes, for `<limits.h>`.
+   *
+   * @details
+   * A constant, so that the applications can use it for static stacks. It
+   * is the minimum of the core, unless a port defines a larger default,
+   * which `pthread-attr.cpp` checks.
+   */
+#if defined(OS_INTEGER_RTOS_MIN_STACK_SIZE_BYTES)
+#define __POSIX_PTHREAD_STACK_MIN (OS_INTEGER_RTOS_MIN_STACK_SIZE_BYTES)
+#else
+#define __POSIX_PTHREAD_STACK_MIN (256)
+#endif
+
+  /** @brief The largest overrun count of a timer. */
+#define __POSIX_DELAYTIMER_MAX 2147483647
+
+  /**
    * @brief The type of the attributes of a barrier.
    */
   typedef struct
