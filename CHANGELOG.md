@@ -6,6 +6,106 @@ Please check
 [GitHub](https://github.com/micro-os-plus/micro-os-plus-iii/issues)
 and close existing issues and pull requests.
 
+## 2026-12-23
+
+- 1956573c add the plan of the POSIX layer
+
+## 2026-12-22
+
+- 7b9c75ee add the POSIX compatibility review
+- 65168e9c record the deferral of the hrclock counter
+- 0fd9b278 list the behaviour changes of 8.0.0 in the README
+- 63fa2722 document the unfinished network classes
+- d63aa160 #206: move the children of an ended thread
+- f3f1a1a4 #205: use an int request in the ioctl() of embed.h
+- 4823d700 refer to POSIX.1-2024 in the comments
+- 7c07cc74 #204: do not test the ceiling in prio_ceiling()
+- b2e15ebb #203: add thread::priority_assigned()
+- c1c745ce #202: add timer::start() with a first expiration
+- 96a86963 document the shorter sleeps and relative waits
+- c02df73a #201: add the mutex attribute mx_interruptible
+- e978a545 #200: check the receive buffer size as POSIX does
+- 4407fdf4 tests: add the tiny-usart test to the Pico platforms
+- a21f9c12 tests: rename the usart test to tiny-usart
+
+## 2026-12-21
+
+- 6ff61b4d tests: add the usart test on QEMU
+- 42928f5f regenerate tests commons
+- a15582e3 #199: add absolute-time variants of timed waits
+- 8f17d3e6 note the relative timeouts of the timed functions
+- 18a228b6 document the file descriptors of the devices
+- a217dcf1 #198: hand off messages to waiting threads
+- 9dee5779 #197: hand off semaphore tokens and pool blocks
+
+## 2026-12-20
+
+- 1b62be90 #196: run threads of equal priority in POSIX order
+- a3600ef3 #195: remove thread::cancel()
+- 72b95636 #194: forget a joining thread when it is killed
+- 55f1bf98 #193: return the standard error numbers
+- 202f0163 #192: do not set errno to zero
+- 162c7e61 #191: remove the newlib aliases option
+- efb9ad0c #190: return 0 at the end of a block device
+- 54f62252 #189: support lseek() for block devices
+- 34bcb36b #188: correct the path lookup, rename(), and umount()
+- 41ddedd2 #187: check the sum of the lengths in writev()
+- bf5482f4 #186: do not use null pointers in sockets
+- 39bfcaee #185: stop writev() after a partial write
+- e2b2ce9c #184: test the priority ceiling only at the call
+- 8fb412e0 #183: try again before returning ETIMEDOUT
+- 4b574402 #182: return from wait() with the mutex locked
+- ab610971 #181: release the mutex of its owner in reset()
+- b91923ea #180: propagate the inherited priority
+- 7dea7e27 #179: pass on the wake-up of a killed thread
+- 33e3d948 #178: report the death of the mutex owner
+- 116dd953 #177: hide the internal state of the scheduler
+- 3aea6b80 tests: add the blinky test on QEMU
+- baa56e94 tests: build the boards with GCC 11
+- a096027e #165: correct the comment in flush()
+- 7f107ebf maintenance: add the architectures and SMP plan
+- ccaac492 correct a function name in the C manual
+- 625fcf19 remove the declaration of _wait_for_interrupt()
+- b51ca6b0 #175: match the C structures with the C++ objects
+- 98ad8415 #176: add the missing functions to the C API
+- 28f73713 #60: add os_sysclock_steady_now()
+- bf8a79fc #174: correct the long message queues
+- 05b6e21f #173: test the value of the OS_BOOL_* macros
+- e33ae9d4 #62: set the interrupt stack only in the port
+- b3c6486a #165: wait for the RTT output in flush()
+- 6c837c1d #172: change the timer state with the list
+- 160eb683 #171: define the lifo constructor with a name
+- 22334273 #170: define the newlib locks
+- d0f0f8c4 #64: guard the local static objects
+- c3a6fa5b #169: keep the C++ exception state in each thread
+- e3b3f623 #71: destroy the terminated threads in join()
+- 597f612b #168: reschedule when the inherited priority drops
+- b375d719 #167: wake up each waiting thread only once
+- 54142210 #166: add the current_thread() accessor
+- 3f8f02ce #164: document the code moved to the ports
+- 9bdddd1f #164: emulate the semihosting calls in the core
+- 0f4a52cc #164: move the startup code to the Cortex-M port
+- d371cfbd #164: move the ITM trace to the Cortex-M port
+- 6c5baef9 #164: use register size semihosting blocks
+- efb0609a #164: make the semihosting header neutral
+- 1b0727f2 #164: extend the port contract and check it
+
+## 2026-12-19
+
+- 6a0fcd8a maintenance: add the Cortex-M code move plan
+- f3685f1f #163: add the Cortex-M55 startup and tests
+
+## 2026-12-18
+
+- e936ade0 regenerate tests commons
+- 0c19051e add an optional port hook to destroy contexts
+- 6dc00793 regenerate tests commons
+
+## 2026-12-17
+
+- c6eab174 8.0.0-beta.1
+- 6aa0889e prepare v8.0.0-beta
+
 ## 2026-12-24
 
 - the new `thread::time_slicing()` disables the time slices of a thread,
