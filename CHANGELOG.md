@@ -8,6 +8,9 @@ and close existing issues and pull requests.
 
 ## 2026-12-24
 
+- **Behaviour change:** a mutex which is not robust remains locked when its
+  owner ends, or is killed; before, it was unlocked, and the debug builds
+  failed an assertion if the thread ended itself (#207).
 - **Behaviour change:** `mutex::unlock()` returns `EPERM`, not
   `ENOTRECOVERABLE`, for a normal mutex owned by another thread, or not
   locked, and for an unrecoverable robust mutex (#207).

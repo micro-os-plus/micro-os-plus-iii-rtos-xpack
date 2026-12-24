@@ -277,14 +277,12 @@ namespace os
      * - `mutex::robustness::stalled`
      *
      *   No special actions are taken if the owner of the mutex
-     *  is terminated while holding the mutex lock. This can
-     *  lead to deadlocks if no other thread can unlock the mutex.
+     *  is terminated while holding the mutex lock, by any method. This
+     *  can lead to deadlocks, since no other thread can unlock the mutex.
      *  This is the default value.
-     *  In the current implementation, if such a thread is killed, the
-     *  mutex is unlocked, but the next owner is not notified. To
-     *  return from the thread function, or to call `this_thread::exit()`,
-     *  while owning the mutex is an error, which triggers an assertion
-     *  when `NDEBUG` is not defined.
+     *  The mutex remains locked, but has no owner, and `owner()` returns
+     *  `nullptr`; only `reset()`, or the destruction of the object, ends
+     *  this state.
      *
      * - `mutex::robustness::robust`
      *
@@ -718,6 +716,13 @@ namespace os
               return ENOTRECOVERABLE;
             }
 
+          // Without an owner, but with a count: the owner of a stalled mutex
+          // ended while holding it, and the mutex remains locked.
+          if (count_ != 0)
+            {
+              return EWOULDBLOCK;
+            }
+
           // If the mutex has no owner, own it.
           owner_ = th;
 
@@ -1090,6 +1095,23 @@ namespace os
       // #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
       trace::printf ("%s() @%p %s\n", __func__, this, name ());
 
+      // No special action for a stalled mutex: it remains locked. The owner
+      // is forgotten, since the thread object may be destroyed, and its
+      // memory reused; the count, not zero, tells that the mutex is locked.
+      if (robustness_ != mutex::robustness::robust)
+        {
+          owner_ = nullptr;
+#pragma GCC diagnostic push
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wdeprecated-volatile"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wvolatile"
+#endif
+          --(th->acquired_mutexes_);
+#pragma GCC diagnostic pop
+          return;
+        }
+
       // A recursive mutex is released completely, regardless how many times
       // it was locked.
       count_ = 1;
@@ -1102,15 +1124,11 @@ namespace os
 
       // A waiting thread may already be ready, but it cannot run, and cannot
       // see the mutex, before the end of the critical section.
-      if (robustness_ == mutex::robustness::robust)
-        {
-          // If the owning thread of a robust mutex terminates
-          // while holding the mutex lock, the next thread that
-          // acquires the mutex may be notified about the termination
-          // by the return value EOWNERDEAD.
-          owner_dead_ = true;
-          consistent_ = false;
-        }
+      // If the owning thread of a robust mutex terminates while holding the
+      // mutex lock, the next thread that acquires the mutex may be notified
+      // about the termination by the return value EOWNERDEAD.
+      owner_dead_ = true;
+      consistent_ = false;
     }
 
     /**

@@ -591,6 +591,9 @@ namespace os
        * @par Parameters
        *  None.
        * @return Pointer to thread or `nullptr` if not owned.
+       *
+       * @details
+       * A stalled mutex whose owner ended remains locked, but has no owner.
        */
       thread*
       owner (void);

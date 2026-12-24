@@ -1443,23 +1443,9 @@ namespace os
       // of the application.
       internal::thread_exit_hook (*this);
 
-#if !defined(NDEBUG)
-      // Only the robust mutexes tell the next owner that this thread ended;
-      // to end while owning any other one is an error.
-#pragma GCC diagnostic push
-#if defined(__clang__)
-#elif defined(__GNUC__)
-#pragma GCC diagnostic ignored "-Waggregate-return"
-#endif
-      for (auto&& mx : reinterpret_cast<mutexes_list&> (mutexes_))
-        {
-          assert (mx.robustness () == mutex::robustness::robust);
-        }
-#pragma GCC diagnostic pop
-#endif /* !defined(NDEBUG) */
-
-      // Release the mutexes now, not when the thread is destroyed, which may
-      // be much later; the waiting threads must not depend on the idle thread.
+      // Release the robust mutexes now, not when the thread is destroyed,
+      // which may be much later; the waiting threads must not depend on the
+      // idle thread.
       internal_release_mutexes_ ();
 
       {
@@ -1652,9 +1638,9 @@ namespace os
 
     /**
      * @details
-     * The next owner of each robust mutex is told, with `EOWNERDEAD`, that
-     * the state protected by the mutex may be inconsistent. The other mutexes
-     * are only unlocked.
+     * Each robust mutex is unlocked, and its next owner is told, with
+     * `EOWNERDEAD`, that the state protected by the mutex may be
+     * inconsistent. The stalled mutexes remain locked, without an owner.
      */
     void
     thread::internal_release_mutexes_ (void)

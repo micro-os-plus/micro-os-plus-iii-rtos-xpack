@@ -288,6 +288,10 @@ The incompatible changes, in reverse chronological order, are:
   - `mutex::unlock()` returns `EPERM`, not `ENOTRECOVERABLE`, for a normal
     mutex owned by another thread, or not locked, and for an unrecoverable
     robust mutex
+  - a mutex which is not robust remains locked when its owner ends, or is
+    killed, as POSIX requires for `PTHREAD_MUTEX_STALLED`; before, it was
+    unlocked, and the debug builds failed an assertion if the thread ended
+    itself. Unlock the mutexes before a thread ends, or use robust mutexes
   - the changes below are in the POSIX layer, which is new in this version;
     they matter only to code which used it during its development
   - `pthread_mutex_unlock()` returns `EPERM`, not success, for a mutex not
