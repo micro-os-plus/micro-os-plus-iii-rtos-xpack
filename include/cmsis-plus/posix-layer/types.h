@@ -467,8 +467,10 @@ extern "C"
    * @brief The number of keys of the thread-specific data.
    *
    * @details
-   * POSIX requires at least 128, which is too much for the memory of
-   * the small devices, so the application can define it.
+   * A deliberate deviation from PSE51, which requires at least 128:
+   * each thread which sets a value allocates a slot for every key, so
+   * 128 keys need 1 KB per thread on a 32-bit target. The application
+   * can define a larger number.
    */
 #if !defined(OS_INTEGER_POSIX_LAYER_KEYS_MAX)
 #define OS_INTEGER_POSIX_LAYER_KEYS_MAX (16)
