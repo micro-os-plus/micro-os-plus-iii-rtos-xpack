@@ -58,8 +58,8 @@ data in its own object, found from the `thread` pointer.
 | `pthread_cancel`, `pthread_setcancelstate`, `pthread_setcanceltype`, `pthread_testcancel` | B      | deferred cancellation with `thread::interrupt()` (see the plan); the asynchronous type is refused (`ENOTSUP`)                                            |
 | `pthread_cleanup_push`, `pthread_cleanup_pop`                                             | B      | a list in the object of the layer; they are macros in `<pthread.h>`                                                                                      |
 | `pthread_atfork`                                                                          | E      | there is no `fork()`; a stub is possible (decision)                                                                                                      |
-| `pthread_kill`                                                                            | E      | needs signals (see below); with the signal 0 it could test the thread                                                                                    |
-| `pthread_sigmask`                                                                         | E      | needs signals                                                                                                                                            |
+| `pthread_kill`                                                                            | E      | not planned: needs signals (see below); with the signal 0 it could test the thread                                                                       |
+| `pthread_sigmask`                                                                         | E      | not planned; a per-thread mask without delivery is possible (see the plan)                                                                               |
 | `pthread_cond_init`, `pthread_cond_destroy`                                               | A      | `condition_variable` constructor and destructor                                                                                                          |
 | `pthread_cond_signal`, `pthread_cond_broadcast`                                           | A      | `signal()`, `broadcast()`                                                                                                                                |
 | `pthread_cond_wait`                                                                       | A      | `wait()`, a cancellation point                                                                                                                           |
@@ -118,7 +118,7 @@ Required by PSE51.
 | `sem_post`                            | A      | `post()`, with `EAGAIN` at the maximum returned as `EOVERFLOW` (#20)         |
 | `sem_getvalue`                        | A      | `value()`                                                                    |
 | `sem_timedwait`, `sem_clockwait`      | A      | `wait_until()`; the time stamp is converted (#9, #22)                        |
-| `sem_open`, `sem_close`, `sem_unlink` | -      | deferred (2026-12-23): needs a registry of names; `sem_init()` is provided   |
+| `sem_open`, `sem_close`, `sem_unlink` | E      | deferred (2026-12-23): needs a registry of names; `sem_init()` is provided   |
 
 ### Clocks, timers, and sleeping (_POSIX_TIMERS, _POSIX_CLOCK_SELECTION, _POSIX_MONOTONIC_CLOCK)
 
@@ -142,14 +142,18 @@ Required by PSE51.
 ### Signals (POSIX_SIGNALS, _POSIX_REALTIME_SIGNALS)
 
 Required by PSE51. The core has no signals; the newlib `signal()` and `raise()`
-are the only ones that exist.
+are the only ones that exist. Decided on 2026-12-23: not planned. Zephyr
+provides only the signal sets and the mask, and returns `ENOSYS` for the rest;
+NuttX and RTEMS deliver the handlers with a function of each port or with a
+hook of the scheduler, which the core of µOS++ does not have. The reasons and
+the options are in "Named objects and signals in other systems" in the plan.
 
 | Function                                                                    | Status | In IIIe                                                                                        |
 | --------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `sigaction`, `signal`, `sigprocmask`, `sigpending`, `sigsuspend`, `sigwait` | E      | needs a signal implementation                                                                  |
+| `sigaction`, `signal`, `sigprocmask`, `sigpending`, `sigsuspend`, `sigwait` | E      | not planned: needs a signal implementation                                                     |
 | `sigaddset`, `sigdelset`, `sigemptyset`, `sigfillset`, `sigismember`        | B      | operations on a set; no dependency on the kernel; possible with the layer even without signals |
 | `kill`, `raise`, `alarm`, `pause`, `abort`                                  | E      | `abort()` and `raise()` come from newlib; the rest needs signals                               |
-| `sigqueue`, `sigtimedwait`, `sigwaitinfo`                                   | E      | real-time signals, `_POSIX_RTSIG_MAX` of at least 16                                           |
+| `sigqueue`, `sigtimedwait`, `sigwaitinfo`                                   | E      | not planned; real-time signals, `_POSIX_RTSIG_MAX` of at least 16                              |
 
 ### Single process (POSIX_SINGLE_PROCESS)
 
@@ -201,10 +205,10 @@ queue.
 
 | Function                                                                                 | Status | In IIIe                                                                                              |
 | ---------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
-| `mq_open`, `mq_close`, `mq_unlink`                                                       | -      | deferred (2026-12-23): needs a registry of names; without them no `mq_*` function is provided        |
-| `mq_send`, `mq_receive`, `mq_timedsend`, `mq_timedreceive`                               | -      | `message_queue`, with the length of each message kept in front of it (#2); `_until()` functions (#9) |
-| `mq_getattr`, `mq_setattr`                                                               | -      | the attributes of the layer                                                                          |
-| `mq_notify`                                                                              | -      | `SIGEV_THREAD` through a thread of the layer                                                         |
+| `mq_open`, `mq_close`, `mq_unlink`                                                       | E      | deferred (2026-12-23): needs a registry of names; without them no `mq_*` function is provided        |
+| `mq_send`, `mq_receive`, `mq_timedsend`, `mq_timedreceive`                               | E      | `message_queue`, with the length of each message kept in front of it (#2); `_until()` functions (#9) |
+| `mq_getattr`, `mq_setattr`                                                               | E      | the attributes of the layer                                                                          |
+| `mq_notify`                                                                              | E      | `SIGEV_THREAD` through a thread of the layer                                                         |
 | `pthread_barrier_*`                                                                      | B      | a mutex and a condition variable                                                                     |
 | `pthread_rwlock_*`                                                                       | B      | a mutex and condition variables                                                                      |
 | `pthread_spin_*`                                                                         | B      | a flag, with the scheduler locked on a single core; to be reviewed for SMP                           |
@@ -247,7 +251,7 @@ functions written with a wildcard, such as `pthread_rwlock_*`, counts once):
 - **C, `sysconf()`, `fdatasync()`:** whether newlib provides them, and whether
   the layer defines them.
 - **B, the name space** for `sem_open()`, `mq_open()`, and `shm_open()`:
-  decided, no named objects in the first version (see "Gaps" in the plan).
+  decided, no named objects in the first version (see "Named objects and signals in other systems" in the plan).
 - **E, the stubs:** `pthread_atfork()` and the guard size could be stubs that
   accept the call, or return `ENOSYS` and `ENOTSUP`.
 

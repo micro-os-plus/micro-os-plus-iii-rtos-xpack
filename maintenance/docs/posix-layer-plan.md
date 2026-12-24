@@ -1,7 +1,9 @@
 # The POSIX layer — plan
 
 Status: proposal, written on 2026-12-22, and updated on 2026-12-23 with the
-function mapping; not yet accepted as a whole. It is on the branch
+function mapping, and on 2026-12-24 with the decisions taken after the second
+review, [POSIX-COMPATIBILITY-REVIEW-2.md](POSIX-COMPATIBILITY-REVIEW-2.md);
+not yet accepted as a whole. It is on the branch
 `development-8.1-posix`, written against `rtos` `b4c93e8b`, after the
 corrections of
 [POSIX-COMPATIBILITY-REVIEW-1.md](POSIX-COMPATIBILITY-REVIEW-1.md). The
@@ -29,23 +31,32 @@ Made by the user:
   `development-8.1`.
 - **The scope is a subset of the minimal realtime profile PSE51** of IEEE
   1003.13 (see "Scope"), and the function mapping was done first.
-- **`SCHED_FIFO` is accepted and runs as `SCHED_RR`**: the core keeps its one
-  policy, with no new flag in `thread`; `pthread_attr_setschedpolicy()` and
-  `pthread_setschedparam()` accept both, and the functions that read the policy
-  return `SCHED_RR`. A program that needs the absence of a time slice must use
-  different priorities, and the documentation of the layer must say so.
+- **`SCHED_FIFO` threads have no time slices** (decided on 2026-12-24,
+  replacing the earlier decision to run them as `SCHED_RR`): the core has
+  `thread::time_slicing()`, and the functions which read the policy return the
+  one that was set. `SCHED_OTHER` is accepted, and runs as the round robin.
 - **The first tests are on the host**, with the remapping header, before QEMU.
 
-Proposed, to be confirmed:
+Deviations from PSE51, decided on 2026-12-24; the layer does not claim
+conformance to the profile:
 
-- **Signals are not in the first version**, although PSE51 requires them (see
-  "Scope"), so the layer does not claim conformance to the profile.
+- **no signals, for now**; the signal functions which newlib declares, but
+  does not have, are compile errors;
+- **no asynchronous cancellation**: `pthread_setcanceltype()` returns
+  `ENOTSUP`, since accepting the type, but acting only at the cancellation
+  points, would replace a clear error with a thread which is never cancelled;
+- **the application does not end after its last thread**: the system keeps
+  running;
+- **16 keys of thread-specific data by default**, not 128, for their cost in
+  memory.
 
 ## What the core already provides
 
 The corrections of the review gave the layer the internal functions that it
-needs, so it does not need new changes in the core, except where "Gaps" says
-otherwise:
+needed at first. Later, further functions were added to the core, among them
+`mutex::is_consistent()`, `thread::priority_to_tail()`,
+`thread::time_slicing()`, and the weak function
+`rtos::internal::systick_hook()`; see `CHANGELOG.md`.
 
 | Need of the layer                                       | In the core                                                                     | Review |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------- | ------ |
@@ -58,7 +69,7 @@ otherwise:
 | a priority ceiling that is not interrupted              | `prio_ceiling (prio, old)`                                                      | #15    |
 | threads that outlive their parent                       | the children move to the top list                                               | #16    |
 | the check of the buffer size of `mq_receive()`          | `EMSGSIZE`; the layer keeps the message length in front of each message         | #2     |
-| the order of the threads of the same priority           | the order required for `SCHED_FIFO` and `SCHED_RR`; one policy, the round robin | #10    |
+| the order of the threads of the same priority           | the order required for `SCHED_FIFO` and `SCHED_RR`; time slices per thread              | #10    |
 | cancellation                                            | `thread::cancel()` removed; the layer uses `interrupt()`                        | #7     |
 
 ## Scope
@@ -86,37 +97,47 @@ The function mapping gives, for each function, whether it is a direct call of
 the RTOS, is written in the layer, needs a decision of the core, comes from the
 toolchain, or is not provided.
 
-**The layer provides:** the threads, with cancellation and thread-specific data;
-the mutexes with the three protocols, the types, and the robustness; the
-condition variables; the unnamed semaphores; the clocks, `nanosleep()`, and the
-timers, with the notification by thread; the scheduling functions; and the
-trivial memory locking. The devices and the stdio are those of the POSIX I/O
-layer and of newlib.
+**The layer provides:** the threads, with cancellation and thread-specific
+data; the mutexes with the three protocols, the types, and the robustness; the
+condition variables; the unnamed semaphores; the clocks, including the
+CPU-time clocks of the threads, `nanosleep()`, and the timers, with the
+notification by thread; the scheduling functions; the cancellation points of
+the file functions; `flockfile()` and its companions, on the cross builds;
+`sysconf()`, `confstr()`, and `uname()`; and the headers `<unistd.h>` and
+`<limits.h>` with the options and the limits. The devices and the stdio are
+those of the POSIX I/O layer and of newlib.
 
-**The layer does not provide, in the first version:**
+**Defined, but not implemented** (they fail with `ENOSYS`), so the programs
+which use them link: the memory locking functions, the named semaphores
+(`sem_open()`, `sem_close()`, `sem_unlink()`), and the message queues
+(`mq_*()`).
+
+**The layer does not provide:**
 
 - **signals** (`POSIX_SIGNALS`, `_POSIX_REALTIME_SIGNALS`), which PSE51
-  requires; `SIGEV_SIGNAL`, `pthread_kill()`, and `pthread_sigmask()` are
-  missing, and the functions on signal sets are the only ones that can be
-  written without them;
+  requires; a call of `sigaction()`, `sigprocmask()`, `sigpending()`,
+  `sigsuspend()`, `sigwait()`, `sigwaitinfo()`, `sigtimedwait()`,
+  `sigqueue()`, `pthread_kill()`, `pthread_sigmask()`, `alarm()`, or `pause()`
+  is a compile error, and `SIGEV_SIGNAL` is not supported; deferred (see
+  "Named objects and signals in other systems");
 - the **sporadic server** (`SCHED_SPORADIC`), which the draft requires;
-- the **shared memory objects** (`shm_open()`, `mmap()`);
-- the **named objects** (`sem_open()`, `sem_close()`, `sem_unlink()`, and, since
-  `mq_open()` is the only way to create a queue, all the `mq_*` functions),
-  deferred: see "Gaps";
+- the **shared memory objects** (`shm_open()`, `mmap()`), not planned;
 - processes, `fork()`, `exec()`, asynchronous cancellation, and the
-  process-shared attributes (which return `ENOTSUP`).
+  process-shared attributes of the mutexes and condition variables (which
+  return `ENOTSUP`); `sem_init()` ignores `pshared`.
 
-**Extras, which PSE51 does not require:** the message queues (required by the
-1998 edition, dropped from the 2003 draft), the barriers, the read-write locks,
-and the spin locks.
+**Extras, which PSE51 does not require:** the barriers, the read-write locks,
+and the spin locks; and the message queues (required by the 1998 edition,
+dropped from the 2003 draft), which are stubs only.
 
 ## Structure
 
 ### Files
 
 New files, in new folders, and listed in `xcdl-package.jsonc` (see the `xcdl`
-skill); the existing files are not changed:
+skill; only the source files are listed there). Existing files of the core and
+of the POSIX I/O layer were changed only where a function of the layer needed
+it:
 
 - `include/cmsis-plus/posix-layer/` - the layer headers: the types, the
   declarations of the prefixed functions, the constants, and the remapping
@@ -299,7 +320,8 @@ of the review):
   `interrupt()`; the cancellation points are the functions that block, and
   `pthread_testcancel()`. The cleanup handlers (`pthread_cleanup_push()`) are a
   list kept in the object of the layer. The asynchronous mode is not supported
-  (see "Cancellation in other systems").
+  (see the decisions, and "Cancellation in other systems"). The initial thread
+  can be cancelled; the threads created with the core API cannot.
 
 ### Cancellation in other systems
 
@@ -345,6 +367,111 @@ in all of them, which the macros of `pthread_cleanup_push()` and
 `pthread_cleanup_pop()` declare; this is the design chosen for step 1 of
 phase 5.
 
+## Named objects and signals in other systems
+
+The sources of NuttX, Zephyr, and RTEMS (the main branches, read on 2026-12-23)
+were read to decide the last items of the scope. The handlers of NuttX were
+read in the generic code (`sched/signal/sig_dispatch.c`) and not in the code of
+each architecture; the `sigtimedwait()` of RTEMS was not read in full.
+
+### Named semaphores and message queues
+
+All three systems keep a registry of names with a reference count, and free the
+object when its name was unlinked and the last descriptor was closed:
+
+- **NuttX** (`fs/semaphore/sem_open.c`, `fs/mqueue/mq_open.c`): the names are
+  inodes of its pseudo file system, under a configured path; the reference
+  count of the inode is the count of the opens. `sem_unlink()` removes the
+  inode and closes the reference held by the name. A queue is opened as a file
+  descriptor, so `O_NONBLOCK` belongs to each open. When two threads create the
+  same name, the one that loses retries as an open.
+- **Zephyr** (`subsys/portability/posix/options/semaphore.c`, `mqueue.c`): a
+  list of records under a mutex (a semaphore for the queues). The record holds
+  the object, a copy of the name, and a reference count that starts at 2 on
+  creation (the opener and the name). `sem_unlink()` frees the name and clears
+  it; the record is freed when the count reaches zero. `sem_close()` finds the
+  record by the pointer of the semaphore. A queue has a descriptor for each
+  open (`mqueue_desc`, with the flags). The length of the name is limited by
+  `CONFIG_POSIX_SEM_NAMELEN_MAX`; the number of objects is limited by the heap.
+- **RTEMS** (`cpukit/posix/src/semopen.c`, `mqueueopen.c`): the names are in the
+  table of objects of the core, searched under the allocator lock; each object
+  has an `open_count` and a `linked` flag. The number of objects is configured
+  (`ENFILE` or `ENOSPC` when exhausted). A queue has a descriptor with its own
+  open flags.
+- None of them uses the `mode` argument.
+
+**Update, on 2026-12-24:** the functions are defined as stubs, which fail with
+`ENOSYS`, and `<mqueue.h>` is provided; the design below still applies if they
+are implemented.
+
+**Decision, on 2026-12-23: not provided in the first version** (`sem_open()`,
+`sem_close()`, `sem_unlink()`, and all the `mq_*` functions, since `mq_open()`
+is the only way to create a queue). A name finds an object from another
+process; in one program the pointer does the same, and `sem_init()` provides the
+semaphores. The message queues are not required by PSE51.
+
+The design, if they are accepted later:
+
+- a registry in the layer, as in Zephyr: a list of nodes of
+  `utils::double_list_links`, under a mutex of the layer, with `unlink()` in one
+  step;
+- a class derived from `rtos::semaphore` (and another from
+  `rtos::message_queue`), with the node, the count, an `unlinked` state, and the
+  copy of the name in the same allocation; the `sem_t*` returned is the base,
+  and `sem_close()` checks that the pointer is in the list before it casts it;
+- a descriptor for each open of a queue, with `O_NONBLOCK`;
+- limits on the length of the name and on the number of names, with
+  `ENAMETOOLONG` and `ENFILE`;
+- no change in the core. A global list of semaphores and a count in the core
+  would add two pointers and a count to every semaphore and to its C structure
+  (`os_semaphore_t`, whose size must match), would need a flag to separate the
+  POSIX names from the names that the applications give to their objects, and
+  would still need the copy of the name. It can be added without changing any
+  released function.
+
+**Shared memory** (`shm_open()`, `mmap()`): not planned. It maps the same
+memory in several processes; there is one address space, and usually no MMU.
+
+### Signals
+
+- **Zephyr** (`options/signal.c`, and `pthread_sigmask()` in `pthread.c`): the
+  signal sets, `strsignal()`, `RTSIG_MAX`, and a per-thread mask are real.
+  `sigaction()`, `sigwait()`, `sigpending()`, `sigsuspend()`, `kill()`, and
+  `pause()` return `ENOSYS`, and `alarm()` returns zero, "so that conformant
+  POSIX applications and libraries can still link". `sigprocmask()` fails with
+  a message to use `pthread_sigmask()`.
+- **NuttX** (`sched/signal/`): complete; the handlers are queued as actions of
+  the target and run by a function of the port, `up_schedule_sigaction()`, which
+  each architecture implements (26 files named `*schedulesigaction*`, among
+  them `arm_m`, `arm_a_r`, and `arm64`); with several CPUs the core also calls
+  the CPU of the target.
+- **RTEMS** (`cpukit/posix/src/psignal*.c`, `pthreadkill.c`): complete.
+  `pthread_kill()` sets the pending bit and unblocks the thread if it waits for
+  that signal; the handlers run in a post-switch action, a hook that the
+  scheduler runs on the stack of the thread when it is dispatched next, before
+  it returns to its code.
+
+Delivering a handler to a running thread needs a function in each port or a
+hook in the scheduler, which µOS++ does not have, and it has the problem of the
+asynchronous cancellation: the handler could run while the target is in the
+allocator or holds the scheduler lock. A subset without handlers is possible in
+the layer, without a change in the core or in the ports: the signal sets, a
+per-thread mask, and `sigwait()`, `sigtimedwait()`, `sigwaitinfo()`,
+`sigqueue()`, `pthread_kill()`, and `SIGEV_SIGNAL` for the timers, which
+deliver only to a thread that waits in `sigwait*()`. The functions that cannot
+work without handlers must return `ENOSYS`, not accept the call and ignore it,
+as Zephyr does.
+
+**Update, on 2026-12-24:** the signals remain deferred, including the subset
+without handlers. The headers of the layer mark the functions which newlib
+declares, but does not have, so that a call is a compile error.
+
+**Decision, on 2026-12-23: not planned.** No function of the signals is
+provided in the first version. The reference for a later version is the subset
+above, and, for the full delivery, the models of NuttX and RTEMS, which need a
+decision on the port contract. The signal sets and `pthread_sigmask()` are the
+cheap part, if the compatibility of the sources is wanted.
+
 ## Gaps
 
 From the mapping; a gap that needs a change in the core must be decided with the
@@ -352,8 +479,8 @@ plan of 8.0.0, or wait for 8.1.0:
 
 - **`pthread_mutex_trylock()`:** the core reports a busy mutex with
   `EWOULDBLOCK`, which equals `EAGAIN` on newlib and on the hosts, so the layer
-  translates it to `EBUSY`, and the overflow of the count of a recursive mutex,
-  for which POSIX requires `EAGAIN`, is also reported as `EBUSY`;
+  translates it to `EBUSY`, and keeps `EAGAIN` for a recursive mutex at the
+  limit of its count;
 - **the size of the mutex storage:** the type of the layer cannot include the C
   API declarations, since newlib includes `<sys/_pthreadtypes.h>` from
   `<sys/types.h>`, which they include themselves, so the storage is a number of
@@ -362,17 +489,17 @@ plan of 8.0.0, or wait for 8.1.0:
 - **`pthread_mutex_consistent()`:** the core asserts, in the debug builds, that
   the mutex is robust and inconsistent, instead of only returning `EINVAL`, so
   the layer tests both conditions first; the second one needed the new public
-  `mutex::is_consistent()`, the only change of the core made for the layer so
-  far;
+  `mutex::is_consistent()`;
 - **the priorities:** the priorities of the layer are the values of the core
   (`__POSIX_SCHED_PRIORITY_MIN` is `thread::priority::lowest`, and
   `__POSIX_SCHED_PRIORITY_MAX` is `thread::priority::highest`, checked by
   `static_assert`), which the `sched_*` functions will also use;
 - **the thread identifier:** `pthread_t` is the address of a record of the layer,
   so that it can hold a pointer on the 64-bit ports, and the replacement of
-  `sys/_pthreadtypes.h` redefines it, as the other types; the record of a
-  thread that the layer did not create (the main thread) is created at the first
-  `pthread_self()`, and never released;
+  `sys/_pthreadtypes.h` redefines it, as the other types; for a thread that the
+  layer did not create (for example the main thread), it is the address of the
+  thread object, and the record of the thread is created when first needed, and
+  released when the thread is destroyed;
 - **the release of the detached threads:** the core has no hook at the end of a
   thread, and the thread cannot free itself, so the record, the thread object,
   and the stack of a detached thread are released by the first call of
@@ -385,10 +512,10 @@ plan of 8.0.0, or wait for 8.1.0:
 - **`pthread_atfork()`:** accepts the handlers and ignores them, since there is
   no `fork()`;
 - **`pthread_exit()`:** runs the cleanup handlers, then the destructors of the
-  keys; `pthread_cancel()` fails with `ENOTSUP` for the threads that the layer
-  did not create (for example the main thread), since they have no record;
-- **the scheduling policy:** decided: `SCHED_FIFO` is accepted and runs as
-  `SCHED_RR` (see the decisions);
+  keys; `pthread_cancel()` accepts the initial thread, and fails with
+  `ENOTSUP` for the other threads that the layer did not create;
+- **the scheduling policy:** decided: `SCHED_FIFO` threads have no time
+  slices (see the decisions);
 - **`timer_gettime()`:** the core has no remaining time of a timer; the record
   of the layer keeps the time stamp of the next expiration, updated by the core
   timer function, and the remaining time is computed from it;
@@ -397,45 +524,35 @@ plan of 8.0.0, or wait for 8.1.0:
   `OS_INTEGER_POSIX_LAYER_KEYS_MAX` keys (16 by default, less than the 128
   required by POSIX), and a table of values in the record of each thread, with
   a sequence number so that the values of a deleted key are ignored; the
-  destructors run, up to four rounds, when the start routine returns and in
-  `pthread_exit()`; the key destructors do not run for a thread that terminates
-  by other means, such as the main thread;
+  destructors run, up to four rounds, when a thread ends, but not when it is
+  killed;
 - **the barriers and the read-write locks:** their objects (a mutex, a condition
   variable, and counters) are allocated with `new` by the `init` function, or
   by the first use of a static initialiser, and deleted by `destroy`, so the
-  opaque type holds only a pointer; the read-write locks prefer the writers, and
-  do not check the owner of a write lock at unlock; the spin locks are a flag
+  opaque type holds only a pointer; a waiting writer of a read-write lock stops
+  only the readers of lower or equal priority which do not hold the lock, and
+  the owner of a write lock is not checked at unlock; the spin locks are a flag
   tested with the interrupts disabled, and yield the processor while waiting;
 - **`nanosleep()`, `clock_nanosleep()`:** one tick is added to the sleep of the
-  core, which can be one tick short; the functions are not interrupted by
-  signals, so `EINTR` is returned only if the core reports it;
+  core, which can be one tick short; there are no signals, so `EINTR` is
+  returned only if the core reports it;
 - **the names of the semaphores and of the message queues** (`sem_open()`,
-  `mq_open()`): decided, on 2026-12-23, to defer them. A name is useful to find
-  an object from another process; in a single program the pointer of the object
-  does the same, and `sem_init()` covers the semaphores. POSIX has no unnamed
-  message queue, so the `mq_*` functions are not provided either; they are an
-  extra, not required by PSE51. The design, if they are accepted later: a
-  registry in the layer, as in Zephyr (a list under a lock, a reference count,
-  and unlinking that clears the name; NuttX uses the inodes of its pseudo file
-  system, RTEMS its table of objects); a class derived from the core object,
-  with a node of `utils::double_list_links`, the reference count, and the name
-  in the same allocation, without changes to the core (a global list of
-  semaphores and a count in the core would change the size of the C structures,
-  and cost every semaphore); a descriptor for each open of a queue, since
-  `O_NONBLOCK` belongs to the open description. It can be added without
-  changing any released function;
+  `mq_open()`): stubs; see "Named objects and signals in other systems";
 - **the timer notification** is by thread (`SIGEV_THREAD`), or none
-  (`SIGEV_NONE`, also used for a null `sigevent`); `SIGEV_SIGNAL` is not
-  supported, since there are no signals; the callback of a core timer runs in
+  (`SIGEV_NONE`); `SIGEV_SIGNAL`, and a null `sigevent`, which asks for a
+  signal, fail with `EINVAL`, and thread attributes of the notification fail
+  with `ENOTSUP`; the callback of a core timer runs in
   the interrupt of the system clock, so it only counts the expiration and posts
   a semaphore, and one thread of the layer, created at the first timer with
   `SIGEV_THREAD` and running at the priority `high`, calls the functions of the
   application, one at a time; the overrun count is the number of expirations
   that were not yet notified, less one;
-- **`sysconf()`, `fdatasync()`:** whether newlib or the POSIX I/O layer provides
-  them;
-- **the stubs** (`pthread_atfork()`, the guard size): a function that accepts
-  the call, or `ENOSYS` and `ENOTSUP`;
+- **`sysconf()`:** the layer replaces that of newlib; `fdatasync()` calls
+  `fsync()`;
+- **the CPU-time clocks** need the thread statistics of the core
+  (`OS_INCLUDE_RTOS_STATISTICS_THREAD_CPU_CYCLES`);
+- **the stubs:** `pthread_atfork()` accepts the call; the guard size accepts
+  only zero; the functions which are not implemented fail with `ENOSYS`;
 - **SMP (8.2.0):** PSE51 requires a scheduling allocation domain of size one,
   which a single core satisfies, and a way to configure it with several cores.
 
@@ -454,13 +571,12 @@ plan of 8.0.0, or wait for 8.1.0:
    variables: the thread-specific data, and, as extras, the barriers, the
    read-write locks, the spin locks, and the message queues.
 5. **Cancellation.**
-6. **Later, if accepted:** the signals, the named objects, and the shared
-   memory.
+6. **Not planned:** the signals, deferred, and the shared memory (see "Named
+   objects and signals in other systems"); they can be added later without
+   changing a released function.
 
-Status: phases 1 to 3 are implemented, phase 4 except the message queues,
-which are deferred with the named objects (see "Gaps"), and
-phase 5 (the cleanup handlers and the deferred cancellation; the asynchronous
-type is not supported).
+Status: phases 1 to 5 are implemented, except the message queues, which, like
+the named semaphores, are stubs, and the asynchronous cancellation.
 
 Each phase ends with the tests of the host and of the 12 QEMU configurations,
 and with the update of the review, of the mapping, and of this plan.

@@ -1505,6 +1505,11 @@ queues are an extra, not required by PSE51. The compatibility with the programs
 that use `mq_*` is therefore lost until the registry is added, which does not
 change any released function.
 
+The signals are not planned either (2026-12-23). Zephyr provides only the signal
+sets and the mask and returns `ENOSYS` for the rest; NuttX and RTEMS deliver the
+handlers with a function of each port or a hook of the scheduler, which µOS++
+does not have. The comparison is in `posix-layer-plan.md`.
+
 Clocks and timers: the `timespec` functions, the CPU-time clocks, and
 `timer_gettime()` and `timer_getoverrun()`.
 
