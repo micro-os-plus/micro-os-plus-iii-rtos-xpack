@@ -45,7 +45,7 @@
 #if defined(__clang__) // Clang only.
 #pragma clang diagnostic ignored "-Wreserved-identifier"
 #pragma clang diagnostic ignored "-Wreserved-macro-identifier"
-#elif defined(__GNUC__) // GCC only, since Clang is handled above.
+#elif defined(__GNUC__) && defined(__cplusplus) // GCC C++ only.
 #pragma GCC diagnostic ignored "-Wredundant-tags"
 #endif // defined(__clang__)
 

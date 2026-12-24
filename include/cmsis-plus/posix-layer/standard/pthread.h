@@ -125,8 +125,10 @@
 
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__) // GCC only.
-#pragma GCC diagnostic ignored "-Wredundant-tags"
 #pragma GCC diagnostic ignored "-Wredundant-decls"
+#if defined(__cplusplus) // The option is known only to the C++ compiler.
+#pragma GCC diagnostic ignored "-Wredundant-tags"
+#endif // defined(__cplusplus)
 #endif // defined(__GNUC__) && !defined(__clang__)
 
 #ifdef __cplusplus
